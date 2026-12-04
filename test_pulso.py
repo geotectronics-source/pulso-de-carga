@@ -63,7 +63,10 @@ class Hours(unittest.TestCase):
             self.assertIn("/api/days/{day}/next-program",service.app.openapi()["paths"])
             if demo.get("next_issues"):
                 self.assertEqual(state["preliminary"],demo["preliminary"])
-                self.assertEqual(state["next_issues"],demo["next_issues"])
+                # Lo oficial no cambia; el retador en sombra se archiva aparte (test_ridge_v2).
+                self.assertTrue(all("sombra" in i for i in state["next_issues"]))
+                oficial=[{k:v for k,v in i.items() if k!="sombra"} for i in state["next_issues"]]
+                self.assertEqual(oficial,demo["next_issues"])
                 self.assertEqual(state["next_plans"],demo["next_plans"])
 
     def test_threshold(self):

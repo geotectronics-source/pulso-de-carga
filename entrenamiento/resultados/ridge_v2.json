@@ -1,0 +1,186 @@
+{
+ "modelo": "Ridge v2",
+ "datos": {
+  "sha256": "1e4f38fa7f34eded0e02ed410486b15b406b138caace142a30188181a8c929d9",
+  "horas": 8808
+ },
+ "configuracion": {
+  "hoy": {
+   "variables": [
+    "intercepto",
+    "desvio_last",
+    "temperatura",
+    "nubosidad",
+    "hora_sin",
+    "programa_rel",
+    "desvio_misma_hora",
+    "libre_objetivo",
+    "mediana4s_rel"
+   ],
+   "vida": null,
+   "mw": true,
+   "huber": 1.345,
+   "estrategia_alpha": "grupos"
+  },
+  "manana": {
+   "variables": [
+    "intercepto",
+    "desvio_last",
+    "temperatura",
+    "radiacion",
+    "viento",
+    "hora_sin",
+    "hora_cos",
+    "programa_rel",
+    "desvio_media3",
+    "desvio_misma_hora",
+    "libre_objetivo",
+    "mediana4s_rel"
+   ],
+   "vida": 240,
+   "mw": true,
+   "huber": 1.345,
+   "estrategia_alpha": "por_lead"
+  }
+ },
+ "reproduccion_experimento": {
+  "pares": 27156,
+  "max_dif_mw": 1.4648437627329258e-05
+ },
+ "metricas": {
+  "validacion": {
+   "siguiente": {
+    "n": 3600,
+    "mae": 31.6584,
+    "bias": -0.6004,
+    "rmse": 41.9408
+   },
+   "hoy": {
+    "n": 45000,
+    "mae": 42.3815,
+    "bias": -1.0299,
+    "rmse": 54.8673
+   },
+   "manana_programa": {
+    "n": 86400,
+    "mae": 43.0512,
+    "bias": 3.3074,
+    "rmse": 56.1874
+   }
+  },
+  "prueba": {
+   "siguiente": {
+    "n": 744,
+    "mae": 28.7825,
+    "bias": -2.4644,
+    "rmse": 38.738
+   },
+   "hoy": {
+    "n": 9300,
+    "mae": 41.6348,
+    "bias": -8.2074,
+    "rmse": 53.5838
+   },
+   "manana_programa": {
+    "n": 17856,
+    "mae": 45.9991,
+    "bias": -16.9106,
+    "rmse": 58.9979
+   }
+  },
+  "por_bloque": {
+   "0": {
+    "siguiente": {
+     "n": 1440,
+     "mae": 31.636,
+     "bias": -0.6835,
+     "rmse": 42.2824
+    },
+    "hoy": {
+     "n": 18000,
+     "mae": 41.3145,
+     "bias": 0.3006,
+     "rmse": 53.4435
+    },
+    "manana_programa": {
+     "n": 34560,
+     "mae": 41.7416,
+     "bias": 7.5694,
+     "rmse": 54.5285
+    }
+   },
+   "1": {
+    "siguiente": {
+     "n": 1440,
+     "mae": 31.9263,
+     "bias": -0.5449,
+     "rmse": 42.2864
+    },
+    "hoy": {
+     "n": 18000,
+     "mae": 43.3691,
+     "bias": -1.3101,
+     "rmse": 56.3272
+    },
+    "manana_programa": {
+     "n": 34560,
+     "mae": 44.2965,
+     "bias": 1.1855,
+     "rmse": 58.1998
+    }
+   },
+   "2": {
+    "siguiente": {
+     "n": 720,
+     "mae": 31.1674,
+     "bias": -0.5453,
+     "rmse": 40.5374
+    },
+    "hoy": {
+     "n": 9000,
+     "mae": 42.5403,
+     "bias": -3.1307,
+     "rmse": 54.719
+    },
+    "manana_programa": {
+     "n": 17280,
+     "mae": 43.1797,
+     "bias": -0.9728,
+     "rmse": 55.353
+    }
+   }
+  }
+ },
+ "diebold_mariano_vs_produccion_prueba": {
+  "siguiente": {
+   "dif_media_mw": -0.4028,
+   "estadistico": -1.4857,
+   "p_valor": 0.1374
+  },
+  "hoy": {
+   "dif_media_mw": -2.0979,
+   "estadistico": -2.0036,
+   "p_valor": 0.0451
+  },
+  "manana_programa": {
+   "dif_media_mw": -0.3391,
+   "estadistico": -0.3032,
+   "p_valor": 0.7618
+  }
+ },
+ "verificacion_inferencia": {
+  "desde": "2026-11-01",
+  "hasta": "2026-12-02",
+  "comparaciones": 27156,
+  "diferencias": 0,
+  "max_dif_mw": 0.0,
+  "faltantes": 0,
+  "coincide": true
+ },
+ "artefactos": {
+  "prueba": "entrenamiento/candidatos/ridge_v2/ridge_v2_prueba.json",
+  "sombra": "models/ridge_v2.json",
+  "feriados": "models/feriados.json"
+ },
+ "segundos": 4.0
+}

@@ -16,6 +16,7 @@ from engine import ROOT, load_weights, predict, breach
 from horizon import GT, issue_next, load_next, preliminary, stamp
 from multi_model import alternatives, EPOCH
 from model_release import current_release, model_root
+import ridge_v2
 
 DB = Path(os.getenv("DB_PATH", str(ROOT / "data" / "pulso.db")))
 DB.parent.mkdir(parents=True, exist_ok=True)
@@ -101,6 +102,24 @@ def emit(db,state,cut,plan=None,issued=None):
         program=program_archive().get(key)
         return (real[hour] if real else float("nan"), program[hour] if program else float("nan"))
     state["next_issues"][-1]["models"]=alternatives(state,cut,plan,past,model_root(state.get("model_release")))
+    state["next_issues"][-1]["sombra"]=shadow(state,cut,plan,past)
+
+
+@lru_cache
+def shadow_model():
+    return ridge_v2.load(), ridge_v2.feriados()
+
+
+def shadow(state,cut,plan,past):
+    """Retador en sombra: se archiva aparte de "models" para que tablero, Excel y reporte no lo
+    muestren. Cualquier fallo queda registrado y nunca impide la emisión oficial."""
+    try:
+        pesos,dias=shadow_model()
+        if not pesos:
+            return {}
+        return {ridge_v2.NOMBRE:ridge_v2.sombra(state,cut,plan,past,pesos,dias)}
+    except Exception as exc:
+        return {"error":f"{type(exc).__name__}: {exc}"}
 
 
 def issue_time(day,cut,simulated):
@@ -286,6 +305,30 @@ def next_program(day:date,data:NextPlan):
         emit(db,state,cut,plan,ts)
         db.execute("UPDATE days SET state=? WHERE day=?",(json.dumps(state),str(day)))
         return {"version":data.version,"received_at":ts,"cut":cut}
+
+
+@app.get("/api/sombra",summary="Evaluar el retador en sombra (Ridge v2) frente a la curva oficial")
+def shadow_report(day:date|None=None):
+    with connect() as db:
+        states={r[0]:json.loads(r[1]) for r in db.execute("SELECT day,state FROM days ORDER BY day")}
+    days=[str(day)] if day else list(states)
+    if day and str(day) not in states:
+        raise HTTPException(404,"Jornada desconocida")
+    total={}
+    por_dia={}
+    for key in days:
+        siguiente=states.get(str(date.fromisoformat(key)+timedelta(days=1)))
+        sumas=ridge_v2.evaluar(states[key],siguiente)
+        por_dia[key]=ridge_v2.resumen(sumas)
+        for scope,s in sumas.items():
+            t=total.setdefault(scope,dict(n=0,oficial=0.0,sombra=0.0))
+            for k in t:
+                t[k]+=s[k]
+    pesos,_=shadow_model()
+    return {"modelo":ridge_v2.NOMBRE,"rol":"retador en sombra (no se muestra ni alerta)",
+            "entrenado_hasta":pesos and pesos["entrenado_hasta"],
+            "metricas_prueba":pesos and pesos["metricas_prueba"],
+            "acumulado":ridge_v2.resumen(total) if total else {},"por_dia":por_dia}
 
 
 @app.get("/api/days/{day}",summary="Consultar programa, observaciones y proyecciones archivadas")

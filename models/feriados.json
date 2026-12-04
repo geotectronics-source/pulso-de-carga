@@ -1,0 +1,33 @@
+{
+ "nota": "Primera hora feriada de cada fecha (hora de Guatemala). Hasta 2026-12-02 se toma literalmente de historico.csv (es_feriado), que es lo que vio el entrenamiento. Las fechas futuras siguen el mismo criterio (fijos, Semana Santa jueves a sábado, 24 y 31 de diciembre desde las 12 h). Verificar cada año el traslado del Día del Ejército (30 de junio; en 2026 el histórico lo marca el lunes 29) y agregar el año siguiente.",
+ "fuente_historica": "historico.csv",
+ "dias": {
+  "2025-12-24": 12,
+  "2025-12-25": 0,
+  "2025-12-31": 12,
+  "2026-01-01": 0,
+  "2026-04-02": 0,
+  "2026-04-03": 0,
+  "2026-04-04": 0,
+  "2026-05-01": 0,
+  "2026-06-29": 0,
+  "2026-09-15": 0,
+  "2026-10-20": 0,
+  "2026-11-01": 0,
+  "2026-12-24": 12,
+  "2026-12-25": 0,
+  "2026-12-31": 12,
+  "2027-01-01": 0,
+  "2027-03-25": 0,
+  "2027-03-26": 0,
+  "2027-03-27": 0,
+  "2027-05-01": 0,
+  "2027-06-30": 0,
+  "2027-09-15": 0,
+  "2027-10-20": 0,
+  "2027-11-01": 0,
+  "2027-12-24": 12,
+  "2027-12-25": 0,
+  "2027-12-31": 12
+ }
+}

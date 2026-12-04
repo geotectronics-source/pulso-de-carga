@@ -95,10 +95,14 @@ La auditoría añadió dos observaciones:
 
 | Escenario | AMM / mediana | Ridge | SARIMAX | LightGBM | Diferencias significativas (Diebold-Mariano) |
 |---|---:|---:|---:|---:|---|
-| Siguiente hora | 48.89 | **29.19** | 29.34 | 37.56 | Ridge ≈ SARIMAX; ambos mejores que LightGBM (−7.2 MW, p < 0.001) y que el AMM (−19.6 MW, p < 0.001) |
-| Resto de hoy | 50.14 | 43.73 | 45.67 | **43.03** | Los tres mejores que el AMM (p < 0.001); sin diferencia entre ellos |
-| Mañana con programa | 46.91 | 46.34 | 47.82 | **41.79** | **Solo LightGBM supera al AMM** (−5.3 MW, p = 0.002) y a Ridge (−5.0 MW, p = 0.033). Ridge ≈ AMM (p = 0.79) |
+| Siguiente hora | 48.89 | **29.19** | 29.34 | 37.56 | Ridge ≈ SARIMAX; ambos mejores que LightGBM (−8.4 MW, p < 0.001) y que el AMM (−19.7 MW, p < 0.001) |
+| Resto de hoy | 50.14 | 43.73 | 45.67 | **43.03** | Los tres mejores que el AMM (p < 0.001); sin diferencia significativa entre ellos (p ≥ 0.06) |
+| Mañana con programa | 46.91 | 46.34 | 47.82 | **41.79** | **Solo LightGBM supera al AMM** (−5.1 MW, p < 0.001) y a Ridge (−4.6 MW, p = 0.033). Ridge ≈ AMM (p = 0.64) |
 | Mañana preliminar | 50.25 | — | **45.90** | 46.48 | SARIMAX mejor que la mediana (−4.4 MW, p < 0.001); SARIMAX ≈ LightGBM |
+
+Diebold-Mariano sobre los mismos pares, con los pesos en producción (`entrenamiento/comparar_y_registrar.py`, variante `base`). **Corrección del 04/12/2026:** la primera versión del script comparaba por defecto los candidatos (`mejor`) aunque esta tabla muestra los pesos en producción. Al corregirlo cambian algunas cifras (por ejemplo, LightGBM frente a Ridge en mañana pasa de −5.0 a −4.6 MW), pero ninguna conclusión.
+
+**Ridge v2 (retador en sombra, sección 7 y `docs/F2b_ridge_v2.md`):** siguiente 28.78 · hoy **41.63** · mañana 46.00. En «resto de hoy» supera a Ridge (−2.1 MW, p = 0.045), a SARIMAX (−4.0 MW, p < 0.001) y al AMM; frente a LightGBM no hay diferencia significativa (p = 0.18). En mañana con programa no supera al AMM (p = 0.46) y LightGBM sigue siendo mejor (−4.2 MW, p = 0.012).
 
 En noviembre todos los modelos subestiman la demanda: el sesgo de Ridge va de −15 a −18 MW, mientras que en validación era cercano a 0. Es un cambio de régimen que conviene vigilar.
 
@@ -108,10 +112,10 @@ En noviembre todos los modelos subestiman la demanda: el sesgo de Ridge va de �
 2. **Candidatos como retadores.** Quedan en `entrenamiento/candidatos/` y en MLflow para seguirlos con datos nuevos, desde el 03/12/2026, que ningún modelo ha visto.
 3. **Para decidir con el equipo: curva vigente de «mañana con programa».** La evidencia favorece a LightGBM:
    - validación agrupada 43.89 frente a 45.03 de Ridge, mejor en 2 de 3 bloques;
-   - prueba 41.79 frente a 46.34, con p = 0.033.
+   - prueba 41.79 frente a 46.34 (−4.6 MW, p = 0.033) y frente al AMM 46.91 (p < 0.001).
 
    Los requisitos aprobados fijan Ridge, por lo que el cambio no se aplicó sin esa aprobación. LightGBM ya se calcula en cada emisión, así que el cambio no necesita reentrenar.
-4. **Ridge v2 (extendido)** es la mejora con mejor respaldo. Exige ampliar `engine.features` y `horizon.issue_next` con lecturas de horas anteriores. Se propone implementarlo como retador en modo sombra y evaluarlo de forma prospectiva antes de promoverlo.
+4. **Ridge v2 (extendido)** es la mejora con mejor respaldo. **Implementado como retador en modo sombra** (`ridge_v2.py`, `docs/F2b_ridge_v2.md`): se calcula en cada emisión y se archiva aparte, sin tocar `engine.py`, `horizon.py` ni lo que ven el tablero y las alertas. `GET /api/sombra` compara su error con el de la curva oficial en las horas que se van cerrando. Se promueve solo si esa evaluación prospectiva lo confirma.
 5. **Corregir `operacion.parse_plan`** (204 libros históricos fallan) al inicio de F3.
 
 ## 8. Respuestas para la defensa

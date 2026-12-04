@@ -1,0 +1,484 @@
+{
+ "modo": "en vivo (AMM y Open-Meteo reales; WhatsApp simulado)",
+ "generado": "2026-12-04T09:14:30-06:00",
+ "hora": "2026-12-04T08",
+ "intervalo": "08:00–09:00 GT",
+ "ejecucion_inicio": "2026-12-04T09:14:14-06:00",
+ "servicio": {
+  "transporte": "uvicorn en 127.0.0.1 (HTTP real) + cliente pulso_cliente sin parchear",
+  "base": "temporal (cierre_vivo_20261204_091413.db)",
+  "WA_ENABLED": "false",
+  "AMM_RECUPERACION": "false",
+  "PULSO_CIERRE_INTERNO": "false"
+ },
+ "etapas": {
+  "recuperar": {
+   "estado_tarea": "success",
+   "intentos": [
+    {
+     "momento": "2026-12-04T09:14:14-06:00",
+     "http": 200,
+     "estado": "ok"
+    }
+   ],
+   "respuesta": {
+    "hora": "2026-12-04T08",
+    "etapa": "recuperar",
+    "estado": "ok",
+    "detalle": {
+     "inicio": "2026-12-04T09:14:14-06:00",
+     "procesados": 4,
+     "descargados": 5,
+     "nuevas_versiones": [],
+     "pendientes": 2,
+     "vigilando": 1,
+     "errores": []
+    }
+   }
+  },
+  "observar": {
+   "estado_tarea": "success",
+   "intentos": [
+    {
+     "momento": "2026-12-04T09:14:22-06:00",
+     "http": 200,
+     "estado": "ok"
+    }
+   ],
+   "respuesta": {
+    "hora": "2026-12-04T08",
+    "etapa": "observar",
+    "estado": "ok",
+    "detalle": {
+     "dem_sni": 1876.66085,
+     "programa": 1865.9300199999998,
+     "archivo": "WEB04122026.xlsx",
+     "clima": {
+      "temperature": 24.70876821407441,
+      "cloud": 45.5939444580354,
+      "radiation": 394.81718814730147,
+      "wind": 1.4881703486586049
+     },
+     "consultado": "2026-12-04T09:14:22-06:00",
+     "scada_at": "2026-12-04T09:14:22-06:00",
+     "plan_at": "2026-12-04T09:14:14-06:00",
+     "avisos": []
+    }
+   }
+  },
+  "pronosticar": {
+   "estado_tarea": "success",
+   "intentos": [
+    {
+     "momento": "2026-12-04T09:14:25-06:00",
+     "http": 200,
+     "estado": "ok"
+    }
+   ],
+   "respuesta": {
+    "hora": "2026-12-04T08",
+    "etapa": "pronosticar",
+    "estado": "ok",
+    "detalle": {
+     "dia_corte": "2026-12-04",
+     "corte": 9,
+     "emision": "2026-12-04T09:14:25-06:00",
+     "objetivos_hoy": 15,
+     "firma": "c0c03c5ae7db04ef1abf36cc9ef6b01e11e7f9e4e8a37996721ff52275d4f52b"
+    }
+   }
+  },
+  "reportar": {
+   "estado_tarea": "success",
+   "intentos": [
+    {
+     "momento": "2026-12-04T09:14:30-06:00",
+     "http": 200,
+     "estado": "ok"
+    }
+   ],
+   "respuesta": {
+    "hora": "2026-12-04T08",
+    "etapa": "reportar",
+    "estado": "ok",
+    "detalle": {
+     "dia": "2026-12-04",
+     "hora": 8,
+     "tardio": false,
+     "creado": "2026-12-04T09:14:30-06:00",
+     "alerta": false,
+     "anticipado": [],
+     "campos": {
+      "demanda_local_observada": 1876.66085,
+      "demanda_programada": 1865.9300199999998,
+      "generacion_nacional": 1845.0731199999998,
+      "interconexion_observada": 31.58773,
+      "ser_i_programado": 81.518,
+      "mex_i_programado": -120.0,
+      "ultima_maquina_despachada": null,
+      "poe_programado": 166.9585653481299,
+      "poe_central": "LAS PALMAS 5"
+     }
+    }
+   }
+  },
+  "entregar": {
+   "estado_tarea": "success",
+   "intentos": [
+    {
+     "momento": "2026-12-04T09:14:30-06:00",
+     "http": 200,
+     "estado": "ok"
+    }
+   ],
+   "respuesta": {
+    "hora": "2026-12-04T08",
+    "etapa": "entregar",
+    "estado": "ok",
+    "detalle": {
+     "simulado": true,
+     "tardio": false,
+     "nuevos": 2,
+     "mensajes": [
+      {
+       "tipo": "reporte",
+       "destinatario": "simulado:coordinadores",
+       "grupo": "coordinadores",
+       "estado": "simulado",
+       "intentos": 0,
+       "wamid": null
+      },
+      {
+       "tipo": "reporte",
+       "destinatario": "simulado:gerentes",
+       "grupo": "gerentes",
+       "estado": "simulado",
+       "intentos": 0,
+       "wamid": null
+      }
+     ]
+    }
+   }
+  }
+ },
+ "estado_servicio": {
+  "recuperar": {
+   "estado": "ok",
+   "intentos": 1,
+   "actualizado": "2026-12-04T09:14:14-06:00"
+  },
+  "observar": {
+   "estado": "ok",
+   "intentos": 1,
+   "actualizado": "2026-12-04T09:14:22-06:00"
+  },
+  "pronosticar": {
+   "estado": "ok",
+   "intentos": 1,
+   "actualizado": "2026-12-04T09:14:25-06:00"
+  },
+  "reportar": {
+   "estado": "ok",
+   "intentos": 1,
+   "actualizado": "2026-12-04T09:14:30-06:00"
+  },
+  "entregar": {
+   "estado": "ok",
+   "intentos": 1,
+   "actualizado": "2026-12-04T09:14:30-06:00"
+  }
+ },
+ "reporte_texto": "Pulso · Reporte horario del SNI\nJornada 04/12/2026 · intervalo 08:00–09:00 GT\n1) Demanda local observada: 1,876.7 MW · DEM SNI · AMM\n2) Demanda programada: 1,865.9 MW · PROGRAMA DEM/Local · WEB04122026.xlsx\n3) Generación nacional: 1,845.1 MW · suma de 7 tecnologías · AMM\n4) Interconexión observada: 31.6 MW · INTERCONEXIÓN · AMM\n5) SER-I programado: 81.5 MW · programa diario\n6) MEX-I programado: -120.0 MW · programa diario\n7) Última máquina despachada: pendiente de selección\n8) POE programado: 166.96 US$/MWh · LAS PALMAS 5\nDesvío real vs programa: +0.58 % · dentro del margen de ±5 %\nConsulta AMM: 2026-12-04 09:14 GT",
+ "reporte_tardio": false,
+ "campos": {
+  "demanda_local_observada": 1876.66085,
+  "demanda_programada": 1865.9300199999998,
+  "generacion_nacional": 1845.0731199999998,
+  "interconexion_observada": 31.58773,
+  "ser_i_programado": 81.518,
+  "mex_i_programado": -120.0,
+  "ultima_maquina_despachada": null,
+  "poe_programado": 166.9585653481299,
+  "poe_central": "LAS PALMAS 5"
+ },
+ "fuentes": {
+  "demanda_local_observada": {
+   "consultado": "2026-12-04T09:14:22-06:00",
+   "unidad": "MW",
+   "fuente": "DEM SNI · AMM"
+  },
+  "demanda_programada": {
+   "archivo": "WEB04122026.xlsx",
+   "version": 0,
+   "clase": "original",
+   "sha256": "1a7c4b51ad9e7fe62be2c8fdde0b98767ea09317ff4168046aa93906adb4a573",
+   "recepcion": "2026-12-04T09:14:14-06:00",
+   "unidad": "MW",
+   "fuente": "PROGRAMA · DEM/Local"
+  },
+  "generacion_nacional": {
+   "consultado": "2026-12-04T09:14:22-06:00",
+   "unidad": "MW",
+   "fuente": "Suma de 7 tecnologías · AMM",
+   "tecnologias": {
+    "vapor": 790.82461,
+    "geo": 28.03474,
+    "viento": 33.02,
+    "solar": 379.7128,
+    "hidro": 304.63476,
+    "gas": 0.0,
+    "motores": 308.84621
+   }
+  },
+  "interconexion_observada": {
+   "consultado": "2026-12-04T09:14:22-06:00",
+   "unidad": "MW",
+   "fuente": "INTERCONEXIÓN · AMM"
+  },
+  "ser_i_programado": {
+   "archivo": "WEB04122026.xlsx",
+   "version": 0,
+   "clase": "original",
+   "sha256": "1a7c4b51ad9e7fe62be2c8fdde0b98767ea09317ff4168046aa93906adb4a573",
+   "recepcion": "2026-12-04T09:14:14-06:00",
+   "unidad": "MW",
+   "fuente": "Programa diario · SER-I"
+  },
+  "mex_i_programado": {
+   "archivo": "WEB04122026.xlsx",
+   "version": 0,
+   "clase": "original",
+   "sha256": "1a7c4b51ad9e7fe62be2c8fdde0b98767ea09317ff4168046aa93906adb4a573",
+   "recepcion": "2026-12-04T09:14:14-06:00",
+   "unidad": "MW",
+   "fuente": "Programa diario · MEX-I"
+  },
+  "ultima_maquina_despachada": {
+   "archivo": "WEB04122026.xlsx",
+   "fuente": "LDM · marca del operador",
+   "estado": "pendiente de selección",
+   "unidad": "US$/MWh"
+  },
+  "poe_programado": {
+   "archivo": "WEB04122026.xlsx",
+   "version": 0,
+   "clase": "original",
+   "sha256": "1a7c4b51ad9e7fe62be2c8fdde0b98767ea09317ff4168046aa93906adb4a573",
+   "recepcion": "2026-12-04T09:14:14-06:00",
+   "unidad": "US$/MWh",
+   "fuente": "Hoja POE del programa"
+  }
+ },
+ "alerta": null,
+ "anticipado": {
+  "horas": [],
+  "ya_avisadas": [],
+  "emision": "2026-12-04T09:14:25-06:00",
+  "motivo": null,
+  "texto": null
+ },
+ "avisos": [],
+ "mensajes": [
+  {
+   "tipo": "reporte",
+   "destinatario": "simulado:coordinadores",
+   "grupo": "coordinadores",
+   "estado": "simulado",
+   "texto": "Pulso · Reporte horario del SNI\nJornada 04/12/2026 · intervalo 08:00–09:00 GT\n1) Demanda local observada: 1,876.7 MW · DEM SNI · AMM\n2) Demanda programada: 1,865.9 MW · PROGRAMA DEM/Local · WEB04122026.xlsx\n3) Generación nacional: 1,845.1 MW · suma de 7 tecnologías · AMM\n4) Interconexión observada: 31.6 MW · INTERCONEXIÓN · AMM\n5) SER-I programado: 81.5 MW · programa diario\n6) MEX-I programado: -120.0 MW · programa diario\n7) Última máquina despachada: pendiente de selección\n8) POE programado: 166.96 US$/MWh · LAS PALMAS 5\nDesvío real vs programa: +0.58 % · dentro del margen de ±5 %\nConsulta AMM: 2026-12-04 09:14 GT"
+  },
+  {
+   "tipo": "reporte",
+   "destinatario": "simulado:gerentes",
+   "grupo": "gerentes",
+   "estado": "simulado",
+   "texto": "Pulso · Reporte horario del SNI\nJornada 04/12/2026 · intervalo 08:00–09:00 GT\n1) Demanda local observada: 1,876.7 MW · DEM SNI · AMM\n2) Demanda programada: 1,865.9 MW · PROGRAMA DEM/Local · WEB04122026.xlsx\n3) Generación nacional: 1,845.1 MW · suma de 7 tecnologías · AMM\n4) Interconexión observada: 31.6 MW · INTERCONEXIÓN · AMM\n5) SER-I programado: 81.5 MW · programa diario\n6) MEX-I programado: -120.0 MW · programa diario\n7) Última máquina despachada: pendiente de selección\n8) POE programado: 166.96 US$/MWh · LAS PALMAS 5\nDesvío real vs programa: +0.58 % · dentro del margen de ±5 %\nConsulta AMM: 2026-12-04 09:14 GT"
+  }
+ ],
+ "incidencias": [],
+ "emisiones": [
+  {
+   "day": "2026-12-04",
+   "cut": 9,
+   "issued": "2026-12-04T09:14:25-06:00",
+   "version_manana": null
+  }
+ ],
+ "dem_sni_misma_hora": {
+  "cierre": 1876.66085,
+  "reporte": 1876.66085,
+  "api_operacion": 1876.66085,
+  "pronostico_live_run": 1876.66085,
+  "whatsapp_simulado": true
+ },
+ "consultas_externas": {
+  "total": 14,
+  "limite": 30,
+  "detalle": [
+   {
+    "momento": "2026-12-04T09:14:14-06:00",
+    "via": "amm_fuentes.http_get",
+    "host": "www.amm.org.gt",
+    "ruta": "/pd.php"
+   },
+   {
+    "momento": "2026-12-04T09:14:14-06:00",
+    "via": "amm_fuentes.http_get",
+    "host": "www.amm.org.gt",
+    "ruta": "/pd.php"
+   },
+   {
+    "momento": "2026-12-04T09:14:14-06:00",
+    "via": "amm_fuentes.http_get",
+    "host": "www.amm.org.gt",
+    "ruta": "/pdfs2/programas_despacho/01_PROGRAMAS_DE_DESPACHO_DIARIO/2026/01_PROGRAMAS_DE_DESPACHO_DIARIO/12_DICIEMBRE/WEB04122026.xlsx"
+   },
+   {
+    "momento": "2026-12-04T09:14:15-06:00",
+    "via": "amm_fuentes.http_get",
+    "host": "www.amm.org.gt",
+    "ruta": "/pdfs2/programas_despacho/01_PROGRAMAS_DE_DESPACHO_DIARIO/2026/03_PROGRAMAS_DE_REDESPACHO/12_DICIEMBRE/WEB04122026R1_0501.xlsx"
+   },
+   {
+    "momento": "2026-12-04T09:14:16-06:00",
+    "via": "amm_fuentes.http_get",
+    "host": "www.amm.org.gt",
+    "ruta": "/pdfs2/programas_despacho/01_PROGRAMAS_DE_DESPACHO_DIARIO/2026/03_PROGRAMAS_DE_REDESPACHO/12_DICIEMBRE/WEB04122026R2_0801.xlsx"
+   },
+   {
+    "momento": "2026-12-04T09:14:17-06:00",
+    "via": "amm_fuentes.http_get",
+    "host": "www.amm.org.gt",
+    "ruta": "/pd.php"
+   },
+   {
+    "momento": "2026-12-04T09:14:17-06:00",
+    "via": "amm_fuentes.http_get",
+    "host": "www.amm.org.gt",
+    "ruta": "/pdfs2/programas_despacho/01_PROGRAMAS_DE_DESPACHO_DIARIO/2026/01_PROGRAMAS_DE_DESPACHO_DIARIO/12_DICIEMBRE/WEB03122026.xlsx"
+   },
+   {
+    "momento": "2026-12-04T09:14:20-06:00",
+    "via": "amm_fuentes.http_get",
+    "host": "www.amm.org.gt",
+    "ruta": "/pdfs2/programas_despacho/01_PROGRAMAS_DE_DESPACHO_DIARIO/2026/02_PROGRAMAS_NUEVAS_VERSIONES/12_DICIEMBRE/WEB03122026V1.xlsx"
+   },
+   {
+    "momento": "2026-12-04T09:14:21-06:00",
+    "via": "amm_fuentes.http_get",
+    "host": "www.amm.org.gt",
+    "ruta": "/ultpub/ultimas_pub_resul.php"
+   },
+   {
+    "momento": "2026-12-04T09:14:22-06:00",
+    "via": "amm_fuentes.http_get",
+    "host": "www.amm.org.gt",
+    "ruta": "/pdfs2/post_despacho/POSDESPACHO_DIARIO/2026/12_DICIEMBRE/PD20261203.zip"
+   },
+   {
+    "momento": "2026-12-04T09:14:22-06:00",
+    "via": "operacion.get",
+    "host": "wl12.amm.org.gt",
+    "ruta": "/GraficaPW/graficaAreaScada"
+   },
+   {
+    "momento": "2026-12-04T09:14:24-06:00",
+    "via": "pronostico_vivo.get",
+    "host": "api.open-meteo.com",
+    "ruta": "/v1/forecast"
+   },
+   {
+    "momento": "2026-12-04T09:14:25-06:00",
+    "via": "operacion.get",
+    "host": "wl12.amm.org.gt",
+    "ruta": "/GraficaPW/graficaAreaScada"
+   },
+   {
+    "momento": "2026-12-04T09:14:25-06:00",
+    "via": "operacion.get",
+    "host": "wl12.amm.org.gt",
+    "ruta": "/GraficaPW/graficaAreaScada"
+   }
+  ]
+ },
+ "segundo_intento": {
+  "descripcion": "mismo cierre, misma base, servicio reiniciado (proceso nuevo); cliente real de Airflow",
+  "ejecucion_inicio": "2026-12-04T09:15:46-06:00",
+  "etapas": {
+   "recuperar": [
+    "09:15:46 ya_hecho"
+   ],
+   "observar": [
+    "09:15:46 ya_hecho"
+   ],
+   "pronosticar": [
+    "09:15:46 ya_hecho"
+   ],
+   "reportar": [
+    "09:15:46 ya_hecho"
+   ],
+   "entregar": [
+    "09:15:46 ya_hecho"
+   ]
+  },
+  "estado_servicio": {
+   "recuperar": {
+    "estado": "ok",
+    "intentos": 1
+   },
+   "observar": {
+    "estado": "ok",
+    "intentos": 1
+   },
+   "pronosticar": {
+    "estado": "ok",
+    "intentos": 1
+   },
+   "reportar": {
+    "estado": "ok",
+    "intentos": 1
+   },
+   "entregar": {
+    "estado": "ok",
+    "intentos": 1
+   }
+  },
+  "conteos_antes": {
+   "cierre": 1,
+   "reporte": 1,
+   "mensajes": 2,
+   "aviso": 0,
+   "live_issue": 1,
+   "cierre_incidencia": 0,
+   "amm_archivo": 5
+  },
+  "conteos_despues": {
+   "cierre": 1,
+   "reporte": 1,
+   "mensajes": 2,
+   "aviso": 0,
+   "live_issue": 1,
+   "cierre_incidencia": 0,
+   "amm_archivo": 5
+  },
+  "sin_duplicados": true,
+  "reporte_identico": true,
+  "dem_sni_misma_hora": {
+   "cierre": 1876.66085,
+   "reporte": 1876.66085,
+   "api_operacion": 1876.66085,
+   "pronostico_live_run": 1876.66085,
+   "whatsapp_simulado": true
+  },
+  "consultas_externas": {
+   "total": 1,
+   "detalle": [
+    {
+     "momento": "2026-12-04T09:15:47-06:00",
+     "via": "operacion.get",
+     "host": "wl12.amm.org.gt",
+     "ruta": "/GraficaPW/graficaAreaScada"
+    }
+   ]
+  }
+ }
+}

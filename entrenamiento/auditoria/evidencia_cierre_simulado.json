@@ -1,0 +1,1369 @@
+{
+ "modo": "simulado",
+ "descripcion": "Jornada 29/11/2026 con el navegador cerrado: DAG real + cliente real contra el servicio (fastapi.testclient, base temporal); fuente del AMM simulada con historico.csv y los libros WEB28112026V1/WEB29112026V1; clima de historico.csv; WhatsApp simulado.",
+ "generado_por": "test_e2e_cierre.py",
+ "ejecuciones": 24,
+ "llamadas_http_del_cliente_airflow": 139,
+ "ciclos_de_recuperacion": 26,
+ "escenarios": {
+  "fuente_tardia": {
+   "hora": "2026-11-29T07",
+   "observar": [
+    {
+     "t": "08:05",
+     "resultado": "Pendiente"
+    },
+    {
+     "t": "08:10",
+     "resultado": "ok"
+    }
+   ]
+  },
+  "cambio_programa_manana": [
+   {
+    "cut": 10,
+    "issued": "2026-11-29T10:05:00-06:00",
+    "version": null
+   },
+   {
+    "cut": 11,
+    "issued": "2026-11-29T11:05:00-06:00",
+    "version": "WEB30112026.xlsx"
+   },
+   {
+    "cut": 15,
+    "issued": "2026-11-29T15:05:00-06:00",
+    "version": "WEB30112026.xlsx"
+   },
+   {
+    "cut": 16,
+    "issued": "2026-11-29T16:05:00-06:00",
+    "version": "WEB30112026V1.xlsx"
+   }
+  ],
+  "versiones_manana": [
+   {
+    "version": "WEB30112026.xlsx",
+    "received_at": "2026-11-29T11:05:00-06:00"
+   },
+   {
+    "version": "WEB30112026V1.xlsx",
+    "received_at": "2026-11-29T16:05:00-06:00"
+   }
+  ],
+  "umbral": {
+   "10": {
+    "desvio_pct": 5.0,
+    "alerta": false
+   },
+   "11": {
+    "desvio_pct": -5.0,
+    "alerta": false
+   },
+   "12": {
+    "desvio_pct": 5.01,
+    "alerta": true
+   },
+   "13": {
+    "desvio_pct": -5.01,
+    "alerta": true
+   }
+  },
+  "recuperar_fallido": {
+   "hora": "2026-11-29T02",
+   "intentos": {
+    "recuperar": [
+     {
+      "t": "03:05",
+      "resultado": "Transitorio"
+     },
+     {
+      "t": "03:10",
+      "resultado": "Transitorio"
+     },
+     {
+      "t": "03:15",
+      "resultado": "Transitorio"
+     }
+    ],
+    "observar": [
+     {
+      "t": "03:15",
+      "resultado": "ok"
+     }
+    ],
+    "pronosticar": [
+     {
+      "t": "03:15",
+      "resultado": "ok"
+     }
+    ],
+    "reportar": [
+     {
+      "t": "03:15",
+      "resultado": "ok"
+     }
+    ],
+    "entregar": [
+     {
+      "t": "03:15",
+      "resultado": "ok"
+     }
+    ]
+   }
+  },
+  "reinicio": {
+   "caida": "2026-11-29T12:50-06:00",
+   "regreso": "2026-11-29T13:10-06:00",
+   "instancias_servicio": 2,
+   "recuperar_13_05": [
+    {
+     "t": "13:05",
+     "resultado": "Transitorio"
+    },
+    {
+     "t": "13:10",
+     "resultado": "ok"
+    }
+   ]
+  },
+  "umd_marcada": {
+   "hora": 12,
+   "marcada": "2026-11-29T12:40:00-06:00",
+   "nemo": "CRZ-F",
+   "reporte": {
+    "nemo": "CRZ-F",
+    "planta": "EL CARRIZO",
+    "potencia_mw": 60.19417475728155,
+    "costo_usd_mwh": 0.3348206915333873,
+    "posicion": 27,
+    "lista": "Demanda máxima 10:00–12:59",
+    "marcada": "2026-11-29T12:40:00-06:00"
+   }
+  },
+  "segundo_intento": {
+   "hora": "2026-11-29T13",
+   "ejecutado": "14:20",
+   "etapas": {
+    "recuperar": "ya_hecho",
+    "observar": "ya_hecho",
+    "pronosticar": "ya_hecho",
+    "reportar": "ya_hecho",
+    "entregar": "ya_hecho"
+   }
+  },
+  "clima_tardio": {
+   "hora": "2026-11-29T04",
+   "clima_disponible": "2026-11-29T05:40-06:00",
+   "intentos": {
+    "recuperar": [
+     {
+      "t": "05:05",
+      "resultado": "ok"
+     }
+    ],
+    "observar": [
+     {
+      "t": "05:05",
+      "resultado": "ok"
+     }
+    ],
+    "pronosticar": [
+     {
+      "t": "05:05",
+      "resultado": "Pendiente"
+     },
+     {
+      "t": "05:10",
+      "resultado": "Pendiente"
+     },
+     {
+      "t": "05:15",
+      "resultado": "Pendiente"
+     },
+     {
+      "t": "05:20",
+      "resultado": "FailEx"
+     }
+    ],
+    "reportar": [
+     {
+      "t": "05:20",
+      "resultado": "ok"
+     }
+    ],
+    "entregar": [
+     {
+      "t": "05:20",
+      "resultado": "ok"
+     }
+    ]
+   },
+   "anticipado": "sin emisión del corte 05:00 del 2026-11-29"
+  },
+  "medianoche": {
+   "programado": "2026-11-30T00:05-06:00",
+   "hora": "2026-11-29T23",
+   "texto": "Jornada 29/11/2026 · intervalo 23:00–24:00 GT",
+   "segundo_intento": {
+    "recuperar": "ya_hecho",
+    "observar": "ya_hecho",
+    "pronosticar": "ya_hecho",
+    "reportar": "ya_hecho",
+    "entregar": "ya_hecho"
+   }
+  }
+ },
+ "runs": [
+  {
+   "programado": "2026-11-29T01:05-06:00",
+   "hora": "2026-11-29T00",
+   "resultado": "success",
+   "estados": {
+    "recuperar": "success",
+    "observar": "success",
+    "pronosticar": "success",
+    "reportar": "success",
+    "entregar": "success"
+   },
+   "intentos": {
+    "recuperar": [
+     "01:05 ok"
+    ],
+    "observar": [
+     "01:05 ok"
+    ],
+    "pronosticar": [
+     "01:05 ok"
+    ],
+    "reportar": [
+     "01:05 ok"
+    ],
+    "entregar": [
+     "01:05 ok"
+    ]
+   }
+  },
+  {
+   "programado": "2026-11-29T02:05-06:00",
+   "hora": "2026-11-29T01",
+   "resultado": "success",
+   "estados": {
+    "recuperar": "success",
+    "observar": "success",
+    "pronosticar": "success",
+    "reportar": "success",
+    "entregar": "success"
+   },
+   "intentos": {
+    "recuperar": [
+     "02:05 ok"
+    ],
+    "observar": [
+     "02:05 ok"
+    ],
+    "pronosticar": [
+     "02:05 ok"
+    ],
+    "reportar": [
+     "02:05 ok"
+    ],
+    "entregar": [
+     "02:05 ok"
+    ]
+   }
+  },
+  {
+   "programado": "2026-11-29T03:05-06:00",
+   "hora": "2026-11-29T02",
+   "resultado": "failed",
+   "estados": {
+    "recuperar": "failed",
+    "observar": "success",
+    "pronosticar": "success",
+    "reportar": "success",
+    "entregar": "success"
+   },
+   "intentos": {
+    "recuperar": [
+     "03:05 Transitorio",
+     "03:10 Transitorio",
+     "03:15 Transitorio"
+    ],
+    "observar": [
+     "03:15 ok"
+    ],
+    "pronosticar": [
+     "03:15 ok"
+    ],
+    "reportar": [
+     "03:15 ok"
+    ],
+    "entregar": [
+     "03:15 ok"
+    ]
+   }
+  },
+  {
+   "programado": "2026-11-29T04:05-06:00",
+   "hora": "2026-11-29T03",
+   "resultado": "success",
+   "estados": {
+    "recuperar": "success",
+    "observar": "success",
+    "pronosticar": "success",
+    "reportar": "success",
+    "entregar": "success"
+   },
+   "intentos": {
+    "recuperar": [
+     "04:05 ok"
+    ],
+    "observar": [
+     "04:05 ok"
+    ],
+    "pronosticar": [
+     "04:05 ok"
+    ],
+    "reportar": [
+     "04:05 ok"
+    ],
+    "entregar": [
+     "04:05 ok"
+    ]
+   }
+  },
+  {
+   "programado": "2026-11-29T05:05-06:00",
+   "hora": "2026-11-29T04",
+   "resultado": "failed",
+   "estados": {
+    "recuperar": "success",
+    "observar": "success",
+    "pronosticar": "failed",
+    "reportar": "success",
+    "entregar": "success"
+   },
+   "intentos": {
+    "recuperar": [
+     "05:05 ok"
+    ],
+    "observar": [
+     "05:05 ok"
+    ],
+    "pronosticar": [
+     "05:05 Pendiente",
+     "05:10 Pendiente",
+     "05:15 Pendiente",
+     "05:20 FailEx"
+    ],
+    "reportar": [
+     "05:20 ok"
+    ],
+    "entregar": [
+     "05:20 ok"
+    ]
+   }
+  },
+  {
+   "programado": "2026-11-29T06:05-06:00",
+   "hora": "2026-11-29T05",
+   "resultado": "success",
+   "estados": {
+    "recuperar": "success",
+    "observar": "success",
+    "pronosticar": "success",
+    "reportar": "success",
+    "entregar": "success"
+   },
+   "intentos": {
+    "recuperar": [
+     "06:05 ok"
+    ],
+    "observar": [
+     "06:05 ok"
+    ],
+    "pronosticar": [
+     "06:05 ok"
+    ],
+    "reportar": [
+     "06:05 ok"
+    ],
+    "entregar": [
+     "06:05 ok"
+    ]
+   }
+  },
+  {
+   "programado": "2026-11-29T07:05-06:00",
+   "hora": "2026-11-29T06",
+   "resultado": "success",
+   "estados": {
+    "recuperar": "success",
+    "observar": "success",
+    "pronosticar": "success",
+    "reportar": "success",
+    "entregar": "success"
+   },
+   "intentos": {
+    "recuperar": [
+     "07:05 ok"
+    ],
+    "observar": [
+     "07:05 ok"
+    ],
+    "pronosticar": [
+     "07:05 ok"
+    ],
+    "reportar": [
+     "07:05 ok"
+    ],
+    "entregar": [
+     "07:05 ok"
+    ]
+   }
+  },
+  {
+   "programado": "2026-11-29T08:05-06:00",
+   "hora": "2026-11-29T07",
+   "resultado": "success",
+   "estados": {
+    "recuperar": "success",
+    "observar": "success",
+    "pronosticar": "success",
+    "reportar": "success",
+    "entregar": "success"
+   },
+   "intentos": {
+    "recuperar": [
+     "08:05 ok"
+    ],
+    "observar": [
+     "08:05 Pendiente",
+     "08:10 ok"
+    ],
+    "pronosticar": [
+     "08:10 ok"
+    ],
+    "reportar": [
+     "08:10 ok"
+    ],
+    "entregar": [
+     "08:10 ok"
+    ]
+   }
+  },
+  {
+   "programado": "2026-11-29T09:05-06:00",
+   "hora": "2026-11-29T08",
+   "resultado": "success",
+   "estados": {
+    "recuperar": "success",
+    "observar": "success",
+    "pronosticar": "success",
+    "reportar": "success",
+    "entregar": "success"
+   },
+   "intentos": {
+    "recuperar": [
+     "09:05 ok"
+    ],
+    "observar": [
+     "09:05 ok"
+    ],
+    "pronosticar": [
+     "09:05 ok"
+    ],
+    "reportar": [
+     "09:05 ok"
+    ],
+    "entregar": [
+     "09:05 ok"
+    ]
+   }
+  },
+  {
+   "programado": "2026-11-29T10:05-06:00",
+   "hora": "2026-11-29T09",
+   "resultado": "success",
+   "estados": {
+    "recuperar": "success",
+    "observar": "success",
+    "pronosticar": "success",
+    "reportar": "success",
+    "entregar": "success"
+   },
+   "intentos": {
+    "recuperar": [
+     "10:05 ok"
+    ],
+    "observar": [
+     "10:05 ok"
+    ],
+    "pronosticar": [
+     "10:05 ok"
+    ],
+    "reportar": [
+     "10:05 ok"
+    ],
+    "entregar": [
+     "10:05 ok"
+    ]
+   }
+  },
+  {
+   "programado": "2026-11-29T11:05-06:00",
+   "hora": "2026-11-29T10",
+   "resultado": "success",
+   "estados": {
+    "recuperar": "success",
+    "observar": "success",
+    "pronosticar": "success",
+    "reportar": "success",
+    "entregar": "success"
+   },
+   "intentos": {
+    "recuperar": [
+     "11:05 ok"
+    ],
+    "observar": [
+     "11:05 ok"
+    ],
+    "pronosticar": [
+     "11:05 ok"
+    ],
+    "reportar": [
+     "11:05 ok"
+    ],
+    "entregar": [
+     "11:05 ok"
+    ]
+   }
+  },
+  {
+   "programado": "2026-11-29T12:05-06:00",
+   "hora": "2026-11-29T11",
+   "resultado": "success",
+   "estados": {
+    "recuperar": "success",
+    "observar": "success",
+    "pronosticar": "success",
+    "reportar": "success",
+    "entregar": "success"
+   },
+   "intentos": {
+    "recuperar": [
+     "12:05 ok"
+    ],
+    "observar": [
+     "12:05 ok"
+    ],
+    "pronosticar": [
+     "12:05 ok"
+    ],
+    "reportar": [
+     "12:05 ok"
+    ],
+    "entregar": [
+     "12:05 ok"
+    ]
+   }
+  },
+  {
+   "programado": "2026-11-29T13:05-06:00",
+   "hora": "2026-11-29T12",
+   "resultado": "success",
+   "estados": {
+    "recuperar": "success",
+    "observar": "success",
+    "pronosticar": "success",
+    "reportar": "success",
+    "entregar": "success"
+   },
+   "intentos": {
+    "recuperar": [
+     "13:05 Transitorio",
+     "13:10 ok"
+    ],
+    "observar": [
+     "13:10 ok"
+    ],
+    "pronosticar": [
+     "13:10 ok"
+    ],
+    "reportar": [
+     "13:10 ok"
+    ],
+    "entregar": [
+     "13:10 ok"
+    ]
+   }
+  },
+  {
+   "programado": "2026-11-29T14:05-06:00",
+   "hora": "2026-11-29T13",
+   "resultado": "success",
+   "estados": {
+    "recuperar": "success",
+    "observar": "success",
+    "pronosticar": "success",
+    "reportar": "success",
+    "entregar": "success"
+   },
+   "intentos": {
+    "recuperar": [
+     "14:05 ok"
+    ],
+    "observar": [
+     "14:05 ok"
+    ],
+    "pronosticar": [
+     "14:05 ok"
+    ],
+    "reportar": [
+     "14:05 ok"
+    ],
+    "entregar": [
+     "14:05 ok"
+    ]
+   }
+  },
+  {
+   "programado": "2026-11-29T15:05-06:00",
+   "hora": "2026-11-29T14",
+   "resultado": "success",
+   "estados": {
+    "recuperar": "success",
+    "observar": "success",
+    "pronosticar": "success",
+    "reportar": "success",
+    "entregar": "success"
+   },
+   "intentos": {
+    "recuperar": [
+     "15:05 ok"
+    ],
+    "observar": [
+     "15:05 ok"
+    ],
+    "pronosticar": [
+     "15:05 ok"
+    ],
+    "reportar": [
+     "15:05 ok"
+    ],
+    "entregar": [
+     "15:05 ok"
+    ]
+   }
+  },
+  {
+   "programado": "2026-11-29T16:05-06:00",
+   "hora": "2026-11-29T15",
+   "resultado": "success",
+   "estados": {
+    "recuperar": "success",
+    "observar": "success",
+    "pronosticar": "success",
+    "reportar": "success",
+    "entregar": "success"
+   },
+   "intentos": {
+    "recuperar": [
+     "16:05 ok"
+    ],
+    "observar": [
+     "16:05 ok"
+    ],
+    "pronosticar": [
+     "16:05 ok"
+    ],
+    "reportar": [
+     "16:05 ok"
+    ],
+    "entregar": [
+     "16:05 ok"
+    ]
+   }
+  },
+  {
+   "programado": "2026-11-29T17:05-06:00",
+   "hora": "2026-11-29T16",
+   "resultado": "success",
+   "estados": {
+    "recuperar": "success",
+    "observar": "success",
+    "pronosticar": "success",
+    "reportar": "success",
+    "entregar": "success"
+   },
+   "intentos": {
+    "recuperar": [
+     "17:05 ok"
+    ],
+    "observar": [
+     "17:05 ok"
+    ],
+    "pronosticar": [
+     "17:05 ok"
+    ],
+    "reportar": [
+     "17:05 ok"
+    ],
+    "entregar": [
+     "17:05 ok"
+    ]
+   }
+  },
+  {
+   "programado": "2026-11-29T18:05-06:00",
+   "hora": "2026-11-29T17",
+   "resultado": "success",
+   "estados": {
+    "recuperar": "success",
+    "observar": "success",
+    "pronosticar": "success",
+    "reportar": "success",
+    "entregar": "success"
+   },
+   "intentos": {
+    "recuperar": [
+     "18:05 ok"
+    ],
+    "observar": [
+     "18:05 ok"
+    ],
+    "pronosticar": [
+     "18:05 ok"
+    ],
+    "reportar": [
+     "18:05 ok"
+    ],
+    "entregar": [
+     "18:05 ok"
+    ]
+   }
+  },
+  {
+   "programado": "2026-11-29T19:05-06:00",
+   "hora": "2026-11-29T18",
+   "resultado": "success",
+   "estados": {
+    "recuperar": "success",
+    "observar": "success",
+    "pronosticar": "success",
+    "reportar": "success",
+    "entregar": "success"
+   },
+   "intentos": {
+    "recuperar": [
+     "19:05 ok"
+    ],
+    "observar": [
+     "19:05 ok"
+    ],
+    "pronosticar": [
+     "19:05 ok"
+    ],
+    "reportar": [
+     "19:05 ok"
+    ],
+    "entregar": [
+     "19:05 ok"
+    ]
+   }
+  },
+  {
+   "programado": "2026-11-29T20:05-06:00",
+   "hora": "2026-11-29T19",
+   "resultado": "success",
+   "estados": {
+    "recuperar": "success",
+    "observar": "success",
+    "pronosticar": "success",
+    "reportar": "success",
+    "entregar": "success"
+   },
+   "intentos": {
+    "recuperar": [
+     "20:05 ok"
+    ],
+    "observar": [
+     "20:05 ok"
+    ],
+    "pronosticar": [
+     "20:05 ok"
+    ],
+    "reportar": [
+     "20:05 ok"
+    ],
+    "entregar": [
+     "20:05 ok"
+    ]
+   }
+  },
+  {
+   "programado": "2026-11-29T21:05-06:00",
+   "hora": "2026-11-29T20",
+   "resultado": "success",
+   "estados": {
+    "recuperar": "success",
+    "observar": "success",
+    "pronosticar": "success",
+    "reportar": "success",
+    "entregar": "success"
+   },
+   "intentos": {
+    "recuperar": [
+     "21:05 ok"
+    ],
+    "observar": [
+     "21:05 ok"
+    ],
+    "pronosticar": [
+     "21:05 ok"
+    ],
+    "reportar": [
+     "21:05 ok"
+    ],
+    "entregar": [
+     "21:05 ok"
+    ]
+   }
+  },
+  {
+   "programado": "2026-11-29T22:05-06:00",
+   "hora": "2026-11-29T21",
+   "resultado": "success",
+   "estados": {
+    "recuperar": "success",
+    "observar": "success",
+    "pronosticar": "success",
+    "reportar": "success",
+    "entregar": "success"
+   },
+   "intentos": {
+    "recuperar": [
+     "22:05 ok"
+    ],
+    "observar": [
+     "22:05 ok"
+    ],
+    "pronosticar": [
+     "22:05 ok"
+    ],
+    "reportar": [
+     "22:05 ok"
+    ],
+    "entregar": [
+     "22:05 ok"
+    ]
+   }
+  },
+  {
+   "programado": "2026-11-29T23:05-06:00",
+   "hora": "2026-11-29T22",
+   "resultado": "success",
+   "estados": {
+    "recuperar": "success",
+    "observar": "success",
+    "pronosticar": "success",
+    "reportar": "success",
+    "entregar": "success"
+   },
+   "intentos": {
+    "recuperar": [
+     "23:05 ok"
+    ],
+    "observar": [
+     "23:05 ok"
+    ],
+    "pronosticar": [
+     "23:05 ok"
+    ],
+    "reportar": [
+     "23:05 ok"
+    ],
+    "entregar": [
+     "23:05 ok"
+    ]
+   }
+  },
+  {
+   "programado": "2026-11-30T00:05-06:00",
+   "hora": "2026-11-29T23",
+   "resultado": "success",
+   "estados": {
+    "recuperar": "success",
+    "observar": "success",
+    "pronosticar": "success",
+    "reportar": "success",
+    "entregar": "success"
+   },
+   "intentos": {
+    "recuperar": [
+     "00:05 ok"
+    ],
+    "observar": [
+     "00:05 ok"
+    ],
+    "pronosticar": [
+     "00:05 ok"
+    ],
+    "reportar": [
+     "00:05 ok"
+    ],
+    "entregar": [
+     "00:05 ok"
+    ]
+   }
+  }
+ ],
+ "reportes": 24,
+ "alertas": [
+  {
+   "hora": 0,
+   "real": 1369.1,
+   "programa": 1466.7400200000002,
+   "desvio_pct": -6.66,
+   "archivo": "WEB29112026V1.xlsx",
+   "version": 1
+  },
+  {
+   "hora": 1,
+   "real": 1315.33,
+   "programa": 1399.70001,
+   "desvio_pct": -6.03,
+   "archivo": "WEB29112026V1.xlsx",
+   "version": 1
+  },
+  {
+   "hora": 12,
+   "real": 1633.8926045009998,
+   "programa": 1555.9400099999998,
+   "desvio_pct": 5.01,
+   "archivo": "WEB29112026V1.xlsx",
+   "version": 1
+  },
+  {
+   "hora": 13,
+   "real": 1508.830668499,
+   "programa": 1588.41001,
+   "desvio_pct": -5.01,
+   "archivo": "WEB29112026V1.xlsx",
+   "version": 1
+  }
+ ],
+ "avisos_anticipados": [
+  {
+   "hora_cierre": "2026-11-29T00",
+   "dia": "2026-11-29",
+   "hora_objetivo": 1,
+   "emision": "2026-11-29T01:05:00-06:00",
+   "pronostico": 1327.2,
+   "programa": 1399.70001,
+   "desvio_pct": -5.18,
+   "archivo": "WEB29112026V1.xlsx"
+  }
+ ],
+ "emisiones": [
+  {
+   "dia": "2026-11-29",
+   "corte": 1,
+   "issued": "2026-11-29T01:05:00-06:00",
+   "version_manana": null
+  },
+  {
+   "dia": "2026-11-29",
+   "corte": 2,
+   "issued": "2026-11-29T02:05:00-06:00",
+   "version_manana": null
+  },
+  {
+   "dia": "2026-11-29",
+   "corte": 3,
+   "issued": "2026-11-29T03:15:00-06:00",
+   "version_manana": null
+  },
+  {
+   "dia": "2026-11-29",
+   "corte": 4,
+   "issued": "2026-11-29T04:05:00-06:00",
+   "version_manana": null
+  },
+  {
+   "dia": "2026-11-29",
+   "corte": 6,
+   "issued": "2026-11-29T06:05:00-06:00",
+   "version_manana": null
+  },
+  {
+   "dia": "2026-11-29",
+   "corte": 7,
+   "issued": "2026-11-29T07:05:00-06:00",
+   "version_manana": null
+  },
+  {
+   "dia": "2026-11-29",
+   "corte": 8,
+   "issued": "2026-11-29T08:10:00-06:00",
+   "version_manana": null
+  },
+  {
+   "dia": "2026-11-29",
+   "corte": 9,
+   "issued": "2026-11-29T09:05:00-06:00",
+   "version_manana": null
+  },
+  {
+   "dia": "2026-11-29",
+   "corte": 10,
+   "issued": "2026-11-29T10:05:00-06:00",
+   "version_manana": null
+  },
+  {
+   "dia": "2026-11-29",
+   "corte": 11,
+   "issued": "2026-11-29T11:05:00-06:00",
+   "version_manana": "WEB30112026.xlsx"
+  },
+  {
+   "dia": "2026-11-29",
+   "corte": 12,
+   "issued": "2026-11-29T12:05:00-06:00",
+   "version_manana": "WEB30112026.xlsx"
+  },
+  {
+   "dia": "2026-11-29",
+   "corte": 13,
+   "issued": "2026-11-29T13:10:00-06:00",
+   "version_manana": "WEB30112026.xlsx"
+  },
+  {
+   "dia": "2026-11-29",
+   "corte": 14,
+   "issued": "2026-11-29T14:05:00-06:00",
+   "version_manana": "WEB30112026.xlsx"
+  },
+  {
+   "dia": "2026-11-29",
+   "corte": 15,
+   "issued": "2026-11-29T15:05:00-06:00",
+   "version_manana": "WEB30112026.xlsx"
+  },
+  {
+   "dia": "2026-11-29",
+   "corte": 16,
+   "issued": "2026-11-29T16:05:00-06:00",
+   "version_manana": "WEB30112026V1.xlsx"
+  },
+  {
+   "dia": "2026-11-29",
+   "corte": 17,
+   "issued": "2026-11-29T17:05:00-06:00",
+   "version_manana": "WEB30112026V1.xlsx"
+  },
+  {
+   "dia": "2026-11-29",
+   "corte": 18,
+   "issued": "2026-11-29T18:05:00-06:00",
+   "version_manana": "WEB30112026V1.xlsx"
+  },
+  {
+   "dia": "2026-11-29",
+   "corte": 19,
+   "issued": "2026-11-29T19:05:00-06:00",
+   "version_manana": "WEB30112026V1.xlsx"
+  },
+  {
+   "dia": "2026-11-29",
+   "corte": 20,
+   "issued": "2026-11-29T20:05:00-06:00",
+   "version_manana": "WEB30112026V1.xlsx"
+  },
+  {
+   "dia": "2026-11-29",
+   "corte": 21,
+   "issued": "2026-11-29T21:05:00-06:00",
+   "version_manana": "WEB30112026V1.xlsx"
+  },
+  {
+   "dia": "2026-11-29",
+   "corte": 22,
+   "issued": "2026-11-29T22:05:00-06:00",
+   "version_manana": "WEB30112026V1.xlsx"
+  },
+  {
+   "dia": "2026-11-29",
+   "corte": 23,
+   "issued": "2026-11-29T23:05:00-06:00",
+   "version_manana": "WEB30112026V1.xlsx"
+  },
+  {
+   "dia": "2026-11-30",
+   "corte": 0,
+   "issued": "2026-11-30T00:05:00-06:00",
+   "version_manana": null
+  }
+ ],
+ "incidencias": [
+  {
+   "hora": "2026-11-29T02",
+   "etapa": "recuperar",
+   "mensaje": "recuperar 2026-11-29T02: HTTP 500: {\"hora\":\"2026-11-29T02\",\"etapa\":\"recuperar\",\"estado\":\"error\",\"detalle\":{\"error\":\"RuntimeError: portal del AMM sin respuesta (simulado)\"}}"
+  },
+  {
+   "hora": "2026-11-29T04",
+   "etapa": "pronosticar",
+   "mensaje": "pronosticar 2026-11-29T04: pendiente, faltan Clima del cierre pendiente., Proyección pendiente de los insumos del corte. · sin más reintentos: el plazo de pronosticar venció a las 05:20 GT"
+  }
+ ],
+ "mensajes": {
+  "total": 60,
+  "por_tipo_y_estado": {
+   "reporte": {
+    "simulado": 48
+   },
+   "alerta": {
+    "simulado": 8
+   },
+   "anticipado": {
+    "simulado": 2
+   },
+   "incidencia": {
+    "simulado": 2
+   }
+  },
+  "destinatarios": [
+   "simulado:coordinadores",
+   "simulado:gerentes"
+  ]
+ },
+ "dem_sni_por_hora": [
+  {
+   "hora": 0,
+   "cierre": 1369.1,
+   "reporte": 1369.1,
+   "api_operacion": 1369.1,
+   "pronostico_live_run": 1369.1,
+   "excel": 1369.1,
+   "whatsapp": true
+  },
+  {
+   "hora": 1,
+   "cierre": 1315.33,
+   "reporte": 1315.33,
+   "api_operacion": 1315.33,
+   "pronostico_live_run": 1315.33,
+   "excel": 1315.33,
+   "whatsapp": true
+  },
+  {
+   "hora": 2,
+   "cierre": 1289.41,
+   "reporte": 1289.41,
+   "api_operacion": 1289.41,
+   "pronostico_live_run": 1289.41,
+   "excel": 1289.41,
+   "whatsapp": true
+  },
+  {
+   "hora": 3,
+   "cierre": 1283.94,
+   "reporte": 1283.94,
+   "api_operacion": 1283.94,
+   "pronostico_live_run": 1283.94,
+   "excel": 1283.94,
+   "whatsapp": true
+  },
+  {
+   "hora": 4,
+   "cierre": 1312.84,
+   "reporte": 1312.84,
+   "api_operacion": 1312.84,
+   "pronostico_live_run": 1312.84,
+   "excel": 1312.84,
+   "whatsapp": true
+  },
+  {
+   "hora": 5,
+   "cierre": 1341.82,
+   "reporte": 1341.82,
+   "api_operacion": 1341.82,
+   "pronostico_live_run": 1341.82,
+   "excel": 1341.82,
+   "whatsapp": true
+  },
+  {
+   "hora": 6,
+   "cierre": 1404.58,
+   "reporte": 1404.58,
+   "api_operacion": 1404.58,
+   "pronostico_live_run": 1404.58,
+   "excel": 1404.58,
+   "whatsapp": true
+  },
+  {
+   "hora": 7,
+   "cierre": 1410.65,
+   "reporte": 1410.65,
+   "api_operacion": 1410.65,
+   "pronostico_live_run": 1410.65,
+   "excel": 1410.65,
+   "whatsapp": true
+  },
+  {
+   "hora": 8,
+   "cierre": 1471.99,
+   "reporte": 1471.99,
+   "api_operacion": 1471.99,
+   "pronostico_live_run": 1471.99,
+   "excel": 1471.99,
+   "whatsapp": true
+  },
+  {
+   "hora": 9,
+   "cierre": 1440.75,
+   "reporte": 1440.75,
+   "api_operacion": 1440.75,
+   "pronostico_live_run": 1440.75,
+   "excel": 1440.75,
+   "whatsapp": true
+  },
+  {
+   "hora": 10,
+   "cierre": 1587.5133723749998,
+   "reporte": 1587.5133723749998,
+   "api_operacion": 1587.5133723749998,
+   "pronostico_live_run": 1587.5133723749998,
+   "excel": 1587.5133723749998,
+   "whatsapp": true
+  },
+  {
+   "hora": 11,
+   "cierre": 1476.490002375,
+   "reporte": 1476.490002375,
+   "api_operacion": 1476.490002375,
+   "pronostico_live_run": 1476.490002375,
+   "excel": 1476.490002375,
+   "whatsapp": true
+  },
+  {
+   "hora": 12,
+   "cierre": 1633.8926045009998,
+   "reporte": 1633.8926045009998,
+   "api_operacion": 1633.8926045009998,
+   "pronostico_live_run": 1633.8926045009998,
+   "excel": 1633.8926045009998,
+   "whatsapp": true
+  },
+  {
+   "hora": 13,
+   "cierre": 1508.830668499,
+   "reporte": 1508.830668499,
+   "api_operacion": 1508.830668499,
+   "pronostico_live_run": 1508.830668499,
+   "excel": 1508.830668499,
+   "whatsapp": true
+  },
+  {
+   "hora": 14,
+   "cierre": 1620.8,
+   "reporte": 1620.8,
+   "api_operacion": 1620.8,
+   "pronostico_live_run": 1620.8,
+   "excel": 1620.8,
+   "whatsapp": true
+  },
+  {
+   "hora": 15,
+   "cierre": 1687.83,
+   "reporte": 1687.83,
+   "api_operacion": 1687.83,
+   "pronostico_live_run": 1687.83,
+   "excel": 1687.83,
+   "whatsapp": true
+  },
+  {
+   "hora": 16,
+   "cierre": 1806.58,
+   "reporte": 1806.58,
+   "api_operacion": 1806.58,
+   "pronostico_live_run": 1806.58,
+   "excel": 1806.58,
+   "whatsapp": true
+  },
+  {
+   "hora": 17,
+   "cierre": 2048.88,
+   "reporte": 2048.88,
+   "api_operacion": 2048.88,
+   "pronostico_live_run": 2048.88,
+   "excel": 2048.88,
+   "whatsapp": true
+  },
+  {
+   "hora": 18,
+   "cierre": 2061.0575,
+   "reporte": 2061.0575,
+   "api_operacion": 2061.0575,
+   "pronostico_live_run": 2061.0575,
+   "excel": 2061.0575,
+   "whatsapp": true
+  },
+  {
+   "hora": 19,
+   "cierre": 2048.7525,
+   "reporte": 2048.7525,
+   "api_operacion": 2048.7525,
+   "pronostico_live_run": 2048.7525,
+   "excel": 2048.7525,
+   "whatsapp": true
+  },
+  {
+   "hora": 20,
+   "cierre": 1954.8275,
+   "reporte": 1954.8275,
+   "api_operacion": 1954.8275,
+   "pronostico_live_run": 1954.8275,
+   "excel": 1954.8275,
+   "whatsapp": true
+  },
+  {
+   "hora": 21,
+   "cierre": 1738.47,
+   "reporte": 1738.47,
+   "api_operacion": 1738.47,
+   "pronostico_live_run": 1738.47,
+   "excel": 1738.47,
+   "whatsapp": true
+  },
+  {
+   "hora": 22,
+   "cierre": 1603.95,
+   "reporte": 1603.95,
+   "api_operacion": 1603.95,
+   "pronostico_live_run": 1603.95,
+   "excel": 1603.95,
+   "whatsapp": true
+  },
+  {
+   "hora": 23,
+   "cierre": 1450.01,
+   "reporte": 1450.01,
+   "api_operacion": 1450.01,
+   "pronostico_live_run": 1450.01,
+   "excel": null,
+   "whatsapp": true
+  }
+ ],
+ "excel": "exportBook de dist/export.js con Node",
+ "reporte_ejemplo": "Pulso · Reporte horario del SNI\nJornada 29/11/2026 · intervalo 12:00–13:00 GT\n1) Demanda local observada: 1,633.9 MW · DEM SNI · AMM\n2) Demanda programada: 1,555.9 MW · PROGRAMA DEM/Local · WEB29112026V1.xlsx\n3) Generación nacional: 1,718.9 MW · suma de 7 tecnologías · AMM\n4) Interconexión observada: -85.0 MW · INTERCONEXIÓN · AMM\n5) SER-I programado: 69.3 MW · programa diario\n6) MEX-I programado: -151.0 MW · programa diario\n7) Última máquina despachada: CRZ-F · EL CARRIZO · 60.2 MW · 0.33 US$/MWh · LDM Demanda máxima 10:00–12:59\n8) POE programado: 66.34 US$/MWh · JAGUAR ENERGY\nDesvío real vs programa: +5.01 % · ALERTA: supera ±5 %\nConsulta AMM: 2026-11-29 13:10 GT",
+ "verificaciones": {
+  "reportes_24": true,
+  "un_mensaje_por_tipo_hora_destinatario": true,
+  "emisiones_unicas_por_corte": true,
+  "incidencias": true,
+  "mismo_dem_sni": true
+ }
+}

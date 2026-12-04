@@ -1,5 +1,6 @@
 from datetime import date, datetime
 import json
+import sqlite3
 from threading import Lock
 from functools import lru_cache
 from fastapi import APIRouter, HTTPException, Request, Response
@@ -36,11 +37,13 @@ def operation(day:date,response:Response,request:Request):
     with connect() as db:
         return dict(data,marks=[] if portable else [dict(r) for r in db.execute("SELECT hour,file,position,nemo,marked FROM operation_umd WHERE day=?",(str(day),))])
 
-def operation_data(day):
+def operation_data(day,force=False):
+    """Lectura de Operación con caché de 60 s. force=True consulta la fuente aunque el caché esté
+    vigente (cierre horario); si la consulta falla se conserva la última lectura disponible."""
     from service import connect
     with refresh_lock(day),connect() as db:
         data=cached(db,day)
-        if data is None or (datetime.now(GT)-datetime.fromisoformat(data["queried"])).total_seconds()>60:
+        if force or data is None or (datetime.now(GT)-datetime.fromisoformat(data["queried"])).total_seconds()>60:
             update=collect(day)
             for k in ("scada","plan"):
                 if update[k] is not None:
@@ -50,7 +53,27 @@ def operation_data(day):
                     update[k],update[k+"_at"]=data[k],data[k+"_at"]
             db.execute("INSERT OR REPLACE INTO operation_day VALUES(?,?)",(str(day),json.dumps(update)))
             data=update
+        return congelados(db,day,data)
+
+MEDIDOS=("vapor","geo","viento","solar","hidro","gas","motores")
+
+def congelados(db,day,data):
+    """Superpone a la lectura las horas ya congeladas por el cierre horario (tabla cierre): la API,
+    el tablero, make_live (live_run, Excel) y WhatsApp muestran el mismo DEM SNI, interconexión y
+    tecnologías aunque el AMM revise después la gráfica. La caché guarda la lectura cruda."""
+    try:
+        filas=db.execute("SELECT hora,valores,fuentes,congelado FROM cierre WHERE dia=?",(str(day),)).fetchall()
+    except sqlite3.OperationalError:
+        return data  # base sin el esquema del cierre horario
+    if not filas:
         return data
+    scada=[dict(x or {}) for x in (data.get("scada") or [{} for _ in range(24)])]
+    for hora,valores,fuentes,congelado in filas:
+        v,f=json.loads(valores),json.loads(fuentes)
+        fijo=dict(f.get("generacion_nacional",{}).get("tecnologias") or {},real=v.get("demanda_local_observada"),
+                  inter=v.get("interconexion_observada"))
+        scada[hora].update({k:x for k,x in fijo.items() if x is not None and (k in MEDIDOS or k in ("real","inter"))})
+    return dict(data,scada=scada,congeladas={str(h):c for h,_,_,c in filas})
 
 class Mark(BaseModel):
     file:str=Field(min_length=1,max_length=100)

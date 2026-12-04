@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager, contextmanager
 from datetime import date, datetime, timedelta
 from functools import lru_cache
 import json
+import logging
 import os
 from pathlib import Path
 import sqlite3
@@ -145,6 +146,8 @@ def setup():
         setup_live(db)
         from amm_recuperacion import setup_recuperacion
         setup_recuperacion(db)
+        from cierre_horario import setup_cierre
+        setup_cierre(db)
         db.executescript("""
         CREATE TABLE IF NOT EXISTS days (day TEXT PRIMARY KEY, state TEXT NOT NULL, weights TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS notices (day TEXT, hour INTEGER, recipient TEXT, message TEXT,
@@ -152,6 +155,28 @@ def setup():
           PRIMARY KEY(day,hour,recipient));
         UPDATE notices SET status='revisar' WHERE status='en proceso';
         """)
+
+
+def plantilla_wa(tipo=None):
+    """Plantilla por tipo de mensaje (WA_TEMPLATE_REPORTE, WA_TEMPLATE_ALERTA, WA_TEMPLATE_ANTICIPADO,
+    WA_TEMPLATE_INCIDENCIA); sin la variable del tipo se usa WA_TEMPLATE."""
+    return (tipo and os.getenv(f"WA_TEMPLATE_{tipo.upper()}","").strip()) or os.environ["WA_TEMPLATE"]
+
+
+def send_whatsapp(to,text,tipo=None):
+    """Envía una plantilla aprobada de WhatsApp con un único parámetro de texto (Graph API de Meta)
+    y devuelve la respuesta JSON. Los parámetros de plantilla no admiten saltos de línea ni
+    espacios repetidos: el texto almacenado puede ser multilínea y aquí se aplana con " | ".
+    Propaga HTTPError (p. ej. 429) y errores de red para que quien llama clasifique el resultado."""
+    flat=" | ".join(" ".join(line.split()) for line in str(text).splitlines() if line.strip())
+    payload={"messaging_product":"whatsapp","to":to,"type":"template",
+       "template":{"name":plantilla_wa(tipo),"language":{"code":os.getenv("WA_LANGUAGE","es")},
+       "components":[{"type":"body","parameters":[{"type":"text","text":flat}]}]}}
+    url="https://graph.facebook.com/{}/{}/messages".format(os.environ["WA_VERSION"],os.environ["WA_PHONE_ID"])
+    req=request.Request(url,data=json.dumps(payload).encode(),method="POST",headers={
+        "Authorization":"Bearer "+os.environ["WA_TOKEN"],"Content-Type":"application/json"})
+    with request.urlopen(req,timeout=8) as response:
+        return json.load(response)
 
 
 def dispatch_one():
@@ -165,15 +190,8 @@ def dispatch_one():
         db.execute("UPDATE notices SET status='en proceso', attempts=attempts+1 WHERE day=? AND hour=? AND recipient=?",key)
     status="revisar"
     try:
-        payload={"messaging_product":"whatsapp","to":row["recipient"],"type":"template",
-           "template":{"name":os.environ["WA_TEMPLATE"],"language":{"code":os.getenv("WA_LANGUAGE","es")},
-           "components":[{"type":"body","parameters":[{"type":"text","text":row["message"]}]}]}}
-        url="https://graph.facebook.com/{}/{}/messages".format(os.environ["WA_VERSION"],os.environ["WA_PHONE_ID"])
-        req=request.Request(url,data=json.dumps(payload).encode(),method="POST",headers={
-            "Authorization":"Bearer "+os.environ["WA_TOKEN"],"Content-Type":"application/json"})
-        with request.urlopen(req,timeout=8) as response:
-            if json.load(response).get("messages"):
-                status="aceptado por Meta"
+        if send_whatsapp(row["recipient"],row["message"]).get("messages"):
+            status="aceptado por Meta"
     except error.HTTPError as exc:
         if exc.code==429 and row["attempts"]<4:
             status="pendiente"
@@ -186,9 +204,24 @@ def dispatch_one():
 
 
 async def worker():
+    import cierre_horario
     while True:
-        processed=await asyncio.to_thread(dispatch_one)
+        try:
+            processed=await asyncio.to_thread(dispatch_one)
+            # Mensajes del cierre horario (reporte, alerta, aviso anticipado, incidencia).
+            processed=await asyncio.to_thread(cierre_horario.despachar_uno) or processed
+        except Exception:  # p. ej. «database is locked»: el trabajador no debe morir en silencio
+            logging.getLogger("pulso.whatsapp").exception("Trabajador de WhatsApp")
+            processed=False
         await asyncio.sleep(.1 if processed else 3)
+
+
+def whatsapp_incompleto():
+    """Con WA_ENABLED=true: credenciales y plantilla, y cada grupo del reporte horario (coordinadores
+    y gerentes) con lista propia o WA_RECIPIENTS de respaldo. Devuelve lo que falta."""
+    falta=[k for k in ("WA_TOKEN","WA_TEMPLATE","WA_VERSION","WA_PHONE_ID") if not os.getenv(k,"").strip()]
+    respaldo=os.getenv("WA_RECIPIENTS","").strip()
+    return falta+[k for k in ("WA_COORDINADORES","WA_GERENTES") if not (os.getenv(k,"").strip() or respaldo)]
 
 
 def enabled():
@@ -198,10 +231,15 @@ def enabled():
 @asynccontextmanager
 async def lifespan(app):
     setup()
-    if enabled() and not all(os.getenv(k,"").strip() for k in
-        ("WA_TOKEN","WA_TEMPLATE","WA_VERSION","WA_PHONE_ID","WA_RECIPIENTS")):
-        raise RuntimeError("Configuración de WhatsApp incompleta")
+    if enabled() and whatsapp_incompleto():
+        raise RuntimeError("Configuración de WhatsApp incompleta: "+", ".join(whatsapp_incompleto()))
     job=asyncio.create_task(worker()) if enabled() else None
+    import cierre_horario
+    cierre=None
+    if cierre_horario.interno_activo():
+        # Demo sin Airflow: el propio servicio ejecuta las cinco etapas a las HH:05 GT.
+        cierre_horario.iniciar()
+        cierre=asyncio.create_task(cierre_horario.planificador())
     import amm_recuperacion
     recovery=None
     if amm_recuperacion.recuperacion_activa():
@@ -214,7 +252,9 @@ async def lifespan(app):
     finally:
         if recovery:
             amm_recuperacion.detener()  # corta reintentos y descargas en curso antes de cancelar
-        for task in (job,recovery):
+        if cierre:
+            cierre_horario.detener()
+        for task in (job,recovery,cierre):
             if task:
                 task.cancel()
                 try:
@@ -374,5 +414,7 @@ from pronostico_vivo import router as live_router
 app.include_router(live_router)
 from amm_recuperacion import router as amm_router
 app.include_router(amm_router)
+from cierre_horario import router as cierre_router
+app.include_router(cierre_router)
 app.mount("/",StaticFiles(directory=ROOT/"dist",html=True),name="dashboard")
 

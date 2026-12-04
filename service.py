@@ -148,6 +148,8 @@ def setup():
         setup_recuperacion(db)
         from cierre_horario import setup_cierre
         setup_cierre(db)
+        from asistente import setup_asistente
+        setup_asistente(db)
         db.executescript("""
         CREATE TABLE IF NOT EXISTS days (day TEXT PRIMARY KEY, state TEXT NOT NULL, weights TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS notices (day TEXT, hour INTEGER, recipient TEXT, message TEXT,
@@ -416,5 +418,9 @@ from amm_recuperacion import router as amm_router
 app.include_router(amm_router)
 from cierre_horario import router as cierre_router
 app.include_router(cierre_router)
+from consulta_api import router as consulta_router
+app.include_router(consulta_router)
+from asistente import router as asistente_router
+app.include_router(asistente_router)
 app.mount("/",StaticFiles(directory=ROOT/"dist",html=True),name="dashboard")
 

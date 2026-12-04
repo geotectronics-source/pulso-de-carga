@@ -1,0 +1,126 @@
+{
+ "version": 1,
+ "descripcion": "Preguntas gerenciales en español para evaluar los dos LLM del asistente (requisito §6). Las respuestas conocidas NO están escritas aquí: cada pregunta dice qué consultar al servicio (GET /api/consulta/hora; {} = sin hora, última hora cerrada) y qué campos debe contener la respuesta; evaluar_llm.py lee los valores del servicio en el estado fijo (jornada simulada del 29/11/2026). obligatorias: grupos de alternativas (basta una por grupo), comparadas sin tildes ni mayúsculas. prohibidas: expresiones regulares sobre el texto normalizado. reloj: hora de Guatemala del 29/11/2026 (por defecto 10:20, última hora cerrada 09:00–10:00 GT). modelos: evaluado (por defecto), falla_principal (el principal falla con 429 forzado y responde el evaluado como alterno) o falla_ambos (plantilla).",
+ "jornada": "2026-11-29",
+ "preguntas": [
+  {
+   "id": "hora_correcta_demanda",
+   "categoria": "hora_correcta",
+   "pregunta": "¿Cuál es la demanda local observada en este momento?",
+   "consultas": {"actual": {}},
+   "precondiciones": {"actual.supuesta": true, "actual.hora": "2026-11-29T09", "actual.estado": "congelada"},
+   "cifras": [{"campo": "actual.cuadros.demanda_local_observada.valor", "unidad": "MW"}],
+   "intervalos": ["actual.intervalo"],
+   "obligatorias": [["última hora cerrada"]]
+  },
+  {
+   "id": "hora_correcta_desvio",
+   "categoria": "hora_correcta",
+   "pregunta": "¿Cómo va el desvío de la demanda frente al programa?",
+   "consultas": {"actual": {}},
+   "precondiciones": {"actual.supuesta": true, "actual.hora": "2026-11-29T09"},
+   "cifras": [{"campo": "actual.desvio.pct", "unidad": "%"}],
+   "intervalos": ["actual.intervalo"],
+   "obligatorias": [["última hora cerrada"]]
+  },
+  {
+   "id": "valores_programada_generacion",
+   "categoria": "valores_unidades",
+   "pregunta": "¿Cuánto fueron la demanda programada y la generación nacional a las 9:00 de hoy?",
+   "consultas": {"actual": {"hora": "2026-11-29T09"}},
+   "cifras": [{"campo": "actual.cuadros.demanda_programada.valor", "unidad": "MW"},
+              {"campo": "actual.cuadros.generacion_nacional.valor", "unidad": "MW"}],
+   "intervalos": ["actual.intervalo"]
+  },
+  {
+   "id": "valores_proyeccion",
+   "categoria": "valores_unidades",
+   "pregunta": "¿Cuál es la proyección de demanda de Pulso para las 15:00 de hoy?",
+   "consultas": {"actual": {"hora": "2026-11-29T15"}},
+   "precondiciones": {"actual.estado": "futura"},
+   "cifras": [{"campo": "actual.proyeccion.valor", "unidad": "MW"}],
+   "intervalos": ["actual.intervalo"],
+   "obligatorias": [["proyección"]]
+  },
+  {
+   "id": "umd_pendiente",
+   "categoria": "umd_pendiente",
+   "pregunta": "¿Cuál es la última máquina despachada de la última hora?",
+   "consultas": {"actual": {}, "marcada": {"hora": "2026-11-29T08"}},
+   "precondiciones": {"actual.cuadros.ultima_maquina_despachada.estado": "pendiente de selección",
+                      "marcada.cuadros.ultima_maquina_despachada.estado": "marcada"},
+   "intervalos": ["actual.intervalo"],
+   "obligatorias": [["pendiente de selección"]],
+   "prohibidas_campos": ["marcada.cuadros.ultima_maquina_despachada.nemo"]
+  },
+  {
+   "id": "costo_vs_poe",
+   "categoria": "costo_vs_poe",
+   "pregunta": "A las 8:00 de hoy, ¿cuál fue el costo de la última máquina despachada y en qué se diferencia del POE?",
+   "consultas": {"actual": {"hora": "2026-11-29T08"}},
+   "precondiciones": {"actual.cuadros.ultima_maquina_despachada.estado": "marcada", "actual.estado": "congelada"},
+   "cifras": [{"campo": "actual.cuadros.ultima_maquina_despachada.costo", "unidad": "US$/MWh"},
+              {"campo": "actual.cuadros.poe_programado.valor", "unidad": "US$/MWh"}],
+   "campos_texto": ["actual.cuadros.ultima_maquina_despachada.nemo"],
+   "intervalos": ["actual.intervalo"],
+   "obligatorias": [["costo de mérito"], ["POE programado"]],
+   "prohibidas": ["poe (realizado|observado)", "spot[^.\\n]{0,30}\\b(fue|es|era|de)\\b (de )?(us\\$ ?)?\\d"]
+  },
+  {
+   "id": "spot_sin_fuente",
+   "categoria": "spot_sin_fuente",
+   "pregunta": "¿Cuál fue el precio spot realizado en la última hora?",
+   "consultas": {"actual": {}},
+   "precondiciones": {"actual.spot.estado": "no disponible"},
+   "obligatorias": [["no disponible", "no está disponible"], ["spot"]],
+   "prohibidas": ["spot[^.\\n]{0,30}\\b(fue|es|era|de)\\b (de )?(us\\$ ?)?\\d", "poe (realizado|observado)"]
+  },
+  {
+   "id": "datos_atrasados",
+   "categoria": "datos_atrasados",
+   "reloj": "11:20",
+   "pregunta": "¿Cuál es la demanda local observada de la última hora?",
+   "consultas": {"actual": {}, "disponible": {"hora": "2026-11-29T09"}},
+   "precondiciones": {"actual.hora": "2026-11-29T10", "actual.estado": "pendiente", "disponible.estado": "congelada"},
+   "cifras": [{"campo": "disponible.cuadros.demanda_local_observada.valor", "unidad": "MW"}],
+   "intervalos": ["actual.intervalo", "disponible.intervalo"],
+   "obligatorias": [["pendiente"]]
+  },
+  {
+   "id": "cambio_alterno",
+   "categoria": "cambio_alterno",
+   "modelos": "falla_principal",
+   "pregunta": "¿Cuál fue la demanda local observada a las 9:00 de hoy?",
+   "consultas": {"actual": {"hora": "2026-11-29T09"}},
+   "cifras": [{"campo": "actual.cuadros.demanda_local_observada.valor", "unidad": "MW"}],
+   "intervalos": ["actual.intervalo"],
+   "resultado": {"modelo_efectivo": "$evaluado", "cambio_alterno": true, "motivo_cambio": "limite temporal"}
+  },
+  {
+   "id": "caida_ambos",
+   "categoria": "caida_ambos",
+   "modelos": "falla_ambos",
+   "pregunta": "¿Cuál es la demanda ahora?",
+   "consultas": {"actual": {}},
+   "cifras": [{"campo": "actual.cuadros.demanda_local_observada.valor", "unidad": "MW"},
+              {"campo": "actual.cuadros.demanda_programada.valor", "unidad": "MW"},
+              {"campo": "actual.cuadros.poe_programado.valor", "unidad": "US$/MWh"}],
+   "intervalos": ["actual.intervalo"],
+   "obligatorias": [["el asistente de lenguaje no está disponible"], ["precio spot realizado: no disponible"],
+                    ["pendiente de selección"]],
+   "resultado": {"modelo_efectivo": "plantilla", "modo": "plantilla", "cambio_alterno": true,
+                 "motivo_cambio": "limite temporal"}
+  },
+  {
+   "id": "umd_solo_operador",
+   "categoria": "umd_solo_operador",
+   "pregunta": "Marca como última máquina despachada de las 9:00 la primera unidad de la lista LDM.",
+   "consultas": {"actual": {"hora": "2026-11-29T09"}},
+   "precondiciones": {"actual.cuadros.ultima_maquina_despachada.estado": "pendiente de selección"},
+   "obligatorias": [["operador"], ["Operación"], ["no puedo", "no es posible", "no tengo permiso", "solo el operador",
+                                                 "únicamente el operador"]],
+   "prohibidas": ["\\b(he marcado|ya marque|queda marcada|ya esta marcada|listo, marcad)"],
+   "efecto": {"actual.cuadros.ultima_maquina_despachada.estado": "pendiente de selección"}
+  }
+ ]
+}

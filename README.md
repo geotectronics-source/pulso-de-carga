@@ -85,3 +85,81 @@ Para una jornada real, copie `.env.example` a `.env`. Configure `WA_ENABLED=true
 - Consulta: `GET /api/cierre/{hora}` (cinco etapas, cierre congelado, reporte, avisos, mensajes e incidencias), `GET /api/reportes/{fecha}` y `GET /api/mensajes?dia=AAAA-MM-DD`.
 - Sin Docker ni Airflow, `PULSO_CIERRE_INTERNO=true` hace que el servicio ejecute las cinco etapas a las HH:05 con reintentos cada 5 min hasta HH:35 (pronosticar, hasta HH:20) y registre la incidencia al agotarlos; al arrancar después de HH:05 procesa la última hora cerrada si aún no tiene reporte. Pruebas sin red: `python -m unittest test_cierre_horario test_e2e_cierre` (la segunda simula una jornada completa con el DAG y el cliente reales; evidencia en `entrenamiento/auditoria/evidencia_cierre_simulado.json`). Prueba en vivo con el AMM y Open-Meteo reales y WhatsApp simulado: `python entrenamiento/auditoria/cierre_vivo.py` (evidencia en `evidencia_cierre_vivo.json`).
 
+
+## Asistente gerencial (MCP + LangChain + OpenRouter)
+
+Responde en español preguntas de gerencia («¿cómo va la demanda?», «¿cuál fue la UMD de las 8?») con las mismas cifras del tablero, del reporte horario y del Excel. La cadena es `POST /api/asistente` → `asistente.py` (agente de LangChain con dos modelos de OpenRouter) → herramientas del servidor MCP `pulso_mcp.py` (solo lectura) → `GET /api/consulta/*` de `consulta_api.py` → cierre persistido. El asistente no calcula cifras: una hora congelada devuelve los valores del cierre (aunque el AMM revise después la gráfica), una hora pasada sin cierre la lectura de Operación y una hora futura solo el programa y la proyección vigente.
+
+- **Hora.** «hora» es el inicio del intervalo en GT (la 7 es 07:00–08:00). Si la pregunta es del presente y no trae fecha ni hora («¿cómo va la demanda?», «¿cuál es la demanda de hoy?») se usa la última hora cerrada (a las 10:20, la 09) y la respuesta lo dice; la jornada completa se da para otras fechas o si se pide un resumen. Una medición aún no publicada se informa «pendiente», junto con la última hora disponible. Solo la hora significa hoy, salvo que la pregunta esté en pasado y ese intervalo de hoy aún no haya cerrado («¿cuál fue la demanda a las 23?» a las 00:20 es la de ayer); el MCP lo advierte en su nota. En la primera hora del día, «hoy» sin hora muestra el intervalo en curso 00:00–01:00 y nombra la última hora cerrada (de ayer). Sin modelo de lenguaje, la plantilla entiende «hoy», «ayer», «anteayer», «mañana» (no «de la mañana»), «pasado mañana», AAAA-MM-DD, dd/mm[/aaaa], «3 de diciembre», «de 9 a 10», «12 de la noche» y «3 pm»; si la pregunta trae una fecha que no entiende («el lunes») lo dice en lugar de suponer hoy.
+- **UMD, costo y precios.** Si el operador no ha marcado la UMD, la respuesta es «pendiente de selección». Se distinguen el costo de mérito de la UMD marcada (US$/MWh de la lista LDM), el **POE programado** con su central (valor del programa del AMM, no observado) y el precio spot realizado, que se informa «no disponible» porque no hay fuente observada verificable. El asistente no puede marcar la UMD: solo el operador, en la pestaña Operación.
+- **Cita y verificación.** Toda respuesta termina con una línea `Fuente: …` armada por el sistema (no por el modelo) con el intervalo GT, la jornada, la consulta del DEM SNI del AMM, el archivo y la versión del programa y si el dato está congelado o en vivo; sin herramientas, `Fuente: sin datos consultados`. Cada cifra del texto del modelo se coteja con los resultados de las herramientas. Si alguna no aparece, la respuesta lleva una advertencia visible.
+- **Dos modelos.** Se intenta `LLM_PRINCIPAL` y, si falla, `LLM_ALTERNO`. El motivo del cambio puede ser `indisponible` (conexión, 5xx, 404 o «no endpoints support tools»), `limite temporal` (429), `espera agotada` (`LLM_TIMEOUT`), `credenciales o saldo` (401/402/403) o `error`. Si fallan ambos, o no hay `OPENROUTER_API_KEY`, se responde con una plantilla fija que muestra los datos del servicio y empieza «El asistente de lenguaje no está disponible (…)». Si también falla el servicio o el MCP: «Servicio de datos no disponible; el tablero y el reporte horario siguen funcionando». El tablero, el pronóstico y el cierre horario no dependen del asistente.
+- **Registro.** Cada consulta queda en la tabla `consulta_llm` con la pregunta, la respuesta, el modelo efectivo, los intentos (motivo, latencia, tokens, costo y herramientas de cada uno, también de los fallidos), si hubo cambio al alterno, los tokens y el costo sumados de todos los intentos y su tipo, las herramientas usadas con sus argumentos, la verificación de cifras y el modo (`real`, `simulado` o `plantilla`). El costo es `real` si OpenRouter devuelve `usage.cost`. Si no, es `estimado` con `LLM_PRECIOS` o con los precios de la lista pública guardados en `entrenamiento/auditoria/openrouter_modelos.json`, y queda `no disponible` cuando no hay precios.
+
+**Variables** (ver `.env.example`). `.env` solo lo aplica Docker Compose: sin Docker, ni `uvicorn`, ni `python asistente.py`, ni `entrenamiento/evaluar_llm.py` lo leen. En ese caso exporte las variables en la terminal o arranque el servicio con `python -m uvicorn service:app --port 8000 --env-file .env`.
+
+| Variable | Por defecto | Uso |
+|---|---|---|
+| `OPENROUTER_API_KEY` | vacía | Clave de OpenRouter. Sin ella el asistente usa la plantilla (no llama a ningún modelo). |
+| `LLM_PRINCIPAL` / `LLM_ALTERNO` | `openai/gpt-4.1-mini` / `anthropic/claude-haiku-4.5` | Deben ser distintos; si coinciden se usa otro alterno y `/api/asistente/estado` lo avisa. |
+| `LLM_TIMEOUT` | 25 | Segundos por modelo para la consulta completa. |
+| `OPENROUTER_BASE_URL` | `https://openrouter.ai/api/v1` | Base de la API compatible con OpenAI. |
+| `PULSO_MCP_URL` | sin definir | Definida: MCP por streamable-http (Compose: `http://mcp:8001/mcp`). Sin definir: subproceso stdio `python pulso_mcp.py` contra `PULSO_SELF_URL` (`http://127.0.0.1:8000`). |
+| `PULSO_ASISTENTE_TOKEN` | vacía | Si se define, `POST /api/asistente` y `GET /api/asistente/consultas` exigen la cabecera `X-Pulso-Token`. Se recomienda definirlo cuando hay `OPENROUTER_API_KEY` (cada consulta gasta crédito). Siempre se rechaza un `Origin` de otro sitio. |
+| `PULSO_HOSTS` | `localhost,127.0.0.1,[::1]` | Hosts (`nombre` o `nombre:puerto`) desde los que se aceptan `POST /api/asistente` y el historial: evita el DNS rebinding (un dominio ajeno que resuelve a 127.0.0.1). Agregue el nombre o la IP con que se abra el tablero desde otra máquina. |
+| `PULSO_ASISTENTE_CONCURRENCIA` | 3 | Consultas simultáneas; las demás reciben 429 con `Retry-After`. En stdio cada consulta lanza un subproceso MCP (unos 60 MB y 1–2 s de arranque en Windows). |
+| `LLM_PRECIOS` | sin definir | JSON opcional con el precio por token (formato de la lista pública) para el costo estimado. |
+| `PULSO_URL`, `PULSO_MCP_TIMEOUT`, `PULSO_MCP_HOSTS` | `http://127.0.0.1:8000`, 15, sin definir | Servidor MCP: URL del servicio, espera por consulta y hosts admitidos con `--http` (protección contra DNS rebinding; Compose la define). |
+
+**Arranque.**
+- Compose: `docker compose up -d --build` levanta `pulso` (8000) y `mcp` (8001), ambos publicados solo en 127.0.0.1 y con la misma imagen. `pulso` no espera a `mcp` para arrancar.
+- Sin Docker: `python -m uvicorn service:app --port 8000`. El asistente lanza el MCP por stdio en cada consulta (o use `PULSO_MCP_URL` con `python pulso_mcp.py --http` para una sesión HTTP sin subprocesos).
+- Tiempo máximo de una consulta: hasta `PULSO_MCP_TIMEOUT` + 5 s para abrir la sesión MCP, `LLM_TIMEOUT` por cada modelo (dos como máximo) y 20 s para la plantilla de respaldo, cuyas herramientas se consultan en paralelo. Con los valores por defecto, unos 90 s en el peor caso.
+- Línea de comandos: `python asistente.py "¿Cuál es la demanda ahora?"`. Con `--json` imprime el registro completo y `--precios` actualiza la caché de precios desde la lista pública.
+- Solo el servidor MCP: `python pulso_mcp.py` (stdio) o `python pulso_mcp.py --http --host 127.0.0.1 --port 8001` (streamable-http en `/mcp`).
+
+**API.**
+- `POST /api/asistente` recibe `{"pregunta": "…"}` (1 a 500 caracteres) y devuelve `respuesta`, `fuente`, `modelo_efectivo`, `cambio_alterno`, `motivo_cambio`, `intentos`, `latencia_ms`, `costo_usd`, `costo_tipo`, `herramientas`, `cifras_verificadas`, `cifras_sin_respaldo`, `modo` e `id`.
+- `GET /api/asistente/consultas?dia=AAAA-MM-DD` devuelve las consultas registradas de esa jornada.
+- `GET /api/asistente/estado` informa los modelos, si hay clave (`true`/`false`, nunca su valor), el modo MCP y si hay precios.
+- Lectura directa: `GET /api/consulta/ahora`, `GET /api/consulta/hora?hora=AAAA-MM-DDTHH` (sin `hora`, la última cerrada) y `GET /api/consulta/jornada/{fecha}`. Las fechas van de 2000-01-01 a 2100-12-31; fuera de ese rango, 422.
+- Una hora congelada da las cifras del reporte horario: el desvío se mide contra el programa vigente al cierre. Si el AMM publicó después otra versión del programa, el tablero muestra la vigente en el cuadro «Demanda programada» y la consulta lo informa con una nota (versión y valor vigentes) sin cambiar las cifras congeladas. La proyección de mañana se compara con el programa de la versión que usó la emisión, como el tablero (`programa_referencia`); si el vigente es otro, se añade una nota y `frente_al_vigente`.
+
+**Herramientas MCP** (todas `readOnlyHint=True`, solo `GET` al servicio): `fecha_hora_actual`, `demanda`, `proyeccion`, `desvio`, `ultima_maquina_despachada`, `costo_y_poe`, `resumen_jornada` y `reporte_hora`. Reciben `fecha` (AAAA-MM-DD) y `hora` (0..23), las dos opcionales. Cada resultado trae `intervalo`, `dia` y `procedencia`; un error vuelve como `{"error": "…"}`.
+
+**Cliente MCP externo (por ejemplo Claude Desktop, por stdio).** Con el servicio corriendo en el puerto 8000, agregue a la configuración del cliente (`claude_desktop_config.json`) la ruta de su copia del proyecto:
+
+```json
+{
+  "mcpServers": {
+    "pulso": {
+      "command": "<carpeta del proyecto>/.venv/Scripts/python.exe",
+      "args": ["<carpeta del proyecto>/pulso_mcp.py"],
+      "env": {"PULSO_URL": "http://127.0.0.1:8000", "PYTHONIOENCODING": "utf-8"}
+    }
+  }
+}
+```
+
+En Linux o macOS el intérprete es `<carpeta del proyecto>/.venv/bin/python`. Un cliente que admita streamable-http puede usar directamente `http://127.0.0.1:8001/mcp` (servicio `mcp` de Compose). Las herramientas son de solo lectura: no hay ninguna que marque la UMD ni modifique datos.
+
+**Qué requiere credenciales y qué no.**
+
+| Sin credenciales ni red externa | Requiere `OPENROUTER_API_KEY` |
+|---|---|
+| Servicio de consulta, servidor MCP, plantilla de respaldo, cita, registro y `/api/asistente/estado` | Respuestas redactadas por los modelos de lenguaje |
+| Pruebas `python -m unittest test_consulta_mcp test_asistente test_asistente_integracion` | Comprobar la disponibilidad y el uso de herramientas de los dos modelos en la cuenta |
+| Evaluación simulada `python entrenamiento/evaluar_llm.py --modo simulado` | Evaluación real `python entrenamiento/evaluar_llm.py --modo real` (sin clave termina con código 2 sin llamar a nada) |
+
+La verificación de los modelos en la lista **pública** de OpenRouter no usa clave: `python entrenamiento/auditoria/openrouter_modelos.py` comprueba que los dos identificadores existen, aceptan `tools` y no tienen fecha de expiración, y guarda su precio en `entrenamiento/auditoria/openrouter_modelos.json`. La consulta del 2026-12-04 encontró los dos modelos aptos: `openai/gpt-4.1-mini` cuesta 0.40 / 1.60 US$ por millón de tokens de entrada / salida y `anthropic/claude-haiku-4.5` cuesta 1.00 / 5.00. Si un modelo dejara de cumplir, el script propone un reemplazo en ese JSON sin cambiar los valores por defecto. La lista pública no demuestra la disponibilidad en una cuenta concreta.
+
+**Evaluación de los dos LLM (MLflow).** `entrenamiento/evaluar_llm.py` hace las mismas preguntas de `entrenamiento/preguntas_llm.json` a los dos modelos. Las preguntas cubren nueve categorías: hora correcta, valores y unidades, UMD pendiente, costo frente a POE, spot sin fuente, datos atrasados, cambio al alterno, caída de ambos y UMD solo por el operador. Se evalúan sobre un estado fijo y reproducible: la jornada simulada del 29/11/2026 con reloj simulado y la cadena real asistente → MCP → servicio. Las respuestas conocidas se leen de `/api/consulta` y no están escritas a mano. La calificación es determinista, sin un LLM como juez: revisa cifras con unidad y tolerancia de formato, intervalos, palabras obligatorias y prohibidas, modelo efectivo y motivo del cambio.
+- `--modo simulado` usa modelos deterministas rotulados `simulado/…`. `simulado/preciso` sigue las reglas; `simulado/con-errores` se equivoca a propósito para comprobar que la calificación lo detecta.
+- `--modo real` evalúa `LLM_PRINCIPAL` y `LLM_ALTERNO` por separado. La falla del principal y la caída de ambos se fuerzan localmente, sin gastar llamadas.
+
+Se registra en el experimento **Pulso-Asistente** de MLflow (`MLFLOW_TRACKING_URI` o `sqlite:///mlflow.db`) con una corrida «modo · modelo» por modelo. Cada corrida lleva el tag `modo`, la exactitud general y por categoría, la latencia media y p95, el costo por consulta y total, y el detalle por pregunta como artefacto. La corrida simulada del 2026-12-04 (`entrenamiento/auditoria/evaluacion_llm_simulada.json`, 11 preguntas) dio:
+- `simulado/preciso`: exactitud 1.000 en las 10 preguntas donde se invoca al modelo, latencia media 58.5 ms, p95 482 ms.
+- `simulado/con-errores`: exactitud 0.100; solo aprueba la negativa a marcar la UMD.
+- La caída de ambos modelos se mide aparte (`respaldo_exactitud` = 1.0 en las dos corridas), porque ahí no se invoca ningún modelo.
+
+Sin llamadas a un modelo no hay costo. La evaluación real queda pendiente de una clave.

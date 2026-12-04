@@ -1,0 +1,136 @@
+{
+ "consultado": "2026-12-04T10:40:46-06:00",
+ "fuente": "https://openrouter.ai/api/v1/models",
+ "credenciales": "ninguna (lista pública)",
+ "modelos_en_lista": 470,
+ "principal": {
+  "id": "openai/gpt-4.1-mini",
+  "existe": true,
+  "herramientas": true,
+  "expiracion": null,
+  "precio": {
+   "prompt": "0.0000004",
+   "completion": "0.0000016",
+   "web_search": "0.01",
+   "input_cache_read": "0.0000001"
+  },
+  "contexto": 1047576,
+  "nombre": "OpenAI: GPT-4.1 Mini",
+  "apto": true,
+  "problemas": []
+ },
+ "alterno": {
+  "id": "anthropic/claude-haiku-4.5",
+  "existe": true,
+  "herramientas": true,
+  "expiracion": null,
+  "precio": {
+   "prompt": "0.000001",
+   "completion": "0.000005",
+   "web_search": "0.01",
+   "input_cache_read": "0.0000001",
+   "input_cache_write": "0.00000125",
+   "input_cache_write_1h": "0.000002"
+  },
+  "contexto": 200000,
+  "nombre": "Anthropic: Claude Haiku 4.5",
+  "apto": true,
+  "problemas": []
+ },
+ "distintos": true,
+ "conclusion": "Ambos modelos existen, aceptan herramientas y no tienen fecha de expiración.",
+ "limitacion": "La lista pública no prueba la disponibilidad en una cuenta concreta (proveedores, saldo, límites); eso requiere OPENROUTER_API_KEY y una llamada real.",
+ "data": [
+  {
+   "id": "openai/gpt-4.1-mini",
+   "canonical_slug": "openai/gpt-4.1-mini-2025-04-14",
+   "name": "OpenAI: GPT-4.1 Mini",
+   "created": 1744651381,
+   "context_length": 1047576,
+   "pricing": {
+    "prompt": "0.0000004",
+    "completion": "0.0000016",
+    "web_search": "0.01",
+    "input_cache_read": "0.0000001"
+   },
+   "supported_parameters": [
+    "max_completion_tokens",
+    "max_tokens",
+    "response_format",
+    "seed",
+    "structured_outputs",
+    "temperature",
+    "tool_choice",
+    "tools",
+    "top_p"
+   ],
+   "expiration_date": null,
+   "top_provider": {
+    "context_length": 1047576,
+    "max_completion_tokens": 32768,
+    "is_moderated": true
+   },
+   "architecture": {
+    "modality": "text+image+file->text",
+    "input_modalities": [
+     "image",
+     "text",
+     "file"
+    ],
+    "output_modalities": [
+     "text"
+    ],
+    "tokenizer": "GPT",
+    "instruct_type": null
+   }
+  },
+  {
+   "id": "anthropic/claude-haiku-4.5",
+   "canonical_slug": "anthropic/claude-4.5-haiku-20251001",
+   "name": "Anthropic: Claude Haiku 4.5",
+   "created": 1760547638,
+   "context_length": 200000,
+   "pricing": {
+    "prompt": "0.000001",
+    "completion": "0.000005",
+    "web_search": "0.01",
+    "input_cache_read": "0.0000001",
+    "input_cache_write": "0.00000125",
+    "input_cache_write_1h": "0.000002"
+   },
+   "supported_parameters": [
+    "include_reasoning",
+    "max_completion_tokens",
+    "max_tokens",
+    "reasoning",
+    "response_format",
+    "stop",
+    "structured_outputs",
+    "temperature",
+    "tool_choice",
+    "tools",
+    "top_k",
+    "top_p"
+   ],
+   "expiration_date": null,
+   "top_provider": {
+    "context_length": 200000,
+    "max_completion_tokens": 64000,
+    "is_moderated": true
+   },
+   "architecture": {
+    "modality": "text+image+file->text",
+    "input_modalities": [
+     "text",
+     "image",
+     "file"
+    ],
+    "output_modalities": [
+     "text"
+    ],
+    "tokenizer": "Claude",
+    "instruct_type": null
+   }
+  }
+ ]
+}

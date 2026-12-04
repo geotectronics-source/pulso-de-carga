@@ -29,6 +29,8 @@ services:
         condition: service_healthy
   pulso:
     build: .
+    # Nombre fijo: el servicio mcp usa esta misma imagen.
+    image: pulso-de-carga-servicio
     ports:
       - "127.0.0.1:8000:8000"
     env_file:
@@ -42,6 +44,10 @@ services:
       # El cierre horario lo dispara el servicio airflow; el planificador interno queda apagado
       # (environment prevalece sobre .env). Sin Docker se activa con PULSO_CIERRE_INTERNO=true.
       PULSO_CIERRE_INTERNO: "false"
+      # Asistente gerencial (F5): herramientas del servicio mcp por streamable-http. pulso no depende
+      # de mcp para arrancar; si mcp está caído, POST /api/asistente responde «Servicio de datos no
+      # disponible» y el tablero, el pronóstico y el cierre horario siguen igual.
+      PULSO_MCP_URL: http://mcp:8001/mcp
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/days', timeout=3).read()"]
@@ -52,6 +58,31 @@ services:
     depends_on:
       modelos:
         condition: service_completed_successfully
+  mcp:
+    # Servidor MCP de solo lectura (pulso_mcp.py, F5) con la misma imagen que pulso (la construye ese
+    # servicio; no se descarga de ningún registro). Sus herramientas solo hacen GET a pulso.
+    image: pulso-de-carga-servicio
+    pull_policy: never
+    command: ["python", "pulso_mcp.py", "--http", "--host", "0.0.0.0", "--port", "8001"]
+    ports:
+      - "127.0.0.1:8001:8001"
+    environment:
+      PULSO_URL: http://pulso:8000
+      # Hosts admitidos (protección contra DNS rebinding de FastMCP): el nombre en la red de Compose
+      # y el puerto publicado en la máquina.
+      PULSO_MCP_HOSTS: mcp:8001,localhost:8001,127.0.0.1:8001
+    restart: unless-stopped
+    healthcheck:
+      # Un GET sin sesión responde 400/405/406 si la aplicación MCP atiende y acepta el Host; 421
+      # (Host rechazado) o una conexión fallida lo dejan no sano.
+      test: ["CMD", "python", "-c", "import http.client as h; c = h.HTTPConnection('localhost', 8001, timeout=3); c.request('GET', '/mcp', headers={'Accept': 'text/event-stream'}); raise SystemExit(0 if c.getresponse().status in (400, 405, 406) else 1)"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+    depends_on:
+      pulso:
+        condition: service_healthy
   airflow:
     # Airflow 3.3.2 en modo standalone (api-server, scheduler, dag-processor y triggerer en un
     # contenedor) con SQLite y LocalExecutor: suficiente para un solo DAG horario de desarrollo.

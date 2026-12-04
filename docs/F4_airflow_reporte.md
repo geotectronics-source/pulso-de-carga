@@ -90,6 +90,7 @@ Este es el reporte real del cierre `2026-12-04T08`. La generación nacional se s
 | Escenarios de la simulación | Fuente tardía (409 a las 08:05, ok a las 08:10); versión V1 del programa de mañana reemitida a las 16:05; umbral ±5.00 / ±5.01 %; `recuperar` con 500 en sus tres intentos; reinicio del servicio a las 12:50; segundo intento completo «ya_hecho»; medianoche |
 | Cierre en vivo `2026-12-04T08` (`entrenamiento/auditoria/cierre_vivo.py`) | Cinco etapas «ok» al primer intento con 14 consultas externas; reinicio y segundo intento: cinco «ya_hecho», sin duplicados → `evidencia_cierre_vivo.json` |
 | Pila Docker completa (`docker compose up -d --build`: mlflow → modelos → pulso → airflow) | Todo sano; run de Airflow «success» con las cinco etapas en «ok», emisión del corte 9 y dos mensajes simulados |
+| Run **programado** de las 10:05 GT (cierre `2026-12-04T09`) | A las 10:05 el AMM aún no publicaba la hora: `observar` respondió 409. Airflow reintentó y a las 10:10 todo salió «ok», sin incidencias. Desvío +3.09 % y dos mensajes simulados. Es el primer 409 real resuelto solo |
 
 ## 5. Revisión adversarial
 

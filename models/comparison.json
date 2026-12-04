@@ -1,0 +1,875 @@
+{
+  "configs": [
+    [
+      4,
+      64
+    ],
+    [
+      6,
+      128
+    ]
+  ],
+  "rankings": {
+    "LightGBM": [
+      1,
+      46.211870421689184
+    ],
+    "XGBoost": [
+      0,
+      46.43440466999247
+    ],
+    "CatBoost": [
+      1,
+      46.474530852487185
+    ]
+  },
+  "blocks": [
+    "2026-06-01",
+    "2026-08-01",
+    "2026-10-01",
+    "2026-11-01",
+    "2026-12-03"
+  ],
+  "metrics": [
+    {
+      "block": 0,
+      "model": "LightGBM",
+      "config": 0,
+      "scope": "Siguiente",
+      "n": 1440,
+      "mae": 38.03552576790171,
+      "bias": 8.827674861250419,
+      "rmse": 49.38319105850939
+    },
+    {
+      "block": 0,
+      "model": "LightGBM",
+      "config": 0,
+      "scope": "Hoy",
+      "n": 18000,
+      "mae": 43.35630740894728,
+      "bias": 6.003587141117701,
+      "rmse": 55.643273632778566
+    },
+    {
+      "block": 0,
+      "model": "LightGBM",
+      "config": 0,
+      "scope": "Mañana con programa",
+      "n": 34560,
+      "mae": 43.84501276375697,
+      "bias": 8.819849678812062,
+      "rmse": 56.319635531667366
+    },
+    {
+      "block": 0,
+      "model": "LightGBM",
+      "config": 0,
+      "scope": "Mañana preliminar",
+      "n": 34560,
+      "mae": 57.56028724186664,
+      "bias": 28.805165359714373,
+      "rmse": 75.74464182566662
+    },
+    {
+      "block": 0,
+      "model": "LightGBM",
+      "config": 1,
+      "scope": "Siguiente",
+      "n": 1440,
+      "mae": 38.61113580055187,
+      "bias": 9.045742664413183,
+      "rmse": 49.68906578672228
+    },
+    {
+      "block": 0,
+      "model": "LightGBM",
+      "config": 1,
+      "scope": "Hoy",
+      "n": 18000,
+      "mae": 44.108560750871966,
+      "bias": 5.667880545233588,
+      "rmse": 56.17036920705143
+    },
+    {
+      "block": 0,
+      "model": "LightGBM",
+      "config": 1,
+      "scope": "Mañana con programa",
+      "n": 34560,
+      "mae": 44.39599194568792,
+      "bias": 11.105098423910652,
+      "rmse": 56.83140349544805
+    },
+    {
+      "block": 0,
+      "model": "LightGBM",
+      "config": 1,
+      "scope": "Mañana preliminar",
+      "n": 34560,
+      "mae": 57.958329509696945,
+      "bias": 31.082629684042608,
+      "rmse": 75.41445190172035
+    },
+    {
+      "block": 0,
+      "model": "XGBoost",
+      "config": 0,
+      "scope": "Siguiente",
+      "n": 1440,
+      "mae": 38.31324794911468,
+      "bias": 8.875261418609716,
+      "rmse": 49.86907106718847
+    },
+    {
+      "block": 0,
+      "model": "XGBoost",
+      "config": 0,
+      "scope": "Hoy",
+      "n": 18000,
+      "mae": 43.5172621437635,
+      "bias": 5.929751030600595,
+      "rmse": 55.915438512563604
+    },
+    {
+      "block": 0,
+      "model": "XGBoost",
+      "config": 0,
+      "scope": "Mañana con programa",
+      "n": 34560,
+      "mae": 43.959261280024435,
+      "bias": 9.105007299412812,
+      "rmse": 56.539854295560964
+    },
+    {
+      "block": 0,
+      "model": "XGBoost",
+      "config": 0,
+      "scope": "Mañana preliminar",
+      "n": 34560,
+      "mae": 57.694968682138786,
+      "bias": 29.127487822173382,
+      "rmse": 75.98413121411203
+    },
+    {
+      "block": 0,
+      "model": "XGBoost",
+      "config": 1,
+      "scope": "Siguiente",
+      "n": 1440,
+      "mae": 38.82237748384115,
+      "bias": 8.509092069653656,
+      "rmse": 50.16048226202138
+    },
+    {
+      "block": 0,
+      "model": "XGBoost",
+      "config": 1,
+      "scope": "Hoy",
+      "n": 18000,
+      "mae": 44.09428386385963,
+      "bias": 5.398942079536169,
+      "rmse": 56.05130855127706
+    },
+    {
+      "block": 0,
+      "model": "XGBoost",
+      "config": 1,
+      "scope": "Mañana con programa",
+      "n": 34560,
+      "mae": 44.477497416056316,
+      "bias": 9.67413602439539,
+      "rmse": 56.80688875474494
+    },
+    {
+      "block": 0,
+      "model": "XGBoost",
+      "config": 1,
+      "scope": "Mañana preliminar",
+      "n": 34560,
+      "mae": 58.1528210636695,
+      "bias": 30.235951576121906,
+      "rmse": 75.7482698691775
+    },
+    {
+      "block": 0,
+      "model": "CatBoost",
+      "config": 0,
+      "scope": "Siguiente",
+      "n": 1440,
+      "mae": 38.90491529672141,
+      "bias": 10.261832977620344,
+      "rmse": 50.818808011085075
+    },
+    {
+      "block": 0,
+      "model": "CatBoost",
+      "config": 0,
+      "scope": "Hoy",
+      "n": 18000,
+      "mae": 43.658235453262975,
+      "bias": 7.746550602394136,
+      "rmse": 56.36072073772212
+    },
+    {
+      "block": 0,
+      "model": "CatBoost",
+      "config": 0,
+      "scope": "Mañana con programa",
+      "n": 34560,
+      "mae": 43.69229210955037,
+      "bias": 8.589257412447441,
+      "rmse": 56.30582260927628
+    },
+    {
+      "block": 0,
+      "model": "CatBoost",
+      "config": 0,
+      "scope": "Mañana preliminar",
+      "n": 34560,
+      "mae": 57.60268654031405,
+      "bias": 30.528383276832695,
+      "rmse": 76.31515327040393
+    },
+    {
+      "block": 0,
+      "model": "CatBoost",
+      "config": 1,
+      "scope": "Siguiente",
+      "n": 1440,
+      "mae": 38.43804725383676,
+      "bias": 6.7820865652214986,
+      "rmse": 50.01455519912617
+    },
+    {
+      "block": 0,
+      "model": "CatBoost",
+      "config": 1,
+      "scope": "Hoy",
+      "n": 18000,
+      "mae": 43.68107793108816,
+      "bias": 4.363145811506473,
+      "rmse": 55.896393143453395
+    },
+    {
+      "block": 0,
+      "model": "CatBoost",
+      "config": 1,
+      "scope": "Mañana con programa",
+      "n": 34560,
+      "mae": 44.02148808690302,
+      "bias": 6.539442150190113,
+      "rmse": 56.171269638720645
+    },
+    {
+      "block": 0,
+      "model": "CatBoost",
+      "config": 1,
+      "scope": "Mañana preliminar",
+      "n": 34560,
+      "mae": 58.16579511724733,
+      "bias": 31.241487436797932,
+      "rmse": 76.32591281863849
+    },
+    {
+      "block": 1,
+      "model": "LightGBM",
+      "config": 0,
+      "scope": "Siguiente",
+      "n": 1440,
+      "mae": 36.16045710205059,
+      "bias": -3.003780505473445,
+      "rmse": 48.37446667505425
+    },
+    {
+      "block": 1,
+      "model": "LightGBM",
+      "config": 0,
+      "scope": "Hoy",
+      "n": 18000,
+      "mae": 44.11750114688846,
+      "bias": -4.975481198919439,
+      "rmse": 56.92696769429191
+    },
+    {
+      "block": 1,
+      "model": "LightGBM",
+      "config": 0,
+      "scope": "Mañana con programa",
+      "n": 34560,
+      "mae": 43.576358303886956,
+      "bias": -0.4002977209728952,
+      "rmse": 57.95679436132019
+    },
+    {
+      "block": 1,
+      "model": "LightGBM",
+      "config": 0,
+      "scope": "Mañana preliminar",
+      "n": 34560,
+      "mae": 42.916371249451025,
+      "bias": 5.2065238166368175,
+      "rmse": 55.95863603091838
+    },
+    {
+      "block": 1,
+      "model": "LightGBM",
+      "config": 1,
+      "scope": "Siguiente",
+      "n": 1440,
+      "mae": 35.07801531518913,
+      "bias": -9.06165424553248,
+      "rmse": 45.98818522769334
+    },
+    {
+      "block": 1,
+      "model": "LightGBM",
+      "config": 1,
+      "scope": "Hoy",
+      "n": 18000,
+      "mae": 43.06411856272775,
+      "bias": -10.291825419652449,
+      "rmse": 55.589346133891596
+    },
+    {
+      "block": 1,
+      "model": "LightGBM",
+      "config": 1,
+      "scope": "Mañana con programa",
+      "n": 34560,
+      "mae": 42.4478419948406,
+      "bias": -5.927103770881416,
+      "rmse": 55.9612417564989
+    },
+    {
+      "block": 1,
+      "model": "LightGBM",
+      "config": 1,
+      "scope": "Mañana preliminar",
+      "n": 34560,
+      "mae": 43.36004669668999,
+      "bias": -1.0119174345987814,
+      "rmse": 56.019318256451655
+    },
+    {
+      "block": 1,
+      "model": "XGBoost",
+      "config": 0,
+      "scope": "Siguiente",
+      "n": 1440,
+      "mae": 36.221322607661556,
+      "bias": -2.97610440281989,
+      "rmse": 48.267348507431436
+    },
+    {
+      "block": 1,
+      "model": "XGBoost",
+      "config": 0,
+      "scope": "Hoy",
+      "n": 18000,
+      "mae": 44.258286720160676,
+      "bias": -5.097712684828104,
+      "rmse": 57.09086793301561
+    },
+    {
+      "block": 1,
+      "model": "XGBoost",
+      "config": 0,
+      "scope": "Mañana con programa",
+      "n": 34560,
+      "mae": 43.708099278172995,
+      "bias": -0.5493737959930718,
+      "rmse": 58.10869698100572
+    },
+    {
+      "block": 1,
+      "model": "XGBoost",
+      "config": 0,
+      "scope": "Mañana preliminar",
+      "n": 34560,
+      "mae": 43.810223547253955,
+      "bias": 3.9112977819715002,
+      "rmse": 57.264461920642695
+    },
+    {
+      "block": 1,
+      "model": "XGBoost",
+      "config": 1,
+      "scope": "Siguiente",
+      "n": 1440,
+      "mae": 35.54149028676145,
+      "bias": -8.945018728166335,
+      "rmse": 46.661240557849474
+    },
+    {
+      "block": 1,
+      "model": "XGBoost",
+      "config": 1,
+      "scope": "Hoy",
+      "n": 18000,
+      "mae": 43.232239887155856,
+      "bias": -10.38385265048594,
+      "rmse": 55.81812772958888
+    },
+    {
+      "block": 1,
+      "model": "XGBoost",
+      "config": 1,
+      "scope": "Mañana con programa",
+      "n": 34560,
+      "mae": 42.675983496987975,
+      "bias": -6.797779870987483,
+      "rmse": 56.25363953749405
+    },
+    {
+      "block": 1,
+      "model": "XGBoost",
+      "config": 1,
+      "scope": "Mañana preliminar",
+      "n": 34560,
+      "mae": 44.44697679973013,
+      "bias": -3.4856762073286154,
+      "rmse": 57.71911225908813
+    },
+    {
+      "block": 1,
+      "model": "CatBoost",
+      "config": 0,
+      "scope": "Siguiente",
+      "n": 1440,
+      "mae": 38.71692990047868,
+      "bias": -0.8708858913224787,
+      "rmse": 52.242020914985304
+    },
+    {
+      "block": 1,
+      "model": "CatBoost",
+      "config": 0,
+      "scope": "Hoy",
+      "n": 18000,
+      "mae": 44.730229101664726,
+      "bias": -3.266924830197108,
+      "rmse": 57.90641121253017
+    },
+    {
+      "block": 1,
+      "model": "CatBoost",
+      "config": 0,
+      "scope": "Mañana con programa",
+      "n": 34560,
+      "mae": 44.300190224168695,
+      "bias": 0.2795108455446804,
+      "rmse": 58.99063880698063
+    },
+    {
+      "block": 1,
+      "model": "CatBoost",
+      "config": 0,
+      "scope": "Mañana preliminar",
+      "n": 34560,
+      "mae": 43.1559012794626,
+      "bias": 9.558847340723421,
+      "rmse": 56.75074935226288
+    },
+    {
+      "block": 1,
+      "model": "CatBoost",
+      "config": 1,
+      "scope": "Siguiente",
+      "n": 1440,
+      "mae": 36.560181873992,
+      "bias": -6.407533413832036,
+      "rmse": 48.42329235368018
+    },
+    {
+      "block": 1,
+      "model": "CatBoost",
+      "config": 1,
+      "scope": "Hoy",
+      "n": 18000,
+      "mae": 44.15973500942981,
+      "bias": -8.242080017390334,
+      "rmse": 56.77389767752712
+    },
+    {
+      "block": 1,
+      "model": "CatBoost",
+      "config": 1,
+      "scope": "Mañana con programa",
+      "n": 34560,
+      "mae": 43.68344784494773,
+      "bias": -3.2413116986925656,
+      "rmse": 57.658250030064224
+    },
+    {
+      "block": 1,
+      "model": "CatBoost",
+      "config": 1,
+      "scope": "Mañana preliminar",
+      "n": 34560,
+      "mae": 43.4856123216496,
+      "bias": 5.242430959736954,
+      "rmse": 56.497233969124714
+    },
+    {
+      "block": 2,
+      "model": "LightGBM",
+      "config": 0,
+      "scope": "Siguiente",
+      "n": 720,
+      "mae": 39.081047232592816,
+      "bias": -2.971319560476826,
+      "rmse": 50.7964272733767
+    },
+    {
+      "block": 2,
+      "model": "LightGBM",
+      "config": 0,
+      "scope": "Hoy",
+      "n": 9000,
+      "mae": 47.17313428235577,
+      "bias": -7.019854553637963,
+      "rmse": 60.25220473037717
+    },
+    {
+      "block": 2,
+      "model": "LightGBM",
+      "config": 0,
+      "scope": "Mañana con programa",
+      "n": 17280,
+      "mae": 46.795501956585184,
+      "bias": 0.7120837816635928,
+      "rmse": 60.36444943925708
+    },
+    {
+      "block": 2,
+      "model": "LightGBM",
+      "config": 0,
+      "scope": "Mañana preliminar",
+      "n": 17280,
+      "mae": 49.38469631579199,
+      "bias": 10.821814935189595,
+      "rmse": 65.0124802288888
+    },
+    {
+      "block": 2,
+      "model": "LightGBM",
+      "config": 1,
+      "scope": "Siguiente",
+      "n": 720,
+      "mae": 37.958055191108365,
+      "bias": -5.932248625639754,
+      "rmse": 49.59700642452818
+    },
+    {
+      "block": 2,
+      "model": "LightGBM",
+      "config": 1,
+      "scope": "Hoy",
+      "n": 9000,
+      "mae": 45.74551876695454,
+      "bias": -8.059712668104861,
+      "rmse": 58.50496498199674
+    },
+    {
+      "block": 2,
+      "model": "LightGBM",
+      "config": 1,
+      "scope": "Mañana con programa",
+      "n": 17280,
+      "mae": 45.775229116257556,
+      "bias": -0.48450447977493527,
+      "rmse": 58.85579457763291
+    },
+    {
+      "block": 2,
+      "model": "LightGBM",
+      "config": 1,
+      "scope": "Mañana preliminar",
+      "n": 17280,
+      "mae": 50.98752952109536,
+      "bias": 6.140152090940419,
+      "rmse": 67.10530706321371
+    },
+    {
+      "block": 2,
+      "model": "XGBoost",
+      "config": 0,
+      "scope": "Siguiente",
+      "n": 720,
+      "mae": 38.8151614887598,
+      "bias": -3.183446148538231,
+      "rmse": 50.48124251389301
+    },
+    {
+      "block": 2,
+      "model": "XGBoost",
+      "config": 0,
+      "scope": "Hoy",
+      "n": 9000,
+      "mae": 46.911958546491,
+      "bias": -6.684988935271164,
+      "rmse": 59.91085570840162
+    },
+    {
+      "block": 2,
+      "model": "XGBoost",
+      "config": 0,
+      "scope": "Mañana con programa",
+      "n": 17280,
+      "mae": 46.628620397454725,
+      "bias": 0.8311504719690797,
+      "rmse": 60.13982470016188
+    },
+    {
+      "block": 2,
+      "model": "XGBoost",
+      "config": 0,
+      "scope": "Mañana preliminar",
+      "n": 17280,
+      "mae": 49.0792878029128,
+      "bias": 10.851752383858635,
+      "rmse": 64.6664423170058
+    },
+    {
+      "block": 2,
+      "model": "XGBoost",
+      "config": 1,
+      "scope": "Siguiente",
+      "n": 720,
+      "mae": 38.28944938698995,
+      "bias": -6.628610306847317,
+      "rmse": 49.81326981475356
+    },
+    {
+      "block": 2,
+      "model": "XGBoost",
+      "config": 1,
+      "scope": "Hoy",
+      "n": 9000,
+      "mae": 45.98427808542407,
+      "bias": -8.625255148447314,
+      "rmse": 58.63230503852959
+    },
+    {
+      "block": 2,
+      "model": "XGBoost",
+      "config": 1,
+      "scope": "Mañana con programa",
+      "n": 17280,
+      "mae": 46.10623384976432,
+      "bias": -1.0322342314614832,
+      "rmse": 59.15599334651102
+    },
+    {
+      "block": 2,
+      "model": "XGBoost",
+      "config": 1,
+      "scope": "Mañana preliminar",
+      "n": 17280,
+      "mae": 50.7362128922864,
+      "bias": 6.504695077292185,
+      "rmse": 66.73693934511465
+    },
+    {
+      "block": 2,
+      "model": "CatBoost",
+      "config": 0,
+      "scope": "Siguiente",
+      "n": 720,
+      "mae": 41.136968159836016,
+      "bias": 0.32324080329663046,
+      "rmse": 53.46856590786437
+    },
+    {
+      "block": 2,
+      "model": "CatBoost",
+      "config": 0,
+      "scope": "Hoy",
+      "n": 9000,
+      "mae": 47.5303086887774,
+      "bias": -5.603891966763257,
+      "rmse": 60.74845076305442
+    },
+    {
+      "block": 2,
+      "model": "CatBoost",
+      "config": 0,
+      "scope": "Mañana con programa",
+      "n": 17280,
+      "mae": 46.73000238834551,
+      "bias": 1.1452172854677003,
+      "rmse": 60.29248891161311
+    },
+    {
+      "block": 2,
+      "model": "CatBoost",
+      "config": 0,
+      "scope": "Mañana preliminar",
+      "n": 17280,
+      "mae": 49.27899704953546,
+      "bias": 14.281641485898687,
+      "rmse": 65.0056062250529
+    },
+    {
+      "block": 2,
+      "model": "CatBoost",
+      "config": 1,
+      "scope": "Siguiente",
+      "n": 720,
+      "mae": 39.850797942003275,
+      "bias": -5.483268132127649,
+      "rmse": 51.73067533335548
+    },
+    {
+      "block": 2,
+      "model": "CatBoost",
+      "config": 1,
+      "scope": "Hoy",
+      "n": 9000,
+      "mae": 46.67192043560372,
+      "bias": -8.831410924651289,
+      "rmse": 59.64268400685555
+    },
+    {
+      "block": 2,
+      "model": "CatBoost",
+      "config": 1,
+      "scope": "Mañana con programa",
+      "n": 17280,
+      "mae": 46.02671608734087,
+      "bias": -2.201643105690727,
+      "rmse": 59.40100260703424
+    },
+    {
+      "block": 2,
+      "model": "CatBoost",
+      "config": 1,
+      "scope": "Mañana preliminar",
+      "n": 17280,
+      "mae": 50.025013641831904,
+      "bias": 8.962134119696836,
+      "rmse": 65.94745201935783
+    },
+    {
+      "block": 3,
+      "model": "LightGBM",
+      "config": 1,
+      "scope": "Siguiente",
+      "n": 744,
+      "mae": 37.55679062600395,
+      "bias": -11.738986221298326,
+      "rmse": 48.6250374822173
+    },
+    {
+      "block": 3,
+      "model": "LightGBM",
+      "config": 1,
+      "scope": "Hoy",
+      "n": 9300,
+      "mae": 43.033408557723824,
+      "bias": -15.487836775784857,
+      "rmse": 54.73292152936738
+    },
+    {
+      "block": 3,
+      "model": "LightGBM",
+      "config": 1,
+      "scope": "Mañana con programa",
+      "n": 17856,
+      "mae": 41.78620535886988,
+      "bias": -10.353373440519386,
+      "rmse": 53.89936253233411
+    },
+    {
+      "block": 3,
+      "model": "LightGBM",
+      "config": 1,
+      "scope": "Mañana preliminar",
+      "n": 17856,
+      "mae": 46.4806119932847,
+      "bias": 0.10209573756193265,
+      "rmse": 60.802892403744686
+    },
+    {
+      "block": 3,
+      "model": "XGBoost",
+      "config": 0,
+      "scope": "Siguiente",
+      "n": 744,
+      "mae": 39.018138928686554,
+      "bias": -12.633178449910002,
+      "rmse": 50.757897427531894
+    },
+    {
+      "block": 3,
+      "model": "XGBoost",
+      "config": 0,
+      "scope": "Hoy",
+      "n": 9300,
+      "mae": 44.345894171468565,
+      "bias": -16.379693001619728,
+      "rmse": 56.24538000065304
+    },
+    {
+      "block": 3,
+      "model": "XGBoost",
+      "config": 0,
+      "scope": "Mañana con programa",
+      "n": 17856,
+      "mae": 42.62163661393089,
+      "bias": -11.010140312389957,
+      "rmse": 54.975225315239435
+    },
+    {
+      "block": 3,
+      "model": "XGBoost",
+      "config": 0,
+      "scope": "Mañana preliminar",
+      "n": 17856,
+      "mae": 46.522079098078436,
+      "bias": -0.6335194560975261,
+      "rmse": 61.046512541068765
+    },
+    {
+      "block": 3,
+      "model": "CatBoost",
+      "config": 1,
+      "scope": "Siguiente",
+      "n": 744,
+      "mae": 39.216520410199756,
+      "bias": -14.132190045724142,
+      "rmse": 51.19105947488596
+    },
+    {
+      "block": 3,
+      "model": "CatBoost",
+      "config": 1,
+      "scope": "Hoy",
+      "n": 9300,
+      "mae": 44.172852487777014,
+      "bias": -16.958316991332794,
+      "rmse": 56.065820761954754
+    },
+    {
+      "block": 3,
+      "model": "CatBoost",
+      "config": 1,
+      "scope": "Mañana con programa",
+      "n": 17856,
+      "mae": 42.477015435945056,
+      "bias": -12.907906250149829,
+      "rmse": 54.87628829762441
+    },
+    {
+      "block": 3,
+      "model": "CatBoost",
+      "config": 1,
+      "scope": "Mañana preliminar",
+      "n": 17856,
+      "mae": 46.97947732409188,
+      "bias": 0.046411499463005816,
+      "rmse": 61.45197943894894
+    }
+  ]
+}

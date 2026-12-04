@@ -1,0 +1,53 @@
+# Plan de trabajo · Pulso de Carga (Hackathon Product Development)
+
+**Producto:** pronóstico horario y seguimiento de la demanda eléctrica del SNI de Guatemala, con tablero (Pronóstico y Operación), reporte horario por WhatsApp y asistente gerencial.
+**Fuente de verdad del alcance:** `docs/referencia/Requisitos_Pulso_para_Claude.md` (prioridad sobre documentos previos) y `docs/referencia/Prompt_maestro_Pulso_Claude.md` (orden de ejecución).
+**Entregable del curso (GES):** solo la presentación, con enlace y QR al repositorio público de GitHub. Exposición de 5 min, demo en vivo de 10 min y defensa técnica de cada integrante.
+**Rúbrica (40 pts):** presentación 15 (innovación, problema y valor, decisiones técnicas y modelos, claridad) + demo y defensa 25 (funcionamiento real, Docker, uso pertinente de herramientas, respuestas).
+
+Requisitos mínimos del curso: repositorio público con README · API FastAPI documentada · Dockerfile propio · `docker compose up` con un solo comando · secretos en variables de entorno y `.env.example`.
+
+---
+
+## Fases, entregables y criterio de “terminado”
+
+| # | Fase (paso del prompt maestro) | Entregables | Terminado cuando… |
+|---|---|---|---|
+| **F0** | Preparación | Repo `pulso-de-carga/` con git, entorno Python 3.12 (`uv`), este plan | El repo arranca los tests del prototipo |
+| **F1** | Inspección y línea base (paso 1) | `docs/F1_inspeccion.md`: huellas SHA-256, rango horario, dependencias, tests, prueba del prototipo, qué se reutiliza / conecta / falta | 72/72 huellas OK; 8,808 h continuas; tests verdes; API responde en vivo |
+| **F2** | **Entrenamiento y evaluación de los 3 modelos** (paso 2, parte ML) | Protocolo único de evaluación, reproducción de Ridge/SARIMAX/LightGBM, mejoras seleccionadas solo con validación, corridas reales en MLflow, prueba Diebold-Mariano, `docs/F2_modelos.md` | Métricas de referencia reproducidas (o diferencias explicadas); mejoras sin fuga de información; pesos compatibles con la inferencia del servicio |
+| **F3** | Recuperación autónoma del AMM (paso 3) | Descubridor de enlaces (planificación y resultados), descarga por fecha, validación de libro/hojas/fecha, cola persistente con espera creciente, versiones V/R, conciliación del posdespacho | Arranque con almacenamiento vacío descarga un programa y un posdespacho publicados con evidencia de URL y huella |
+| **F4** | Airflow HH:05 GT, reporte horario y alertas (paso 3) | DAG con reintentos, persistencia y deduplicación; reporte fijo de 8 cuadros; alerta observada (> 5 %); aviso anticipado; WhatsApp **simulado** | Un cierre válido produce su reporte con el navegador cerrado y un segundo intento no duplica |
+| **F5** | Asistente gerencial (paso 4) | Servidor MCP de solo lectura, agente LangChain, OpenRouter principal/alterno por variables de entorno, respuesta de plantilla si ambos fallan, evaluación de los 2 LLM en MLflow | Cada respuesta cita intervalo y procedencia; UMD sin marcar ⇒ «pendiente»; cambio a alterno probado |
+| **F6** | Verificación del tablero (paso 5) | Checklist de Pronóstico y Operación; cotejo tablero = Excel = API = reporte para la misma emisión | Mismo DEM SNI y mismo intervalo en las 4 salidas |
+| **F7** | Pruebas (paso 6) | Unitarias, integración, E2E de reproducción, aceptación de recuperación (vacío, pendiente→aparece, libro inválido, revisión, reinicio, posdespacho tardío), Compose desde clon limpio | Evidencia separada: simulada vs. en vivo; métricas reales conservadas |
+| **F8** | Entrega (paso 7) | README, `.env.example`, `docs/DECISIONES_TECNICAS.md`, guion 5 + 10 min, presentación GES con QR verificado, licencia, GitHub público | El QR abre el repo desde una sesión sin autenticar |
+
+### Detalle de F2 (esta primera parte)
+
+1. **Protocolo único y reproducible.** Un solo módulo define orígenes de emisión, horizontes 1–48, escenarios (siguiente hora, resto de hoy, mañana con programa, mañana preliminar), bloques de validación con entrenamiento creciente (jun–jul, ago–sep, oct 2026) y la prueba final (modelos fijados al 31/10/2026; emisiones 01/11–01/12; objetivos hasta 02/12). Los tres modelos se miden sobre los **mismos pares emisión–objetivo**.
+2. **Reproducción.** Re-ejecutar `compare_boost.py` y `build_historical.py` en copia aislada, comparar huellas de artefactos y métricas con las referencias (Ridge 29.19, SARIMAX 45.90, LightGBM 41.79, AMM 48.89 MW). Escribir el script de evaluación de SARIMAX, que no venía en el paquete.
+3. **Mejoras por modelo**, elegidas solo con validación y luego confirmadas una vez en prueba:
+   - Ridge: búsqueda de α y del conjunto de variables (hoy fijo en α = 2).
+   - SARIMAX: contraste con `statsmodels` y búsqueda de armónicos y órdenes.
+   - LightGBM: búsqueda de hiperparámetros más amplia, pérdida L1/Huber (la métrica es MAE) y uso de todos los pares de entrenamiento.
+4. **Auditoría de fuga de información**: ninguna demanda, clima ni programa posterior al corte; la selección no mira la prueba.
+5. **Significancia**: Diebold-Mariano entre modelos por escenario.
+6. **MLflow**: cada corrida registra parámetros, métricas por escenario y bloque, huella del CSV, versión del código y artefactos. Los pesos nuevos se publican solo si mejoran en validación **y** mantienen el contrato de inferencia del servicio.
+
+### Riesgos y mitigación
+
+| Riesgo | Mitigación |
+|---|---|
+| El portal del AMM cambia el formato o la URL | Validación de hojas y fecha; estado «archivo inválido»; capturas para modo histórico |
+| Sin Docker Desktop activo en la máquina de desarrollo | Pruebas locales con `uv`; prueba de Compose antes de la entrega |
+| Créditos u OpenRouter no disponibles | Respuesta de plantilla; evaluación marcada como «simulada» |
+| Sobreajuste al período de prueba (noviembre ya se miró antes) | Selección solo con validación; reportar prueba una sola vez y declararlo |
+| WhatsApp real | Siempre simulado en desarrollo; credenciales solo en `.env` |
+
+### Reparto sugerido para la defensa (3 integrantes)
+
+- **Integrante A (datos y modelos):** F1–F2, MLflow, métricas y elección de modelos.
+- **Integrante B (operación y automatización):** F3–F4, Airflow, recuperación del AMM, reporte y alertas.
+- **Integrante C (producto e IA generativa):** F5–F6, MCP, LangChain, OpenRouter, tablero y demo.
+- Todos: arquitectura, Docker Compose y decisiones técnicas (F7–F8).

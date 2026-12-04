@@ -1,0 +1,9 @@
+-r requirements.txt
+scikit-learn==1.6.1
+xgboost==3.1.2
+catboost==1.2.8
+# Entrenamiento reproducible (entrenamiento/): protocolo, SARIMAX validado y registro MLflow
+scipy==1.18.1
+statsmodels==0.14.5
+mlflow==3.8.1
+SQLAlchemy==2.0.45

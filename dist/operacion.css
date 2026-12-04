@@ -1,0 +1,28 @@
+.opTabs{display:flex;gap:6px;border-bottom:1px solid #c8d8d1;padding:8px max(3%,calc((100vw - 1270px)/2));background:#e7eee9}
+.opTabs button{font:600 14px "Segoe UI",sans-serif;border:0;background:transparent;color:#47605a;padding:8px 19px;border-radius:6px}
+.opTabs button[aria-pressed=true]{background:#184b43;color:white}
+#operacion{padding-bottom:32px}#operacion input,#operacion select{background:white;color:#183d37;border:1px solid #a6beb5;border-radius:5px;padding:7px 9px;font:inherit}
+#operacion label{font-size:13px;font-weight:600;color:#365d55}#operacion h2{font-size:20px;margin:0;line-height:1.2}
+#opUpdated,#opFile,.opCaption{margin:6px 0 12px;color:#4b655d;font-size:12px}
+#opStatus:not(:empty){border-left:3px solid #759e92;padding:6px 12px;background:#e7f0ea;font-size:13px}
+#opCards{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:10px;margin:12px 0 16px}
+#opCards article{padding:13px 15px;background:#fff;border:1px solid #c9d9d1;border-top:3px solid #478979;border-radius:7px}
+#opCards article:first-child{background:#18473f;color:#fff;border-color:#18473f}#opCards article:first-child small{color:#d7e7df}
+#opCards article span,#opCards article>small{display:block;font-size:12px}#opCards strong{font-size:clamp(18px,2.1vw,29px);font-variant-numeric:tabular-nums;white-space:nowrap}#opCards small{color:#547168}#opCards strong small{font-size:12px}
+.opPlots{display:grid;grid-template-columns:minmax(300px,.88fr) minmax(0,1.65fr);gap:14px;align-items:stretch}
+.opPlots>.card,.opMerit{min-width:0}.opMerit{margin:14px 0}
+.opHead{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.opBarRow{display:grid;grid-template-columns: minmax(68px,1.4fr) minmax(30px,1.8fr) auto 48px;align-items:center;gap:6px;margin:14px 0;font-size:12px;font-variant-numeric:tabular-nums}
+.opBarRow strong,.opBarRow small{text-align:right}.opTrack{height:12px;background:#e8eeeb;border-radius:2px;overflow:hidden}.opTrack i{display:block;height:100%}
+#opCover svg{width:100%;display:block}#opCover text{fill:#4a635d;font:12px "Segoe UI",sans-serif}#opCover [data-hour]{cursor:crosshair}
+#opLegend{display:flex;gap:4px 11px;flex-wrap:wrap;font-size:11px;color:#38564e}#opLegend i{width:9px;height:9px;display:inline-block;border-radius:2px;margin-right:4px}#opLegend small{width:100%}
+.opScroll{overflow:auto;max-height:380px;border-top:1px solid #bed1c7}.opScroll thead{position:sticky;top:0;z-index:1}.opScroll th,.opScroll td{white-space:nowrap}.opScroll td:nth-child(2),.opScroll th:nth-child(2){text-align:left}.opScroll td small{display:block;color:#546962;font-size:11px}
+.opScroll .opPicked td{background:#dcf1e6}.opPick{border:1px solid #88ac9d;border-radius:5px;background:white;color:#20594a;padding:4px 10px;font-size:12px}.opPick[aria-pressed=true]{background:#185940;color:white}#opMark{font-weight:650;font-size:14px}.opEmpty{color:#687e76;margin:30px 0}
+#opCards #opUmdValue{display:block;font-size:clamp(17px,1.6vw,23px);white-space:normal;overflow-wrap:anywhere}
+#opCards #opPoeValue{font-size:clamp(18px,1.7vw,25px);white-space:normal}#opPoeValue small{white-space:nowrap}
+@media(min-width:1151px){#opCards article{padding-inline:10px}#opCards strong{font-size:clamp(20px,1.9vw,26px)}}
+@media(max-width:1150px){#opCards{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:860px){.opPlots{grid-template-columns:1fr}#opCards{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:540px){#opCards{grid-template-columns:repeat(2,minmax(0,1fr))}.opScroll th,.opScroll td{padding:6px}.opPlots .card{padding:14px}}
+
+#opUnits tr[data-index]{cursor:pointer}#opUnits tr[data-index]:hover:not(.opPicked) td{background:#eef6f1}#opUnits button:focus-visible{outline:3px solid #227189;outline-offset:2px}

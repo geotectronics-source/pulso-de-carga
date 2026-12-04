@@ -1,0 +1,11 @@
+.env
+data/
+__pycache__/
+.venv/
+mlruns/
+mlflow.db
+mlartifacts/
+# Los CSV de entrenamiento SÍ se versionan para que el entrenamiento sea reproducible
+# desde un clon limpio (historico.csv, datos/*.csv, evaluacion_sarimax.csv).
+*.npz
+entrenamiento/auditoria/__pycache__/

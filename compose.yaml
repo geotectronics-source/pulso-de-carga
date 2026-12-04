@@ -1,0 +1,48 @@
+services:
+  mlflow:
+    build:
+      context: .
+      dockerfile: Dockerfile.mlflow
+    command: ["mlflow", "server", "--host", "0.0.0.0", "--port", "5000", "--allowed-hosts", "mlflow:5000,localhost:5000,127.0.0.1:5000", "--backend-store-uri", "sqlite:////registro/mlflow.db", "--artifacts-destination", "/registro/artefactos", "--workers", "1"]
+    ports:
+      - "127.0.0.1:5000:5000"
+    volumes:
+      - registro:/registro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/health', timeout=3).read()"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+  modelos:
+    build:
+      context: .
+      dockerfile: Dockerfile.mlflow
+    command: ["python", "registro_mlflow.py", "inicializar"]
+    environment:
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+      PULSO_RELEASES_DIR: /modelos
+    volumes:
+      - modelos:/modelos
+    depends_on:
+      mlflow:
+        condition: service_healthy
+  pulso:
+    build: .
+    ports:
+      - "127.0.0.1:8000:8000"
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      - mediciones:/app/data
+      - modelos:/modelos:ro
+    environment:
+      PULSO_RELEASES_DIR: /modelos
+    depends_on:
+      modelos:
+        condition: service_completed_successfully
+volumes:
+  mediciones:
+  registro:
+  modelos:
+

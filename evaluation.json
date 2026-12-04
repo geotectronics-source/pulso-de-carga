@@ -1,0 +1,203 @@
+{
+  "source": "AMM y clima histórico nacional",
+  "train_end": "2026-10-31",
+  "next_group": "con_clima",
+  "metrics": [
+    {
+      "period": "validación",
+      "scope": "hoy",
+      "model": "AMM",
+      "mae": 47.79073939160177,
+      "n": 45000
+    },
+    {
+      "period": "validación",
+      "scope": "siguiente",
+      "model": "AMM",
+      "mae": 46.148818302950005,
+      "n": 3600
+    },
+    {
+      "period": "validación",
+      "scope": "hoy",
+      "model": "hora",
+      "mae": 47.669840222222234,
+      "n": 45000
+    },
+    {
+      "period": "validación",
+      "scope": "siguiente",
+      "model": "hora",
+      "mae": 45.874424999999995,
+      "n": 3600
+    },
+    {
+      "period": "validación",
+      "scope": "hoy",
+      "model": "operativa",
+      "mae": 45.35207377777778,
+      "n": 45000
+    },
+    {
+      "period": "validación",
+      "scope": "siguiente",
+      "model": "operativa",
+      "mae": 32.2231375,
+      "n": 3600
+    },
+    {
+      "period": "validación",
+      "scope": "hoy",
+      "model": "con_clima",
+      "mae": 45.250962666666666,
+      "n": 45000
+    },
+    {
+      "period": "validación",
+      "scope": "siguiente",
+      "model": "con_clima",
+      "mae": 32.09470833333334,
+      "n": 3600
+    },
+    {
+      "period": "prueba",
+      "scope": "hoy",
+      "model": "AMM",
+      "mae": 50.139633538440876,
+      "n": 9300
+    },
+    {
+      "period": "prueba",
+      "scope": "siguiente",
+      "model": "AMM",
+      "mae": 48.89358332997311,
+      "n": 744
+    },
+    {
+      "period": "prueba",
+      "scope": "hoy",
+      "model": "hora",
+      "mae": 50.04075483870966,
+      "n": 9300
+    },
+    {
+      "period": "prueba",
+      "scope": "siguiente",
+      "model": "hora",
+      "mae": 49.22084677419355,
+      "n": 744
+    },
+    {
+      "period": "prueba",
+      "scope": "hoy",
+      "model": "operativa",
+      "mae": 43.62158064516129,
+      "n": 9300
+    },
+    {
+      "period": "prueba",
+      "scope": "siguiente",
+      "model": "operativa",
+      "mae": 29.227520161290325,
+      "n": 744
+    },
+    {
+      "period": "prueba",
+      "scope": "hoy",
+      "model": "con_clima",
+      "mae": 43.73269784946236,
+      "n": 9300
+    },
+    {
+      "period": "prueba",
+      "scope": "siguiente",
+      "model": "con_clima",
+      "mae": 29.185282258064525,
+      "n": 744
+    },
+    {
+      "period": "validación",
+      "scope": "mañana",
+      "model": "AMM",
+      "mae": 45.75036206406111,
+      "n": 86400
+    },
+    {
+      "period": "validación",
+      "scope": "mañana",
+      "model": "semana",
+      "mae": 55.32285138888889,
+      "n": 86400
+    },
+    {
+      "period": "validación",
+      "scope": "mañana",
+      "model": "mediana",
+      "mae": 50.148190277777815,
+      "n": 86400
+    },
+    {
+      "period": "validación",
+      "scope": "mañana",
+      "model": "hora",
+      "mae": 45.4604791087963,
+      "n": 86400
+    },
+    {
+      "period": "validación",
+      "scope": "mañana",
+      "model": "operativa",
+      "mae": 45.16798495370369,
+      "n": 86400
+    },
+    {
+      "period": "validación",
+      "scope": "mañana",
+      "model": "con_clima",
+      "mae": 45.03448842592592,
+      "n": 86400
+    },
+    {
+      "period": "prueba",
+      "scope": "mañana",
+      "model": "AMM",
+      "mae": 46.90753494287635,
+      "n": 17856
+    },
+    {
+      "period": "prueba",
+      "scope": "mañana",
+      "model": "semana",
+      "mae": 54.18622647849462,
+      "n": 17856
+    },
+    {
+      "period": "prueba",
+      "scope": "mañana",
+      "model": "mediana",
+      "mae": 50.25433467741936,
+      "n": 17856
+    },
+    {
+      "period": "prueba",
+      "scope": "mañana",
+      "model": "hora",
+      "mae": 47.38762908826164,
+      "n": 17856
+    },
+    {
+      "period": "prueba",
+      "scope": "mañana",
+      "model": "operativa",
+      "mae": 46.33936883960575,
+      "n": 17856
+    },
+    {
+      "period": "prueba",
+      "scope": "mañana",
+      "model": "con_clima",
+      "mae": 46.33818772401434,
+      "n": 17856
+    }
+  ]
+}

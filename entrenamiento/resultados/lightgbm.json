@@ -1,0 +1,1986 @@
+{
+  "modelo": "LightGBM",
+  "script": "entrenamiento/lightgbm_busqueda.py",
+  "datos": {
+    "sha256": "1e4f38fa7f34eded0e02ed410486b15b406b138caace142a30188181a8c929d9",
+    "horas": 8808,
+    "pares": 491076
+  },
+  "puntaje_seleccion": "media simple del MAE de validación agrupada (bloques 0-2) de hoy, manana_programa, manana_preliminar",
+  "configuracion_base": {
+    "params": {
+      "max_depth": 6,
+      "num_leaves": 64,
+      "n_estimators": 128,
+      "learning_rate": 0.06,
+      "n_jobs": 3,
+      "random_state": 42,
+      "verbosity": -1
+    },
+    "muestra": 90000,
+    "semilla_muestra": 42,
+    "seleccion_original": {
+      "4_64": 46.2731,
+      "6_128": 46.2119
+    },
+    "elegida": "max_depth=6, n_estimators=128"
+  },
+  "reproduccion": {
+    "modelo_byte_a_byte": true,
+    "max_dif_pred_vs_models_trees": 2.842170943040401e-14,
+    "mae_prueba_referencia": {
+      "siguiente": 37.56,
+      "hoy": 43.03,
+      "manana_programa": 41.79,
+      "manana_preliminar": 46.48
+    },
+    "coincide_referencias": true
+  },
+  "base": {
+    "validacion": {
+      "siguiente": {
+        "n": 3600,
+        "mae": 37.0673,
+        "bias": -1.1928,
+        "rmse": 48.2238
+      },
+      "hoy": {
+        "n": 45000,
+        "mae": 44.0182,
+        "bias": -3.4615,
+        "rmse": 56.4153
+      },
+      "manana_programa": {
+        "n": 86400,
+        "mae": 43.8926,
+        "bias": 1.9743,
+        "rmse": 56.8981
+      },
+      "manana_preliminar": {
+        "n": 86400,
+        "mae": 50.7249,
+        "bias": 13.2563,
+        "rmse": 66.5644
+      }
+    },
+    "puntaje_validacion": 46.2119,
+    "prueba": {
+      "siguiente": {
+        "n": 744,
+        "mae": 37.5568,
+        "bias": -11.739,
+        "rmse": 48.625
+      },
+      "hoy": {
+        "n": 9300,
+        "mae": 43.0334,
+        "bias": -15.4878,
+        "rmse": 54.7329
+      },
+      "manana_programa": {
+        "n": 17856,
+        "mae": 41.7862,
+        "bias": -10.3534,
+        "rmse": 53.8994
+      },
+      "manana_preliminar": {
+        "n": 17856,
+        "mae": 46.4806,
+        "bias": 0.1021,
+        "rmse": 60.8029
+      }
+    }
+  },
+  "mejor": {
+    "nombre": "aleatoria_33",
+    "etapa": "C_aleatoria",
+    "parametros": {
+      "objective": "regression",
+      "num_leaves": 15,
+      "max_depth": 6,
+      "n_estimators": 300,
+      "learning_rate": 0.0654,
+      "min_child_samples": 500,
+      "colsample_bytree": 0.67,
+      "subsample": 0.71,
+      "subsample_freq": 1,
+      "reg_lambda": 0.0,
+      "n_jobs": 6,
+      "random_state": 42,
+      "verbosity": -1
+    },
+    "parada_temprana": false,
+    "iteraciones_parada": null,
+    "validacion": {
+      "siguiente": {
+        "n": 3600,
+        "mae": 37.3167,
+        "bias": -1.7358,
+        "rmse": 48.7113
+      },
+      "hoy": {
+        "n": 45000,
+        "mae": 44.1564,
+        "bias": -4.1092,
+        "rmse": 56.7597
+      },
+      "manana_programa": {
+        "n": 86400,
+        "mae": 43.9038,
+        "bias": 0.8123,
+        "rmse": 56.9752
+      },
+      "manana_preliminar": {
+        "n": 86400,
+        "mae": 49.8882,
+        "bias": 11.0875,
+        "rmse": 65.5373
+      }
+    },
+    "validacion_por_bloque": {
+      "0": {
+        "siguiente": {
+          "n": 1440,
+          "mae": 38.1033,
+          "bias": 9.4407,
+          "rmse": 49.4645
+        },
+        "hoy": {
+          "n": 18000,
+          "mae": 43.5925,
+          "bias": 7.4,
+          "rmse": 55.8759
+        },
+        "manana_programa": {
+          "n": 34560,
+          "mae": 44.1672,
+          "bias": 10.1536,
+          "rmse": 56.626
+        },
+        "manana_preliminar": {
+          "n": 34560,
+          "mae": 56.5307,
+          "bias": 28.4283,
+          "rmse": 74.0053
+        }
+      },
+      "1": {
+        "siguiente": {
+          "n": 1440,
+          "mae": 35.3445,
+          "bias": -9.9716,
+          "rmse": 46.705
+        },
+        "hoy": {
+          "n": 18000,
+          "mae": 43.4546,
+          "bias": -12.8657,
+          "rmse": 56.2125
+        },
+        "manana_programa": {
+          "n": 34560,
+          "mae": 42.3821,
+          "bias": -7.162,
+          "rmse": 56.008
+        },
+        "manana_preliminar": {
+          "n": 34560,
+          "mae": 43.042,
+          "bias": -3.3889,
+          "rmse": 55.4878
+        }
+      },
+      "2": {
+        "siguiente": {
+          "n": 720,
+          "mae": 39.6878,
+          "bias": -7.617,
+          "rmse": 51.0664
+        },
+        "hoy": {
+          "n": 9000,
+          "mae": 46.6879,
+          "bias": -9.6144,
+          "rmse": 59.5349
+        },
+        "manana_programa": {
+          "n": 17280,
+          "mae": 46.4203,
+          "bias": -1.9215,
+          "rmse": 59.5323
+        },
+        "manana_preliminar": {
+          "n": 17280,
+          "mae": 50.2955,
+          "bias": 5.3587,
+          "rmse": 66.063
+        }
+      }
+    },
+    "puntaje_validacion": 45.9828,
+    "prueba": {
+      "siguiente": {
+        "n": 744,
+        "mae": 36.5121,
+        "bias": -13.3616,
+        "rmse": 47.5587
+      },
+      "hoy": {
+        "n": 9300,
+        "mae": 43.1054,
+        "bias": -17.4199,
+        "rmse": 54.9969
+      },
+      "manana_programa": {
+        "n": 17856,
+        "mae": 41.6486,
+        "bias": -10.6672,
+        "rmse": 53.6559
+      },
+      "manana_preliminar": {
+        "n": 17856,
+        "mae": 46.1715,
+        "bias": 0.3368,
+        "rmse": 60.1094
+      }
+    }
+  },
+  "diebold_mariano_mejor_vs_base_prueba": {
+    "siguiente": {
+      "diferencia_mae_mw": -1.0446,
+      "estadistico": -1.491,
+      "p_valor": 0.1359
+    },
+    "hoy": {
+      "diferencia_mae_mw": 0.072,
+      "estadistico": 0.195,
+      "p_valor": 0.8455
+    },
+    "manana_programa": {
+      "diferencia_mae_mw": -0.1376,
+      "estadistico": -0.531,
+      "p_valor": 0.5955
+    },
+    "manana_preliminar": {
+      "diferencia_mae_mw": -0.3091,
+      "estadistico": -0.963,
+      "p_valor": 0.3355
+    }
+  },
+  "configuraciones": [
+    {
+      "id": 0,
+      "etapa": "original",
+      "nombre": "depth4_n64_90k",
+      "variables": "14",
+      "params": {
+        "max_depth": 4,
+        "num_leaves": 16,
+        "n_estimators": 64,
+        "learning_rate": 0.06,
+        "n_jobs": 3,
+        "random_state": 42
+      },
+      "muestra": 90000,
+      "parada_temprana": false,
+      "iteraciones_por_bloque": null,
+      "puntaje_validacion": 46.2731,
+      "mae_validacion": {
+        "siguiente": 37.4946,
+        "hoy": 44.4242,
+        "manana_programa": 44.3276,
+        "manana_preliminar": 50.0676
+      },
+      "segundos": 0.4
+    },
+    {
+      "id": 1,
+      "etapa": "original",
+      "nombre": "depth6_n128_90k",
+      "variables": "14",
+      "params": {
+        "max_depth": 6,
+        "num_leaves": 64,
+        "n_estimators": 128,
+        "learning_rate": 0.06,
+        "n_jobs": 3,
+        "random_state": 42
+      },
+      "muestra": 90000,
+      "parada_temprana": false,
+      "iteraciones_por_bloque": null,
+      "puntaje_validacion": 46.2119,
+      "mae_validacion": {
+        "siguiente": 37.0673,
+        "hoy": 44.0182,
+        "manana_programa": 43.8926,
+        "manana_preliminar": 50.7249
+      },
+      "segundos": 1.1
+    },
+    {
+      "id": 2,
+      "etapa": "A_todos_los_pares",
+      "nombre": "depth4_n64_todos",
+      "variables": "14",
+      "params": {
+        "max_depth": 4,
+        "num_leaves": 16,
+        "n_estimators": 64,
+        "learning_rate": 0.06,
+        "n_jobs": 6,
+        "random_state": 42
+      },
+      "muestra": "todos",
+      "parada_temprana": false,
+      "iteraciones_por_bloque": null,
+      "puntaje_validacion": 46.317,
+      "mae_validacion": {
+        "siguiente": 37.771,
+        "hoy": 44.4018,
+        "manana_programa": 44.4136,
+        "manana_preliminar": 50.1357
+      },
+      "segundos": 0.7
+    },
+    {
+      "id": 3,
+      "etapa": "A_todos_los_pares",
+      "nombre": "depth6_n128_todos",
+      "variables": "14",
+      "params": {
+        "max_depth": 6,
+        "num_leaves": 64,
+        "n_estimators": 128,
+        "learning_rate": 0.06,
+        "n_jobs": 6,
+        "random_state": 42
+      },
+      "muestra": "todos",
+      "parada_temprana": false,
+      "iteraciones_por_bloque": null,
+      "puntaje_validacion": 46.3674,
+      "mae_validacion": {
+        "siguiente": 37.5671,
+        "hoy": 44.2785,
+        "manana_programa": 44.0533,
+        "manana_preliminar": 50.7705
+      },
+      "segundos": 1.5
+    },
+    {
+      "id": 4,
+      "etapa": "B_perdida",
+      "nombre": "depth6_n128_todos_l1",
+      "variables": "14",
+      "params": {
+        "max_depth": 6,
+        "num_leaves": 64,
+        "n_estimators": 128,
+        "learning_rate": 0.06,
+        "n_jobs": 6,
+        "random_state": 42,
+        "objective": "regression_l1"
+      },
+      "muestra": "todos",
+      "parada_temprana": false,
+      "iteraciones_por_bloque": null,
+      "puntaje_validacion": 46.7689,
+      "mae_validacion": {
+        "siguiente": 35.4456,
+        "hoy": 43.8479,
+        "manana_programa": 44.1272,
+        "manana_preliminar": 52.3318
+      },
+      "segundos": 2.3
+    },
+    {
+      "id": 5,
+      "etapa": "B_perdida",
+      "nombre": "depth6_n128_todos_huber_a15",
+      "variables": "14",
+      "params": {
+        "max_depth": 6,
+        "num_leaves": 64,
+        "n_estimators": 128,
+        "learning_rate": 0.06,
+        "n_jobs": 6,
+        "random_state": 42,
+        "objective": "huber",
+        "alpha": 15.0
+      },
+      "muestra": "todos",
+      "parada_temprana": false,
+      "iteraciones_por_bloque": null,
+      "puntaje_validacion": 46.7174,
+      "mae_validacion": {
+        "siguiente": 36.6323,
+        "hoy": 44.486,
+        "manana_programa": 44.4228,
+        "manana_preliminar": 51.2434
+      },
+      "segundos": 1.6
+    },
+    {
+      "id": 6,
+      "etapa": "B_perdida",
+      "nombre": "depth6_n128_todos_huber_a30",
+      "variables": "14",
+      "params": {
+        "max_depth": 6,
+        "num_leaves": 64,
+        "n_estimators": 128,
+        "learning_rate": 0.06,
+        "n_jobs": 6,
+        "random_state": 42,
+        "objective": "huber",
+        "alpha": 30.0
+      },
+      "muestra": "todos",
+      "parada_temprana": false,
+      "iteraciones_por_bloque": null,
+      "puntaje_validacion": 46.6999,
+      "mae_validacion": {
+        "siguiente": 35.8281,
+        "hoy": 44.195,
+        "manana_programa": 44.3491,
+        "manana_preliminar": 51.5557
+      },
+      "segundos": 1.5
+    },
+    {
+      "id": 7,
+      "etapa": "B_perdida",
+      "nombre": "depth6_n128_todos_huber_a60",
+      "variables": "14",
+      "params": {
+        "max_depth": 6,
+        "num_leaves": 64,
+        "n_estimators": 128,
+        "learning_rate": 0.06,
+        "n_jobs": 6,
+        "random_state": 42,
+        "objective": "huber",
+        "alpha": 60.0
+      },
+      "muestra": "todos",
+      "parada_temprana": false,
+      "iteraciones_por_bloque": null,
+      "puntaje_validacion": 46.624,
+      "mae_validacion": {
+        "siguiente": 36.2615,
+        "hoy": 43.9934,
+        "manana_programa": 44.1428,
+        "manana_preliminar": 51.736
+      },
+      "segundos": 1.6
+    },
+    {
+      "id": 8,
+      "etapa": "C_aleatoria",
+      "nombre": "aleatoria_00",
+      "variables": "14",
+      "params": {
+        "objective": "huber",
+        "num_leaves": 15,
+        "max_depth": -1,
+        "n_estimators": 500,
+        "learning_rate": 0.0422,
+        "min_child_samples": 200,
+        "colsample_bytree": 0.92,
+        "subsample": 0.79,
+        "subsample_freq": 1,
+        "reg_lambda": 1.0,
+        "alpha": 60.0,
+        "n_jobs": 6,
+        "random_state": 42
+      },
+      "muestra": "todos",
+      "parada_temprana": false,
+      "iteraciones_por_bloque": null,
+      "puntaje_validacion": 46.7009,
+      "mae_validacion": {
+        "siguiente": 37.4822,
+        "hoy": 44.5201,
+        "manana_programa": 44.294,
+        "manana_preliminar": 51.2886
+      },
+      "segundos": 4.4
+    },
+    {
+      "id": 9,
+      "etapa": "C_aleatoria",
+      "nombre": "aleatoria_01",
+      "variables": "14",
+      "params": {
+        "objective": "huber",
+        "num_leaves": 127,
+        "max_depth": -1,
+        "n_estimators": 150,
+        "learning_rate": 0.1403,
+        "min_child_samples": 50,
+        "colsample_bytree": 0.97,
+        "subsample": 0.86,
+        "subsample_freq": 1,
+        "reg_lambda": 1.0,
+        "alpha": 30.0,
+        "n_jobs": 6,
+        "random_state": 42
+      },
+      "muestra": "todos",
+      "parada_temprana": false,
+      "iteraciones_por_bloque": null,
+      "puntaje_validacion": 47.7429,
+      "mae_validacion": {
+        "siguiente": 38.3686,
+        "hoy": 45.4475,
+        "manana_programa": 45.1089,
+        "manana_preliminar": 52.6723
+      },
+      "segundos": 3.4
+    },
+    {
+      "id": 10,
+      "etapa": "C_aleatoria",
+      "nombre": "aleatoria_02",
+      "variables": "14",
+      "params": {
+        "objective": "regression_l1",
+        "num_leaves": 127,
+        "max_depth": -1,
+        "n_estimators": 500,
+        "learning_rate": 0.0494,
+        "min_child_samples": 100,
+        "colsample_bytree": 0.71,
+        "subsample": 0.93,
+        "subsample_freq": 1,
+        "reg_lambda": 1.0,
+        "n_jobs": 6,
+        "random_state": 42
+      },
+      "muestra": "todos",
+      "parada_temprana": false,
+      "iteraciones_por_bloque": null,
+      "puntaje_validacion": 47.5279,
+      "mae_validacion": {
+        "siguiente": 38.4937,
+        "hoy": 45.5519,
+        "manana_programa": 44.9878,
+        "manana_preliminar": 52.0441
+      },
+      "segundos": 11.9
+    },
+    {
+      "id": 11,
+      "etapa": "C_aleatoria",
+      "nombre": "aleatoria_03",
+      "variables": "14",
+      "params": {
+        "objective": "regression",
+        "num_leaves": 255,
+        "max_depth": 8,
+        "n_estimators": 300,
+        "learning_rate": 0.0205,
+        "min_child_samples": 200,
+        "colsample_bytree": 0.78,
+        "subsample": 0.77,
+        "subsample_freq": 1,
+        "reg_lambda": 20.0,
+        "n_jobs": 6,
+        "random_state": 42
+      },
+      "muestra": "todos",
+      "parada_temprana": false,
+      "iteraciones_por_bloque": null,
+      "puntaje_validacion": 46.0814,
+      "mae_validacion": {
+        "siguiente": 36.9523,
+        "hoy": 44.0624,
+        "manana_programa": 43.688,
+        "manana_preliminar": 50.4937
+      },
+      "segundos": 5.2
+    },
+    {
+      "id": 12,
+      "etapa": "C_aleatoria",
+      "nombre": "aleatoria_04",
+      "variables": "14",
+      "params": {
+        "objective": "regression",
+        "num_leaves": 15,
+        "max_depth": 6,
+        "n_estimators": 500,
+        "learning_rate": 0.0366,
+        "min_child_samples": 500,
+        "colsample_bytree": 0.95,
+        "subsample": 0.77,
+        "subsample_freq": 1,
+        "reg_lambda": 0.0,
+        "n_jobs": 6,
+        "random_state": 42
+      },
+      "muestra": "todos",
+      "parada_temprana": false,
+      "iteraciones_por_bloque": null,
+      "puntaje_validacion": 46.0655,
+      "mae_validacion": {
+        "siguiente": 37.0958,
+        "hoy": 44.1455,
+        "manana_programa": 43.8988,
+        "manana_preliminar": 50.1522
+      },
+      "segundos": 4.5
+    },
+    {
+      "id": 13,
+      "etapa": "C_aleatoria",
+      "nombre": "aleatoria_05",
+      "variables": "14",
+      "params": {
+        "objective": "huber",
+        "num_leaves": 63,
+        "max_depth": 8,
+        "n_estimators": 300,
+        "learning_rate": 0.0622,
+        "min_child_samples": 500,
+        "colsample_bytree": 0.77,
+        "subsample": 0.74,
+        "subsample_freq": 1,
+        "reg_lambda": 1.0,
+        "alpha": 60.0,
+        "n_jobs": 6,
+        "random_state": 42
+      },
+      "muestra": "todos",
+      "parada_temprana": false,
+      "iteraciones_por_bloque": null,
+      "puntaje_validacion": 46.8249,
+      "mae_validacion": {
+        "siguiente": 37.7637,
+        "hoy": 44.7288,
+        "manana_programa": 44.4999,
+        "manana_preliminar": 51.2459
+      },
+      "segundos": 4.3
+    },
+    {
+      "id": 14,
+      "etapa": "C_aleatoria",
+      "nombre": "aleatoria_06",
+      "variables": "14",
+      "params": {
+        "objective": "regression",
+        "num_leaves": 31,
+        "max_depth": 6,
+        "n_estimators": 500,
+        "learning_rate": 0.0339,
+        "min_child_samples": 20,
+        "colsample_bytree": 0.69,
+        "subsample": 0.73,
+        "subsample_freq": 1,
+        "reg_lambda": 5.0,
+        "n_jobs": 6,
+        "random_state": 42
+      },
+      "muestra": "todos",
+      "parada_temprana": false,
+      "iteraciones_por_bloque": null,
+      "puntaje_validacion": 46.1147,
+      "mae_validacion": {
+        "siguiente": 36.9483,
+        "hoy": 44.1798,
+        "manana_programa": 43.8141,
+        "manana_preliminar": 50.3502
+      },
+      "segundos": 5.6
+    },
+    {
+      "id": 15,
+      "etapa": "C_aleatoria",
+      "nombre": "aleatoria_07",
+      "variables": "14",
+      "params": {
+        "objective": "regression_l1",
+        "num_leaves": 63,
+        "max_depth": 8,
+        "n_estimators": 150,
+        "learning_rate": 0.0604,
+        "min_child_samples": 200,
+        "colsample_bytree": 0.85,
+        "subsample": 0.68,
+        "subsample_freq": 1,
+        "reg_lambda": 0.0,
+        "n_jobs": 6,
+        "random_state": 42
+      },
+      "muestra": "todos",
+      "parada_temprana": false,
+      "iteraciones_por_bloque": null,
+      "puntaje_validacion": 47.013,
+      "mae_validacion": {
+        "siguiente": 36.4411,
+        "hoy": 44.3382,
+        "manana_programa": 44.2625,
+        "manana_preliminar": 52.4384
+      },
+      "segundos": 2.7
+    },
+    {
+      "id": 16,
+      "etapa": "C_aleatoria",
+      "nombre": "aleatoria_08",
+      "variables": "14",
+      "params": {
+        "objective": "regression_l1",
+        "num_leaves": 63,
+        "max_depth": 8,
+        "n_estimators": 300,
+        "learning_rate": 0.078,
+        "min_child_samples": 200,
+        "colsample_bytree": 0.77,
+        "subsample": 0.79,
+        "subsample_freq": 1,
+        "reg_lambda": 5.0,
+        "n_jobs": 6,
+        "random_state": 42
+      },
+      "muestra": "todos",
+      "parada_temprana": false,
+      "iteraciones_por_bloque": null,
+      "puntaje_validacion": 47.2021,
+      "mae_validacion": {
+        "siguiente": 37.446,
+        "hoy": 44.9089,
+        "manana_programa": 44.6282,
+        "manana_preliminar": 52.0691
+      },
+      "segundos": 5.1
+    },
+    {
+      "id": 17,
+      "etapa": "C_aleatoria",
+      "nombre": "aleatoria_09",
+      "variables": "14",
+      "params": {
+        "objective": "regression",
+        "num_leaves": 15,
+        "max_depth": 10,
+        "n_estimators": 800,
+        "learning_rate": 0.0548,
+        "min_child_samples": 50,
+        "colsample_bytree": 0.64,
+        "subsample": 0.81,
+        "subsample_freq": 1,
+        "reg_lambda": 0.0,
+        "n_jobs": 6,
+        "random_state": 42
+      },
+      "muestra": "todos",
+      "parada_temprana": false,
+      "iteraciones_por_bloque": null,
+      "puntaje_validacion": 46.1545,
+      "mae_validacion": {
+        "siguiente": 37.4453,
+        "hoy": 44.4202,
+        "manana_programa": 44.0521,
+        "manana_preliminar": 49.9911
+      },
+      "segundos": 6.1
+    },
+    {
+      "id": 18,
+      "etapa": "C_aleatoria",
+      "nombre": "aleatoria_10",
+      "variables": "14",
+      "params": {
+        "objective": "regression_l1",
+        "num_leaves": 64,
+        "max_depth": 6,
+        "n_estimators": 150,
+        "learning_rate": 0.0871,
+        "min_child_samples": 200,
+        "colsample_bytree": 0.83,
+        "subsample": 0.74,
+        "subsample_freq": 1,
+        "reg_lambda": 1.0,
+        "n_jobs": 6,
+        "random_state": 42
+      },
+      "muestra": "todos",
+      "parada_temprana": false,
+      "iteraciones_por_bloque": null,
+      "puntaje_validacion": 46.9983,
+      "mae_validacion": {
+        "siguiente": 36.5962,
+        "hoy": 44.3376,
+        "manana_programa": 44.404,
+        "manana_preliminar": 52.2532
+      },
+      "segundos": 2.3
+    },
+    {
+      "id": 19,
+      "etapa": "C_aleatoria",
+      "nombre": "aleatoria_11",
+      "variables": "14",
+      "params": {
+        "objective": "regression_l1",
+        "num_leaves": 15,
+        "max_depth": 10,
+        "n_estimators": 800,
+        "learning_rate": 0.0699,
+        "min_child_samples": 500,
+        "colsample_bytree": 0.66,
+        "subsample": 0.98,
+        "subsample_freq": 1,
+        "reg_lambda": 0.0,
+        "n_jobs": 6,
+        "random_state": 42
+      },
+      "muestra": "todos",
+      "parada_temprana": false,
+      "iteraciones_por_bloque": null,
+      "puntaje_validacion": 47.0174,
+      "mae_validacion": {
+        "siguiente": 37.4975,
+        "hoy": 44.9286,
+        "manana_programa": 44.6024,
+        "manana_preliminar": 51.521
+      },
+      "segundos": 10.8
+    },
+    {
+      "id": 20,
+      "etapa": "C_aleatoria",
+      "nombre": "aleatoria_12",
+      "variables": "14",
+      "params": {
+        "objective": "regression",
+        "num_leaves": 15,
+        "max_depth": -1,
+        "n_estimators": 300,
+        "learning_rate": 0.0774,
+        "min_child_samples": 20,
+        "colsample_bytree": 0.64,
+        "subsample": 0.71,
+        "subsample_freq": 1,
+        "reg_lambda": 1.0,
+        "n_jobs": 6,
+        "random_state": 42
+      },
+      "muestra": "todos",
+      "parada_temprana": false,
+      "iteraciones_por_bloque": null,
+      "puntaje_validacion": 46.2129,
+      "mae_validacion": {
+        "siguiente": 37.191,
+        "hoy": 44.3523,
+        "manana_programa": 44.043,
+        "manana_preliminar": 50.2434
+      },
+      "segundos": 2.7
+    },
+    {
+      "id": 21,
+      "etapa": "C_aleatoria",
+      "nombre": "aleatoria_13",
+      "variables": "14",
+      "params": {
+        "objective": "regression",
+        "num_leaves": 255,
+        "max_depth": 8,
+        "n_estimators": 500,
+        "learning_rate": 0.0623,
+        "min_child_samples": 200,
+        "colsample_bytree": 0.96,
+        "subsample": 0.8,
+        "subsample_freq": 1,
+        "reg_lambda": 1.0,
+        "n_jobs": 6,
+        "random_state": 42
+      },
+      "muestra": "todos",
+      "parada_temprana": false,
+      "iteraciones_por_bloque": null,
+      "puntaje_validacion": 47.491,
+      "mae_validacion": {
+        "siguiente": 39.4122,
+        "hoy": 46.1182,
+        "manana_programa": 45.4905,
+        "manana_preliminar": 50.8642
+      },
+      "segundos": 8.0
+    },
+    {
+      "id": 22,
+      "etapa": "C_aleatoria",
+      "nombre": "aleatoria_14",
+      "variables": "14",
+      "params": {
+        "objective": "regression",
+        "num_leaves": 15,
+        "max_depth": 6,
+        "n_estimators": 800,
+        "learning_rate": 0.0725,
+        "min_child_samples": 20,
+        "colsample_bytree": 0.82,
+        "subsample": 0.92,
+        "subsample_freq": 1,
+        "reg_lambda": 5.0,
+        "n_jobs": 6,
+        "random_state": 42
+      },
+      "muestra": "todos",
+      "parada_temprana": false,
+      "iteraciones_por_bloque": null,
+      "puntaje_validacion": 46.5005,
+      "mae_validacion": {
+        "siguiente": 38.1569,
+        "hoy": 45.1408,
+        "manana_programa": 44.392,
+        "manana_preliminar": 49.9686
+      },
+      "segundos": 6.0
+    },
+    {
+      "id": 23,
+      "etapa": "C_aleatoria",
+      "nombre": "aleatoria_15",
+      "variables": "14",
+      "params": {
+        "objective": "huber",
+        "num_leaves": 255,
+        "max_depth": -1,
+        "n_estimators": 500,
+        "learning_rate": 0.0262,
+        "min_child_samples": 500,
+        "colsample_bytree": 0.85,
+        "subsample": 0.84,
+        "subsample_freq": 1,
+        "reg_lambda": 0.0,
+        "alpha": 30.0,
+        "n_jobs": 6,
+        "random_state": 42
+      },
+      "muestra": "todos",
+      "parada_temprana": false,
+      "iteraciones_por_bloque": null,
+      "puntaje_validacion": 46.9837,
+      "mae_validacion": {
+        "siguiente": 37.3971,
+        "hoy": 44.831,
+        "manana_programa": 44.6996,
+        "manana_preliminar": 51.4205
+      },
+      "segundos": 15.4
+    },
+    {
+      "id": 24,
+      "etapa": "C_aleatoria",
+      "nombre": "aleatoria_16",
+      "variables": "14",
+      "params": {
+        "objective": "regression",
+        "num_leaves": 64,
+        "max_depth": 6,
+        "n_estimators": 150,
+        "learning_rate": 0.1125,
+        "min_child_samples": 50,
+        "colsample_bytree": 0.73,
+        "subsample": 0.84,
+        "subsample_freq": 1,
+        "reg_lambda": 5.0,
+        "n_jobs": 6,
+        "random_state": 42
+      },
+      "muestra": "todos",
+      "parada_temprana": false,
+      "iteraciones_por_bloque": null,
+      "puntaje_validacion": 46.8119,
+      "mae_validacion": {
+        "siguiente": 38.1636,
+        "hoy": 44.7373,
+        "manana_programa": 44.5716,
+        "manana_preliminar": 51.1267
+      },
+      "segundos": 1.9
+    },
+    {
+      "id": 25,
+      "etapa": "C_aleatoria",
+      "nombre": "aleatoria_17",
+      "variables": "14",
+      "params": {
+        "objective": "regression_l1",
+        "num_leaves": 64,
+        "max_depth": 6,
+        "n_estimators": 800,
+        "learning_rate": 0.0352,
+        "min_child_samples": 20,
+        "colsample_bytree": 0.61,
+        "subsample": 0.87,
+        "subsample_freq": 1,
+        "reg_lambda": 1.0,
+        "n_jobs": 6,
+        "random_state": 42
+      },
+      "muestra": "todos",
+      "parada_temprana": false,
+      "iteraciones_por_bloque": null,
+      "puntaje_validacion": 46.7234,
+      "mae_validacion": {
+        "siguiente": 36.6246,
+        "hoy": 44.3184,
+        "manana_programa": 44.1092,
+        "manana_preliminar": 51.7426
+      },
+      "segundos": 12.7
+    },
+    {
+      "id": 26,
+      "etapa": "C_aleatoria",
+      "nombre": "aleatoria_18",
+      "variables": "14",
+      "params": {
+        "objective": "huber",
+        "num_leaves": 63,
+        "max_depth": 6,
+        "n_estimators": 150,
+        "learning_rate": 0.0755,
+        "min_child_samples": 500,
+        "colsample_bytree": 0.74,
+        "subsample": 0.81,
+        "subsample_freq": 1,
+        "reg_lambda": 20.0,
+        "alpha": 60.0,
+        "n_jobs": 6,
+        "random_state": 42
+      },
+      "muestra": "todos",
+      "parada_temprana": false,
+      "iteraciones_por_bloque": null,
+      "puntaje_validacion": 46.6485,
+      "mae_validacion": {
+        "siguiente": 36.2939,
+        "hoy": 44.2147,
+        "manana_programa": 44.1665,
+        "manana_preliminar": 51.5643
+      },
+      "segundos": 1.8
+    },
+    {
+      "id": 27,
+      "etapa": "C_aleatoria",
+      "nombre": "aleatoria_19",
+      "variables": "14",
+      "params": {
+        "objective": "regression",
+        "num_leaves": 64,
+        "max_depth": 6,
+        "n_estimators": 300,
+        "learning_rate": 0.1043,
+        "min_child_samples": 200,
+        "colsample_bytree": 0.79,
+        "subsample": 0.65,
+        "subsample_freq": 1,
+        "reg_lambda": 1.0,
+        "n_jobs": 6,
+        "random_state": 42
+      },
+      "muestra": "todos",
+      "parada_temprana": false,
+      "iteraciones_por_bloque": null,
+      "puntaje_validacion": 46.8913,
+      "mae_validacion": {
+        "siguiente": 38.5419,
+        "hoy": 45.2637,
+        "manana_programa": 44.7015,
+        "manana_preliminar": 50.7088
+      },
+      "segundos": 3.5
+    },
+    {
+      "id": 28,
+      "etapa": "C_aleatoria",
+      "nombre": "aleatoria_20",
+      "variables": "14",
+      "params": {
+        "objective": "regression",
+        "num_leaves": 255,
+        "max_depth": 10,
+        "n_estimators": 500,
+        "learning_rate": 0.1201,
+        "min_child_samples": 20,
+        "colsample_bytree": 0.86,
+        "subsample": 0.9,
+        "subsample_freq": 1,
+        "reg_lambda": 0.0,
+        "n_jobs": 6,
+        "random_state": 42
+      },
+      "muestra": "todos",
+      "parada_temprana": false,
+      "iteraciones_por_bloque": null,
+      "puntaje_validacion": 49.1169,
+      "mae_validacion": {
+        "siguiente": 41.2834,
+        "hoy": 47.5731,
+        "manana_programa": 46.9608,
+        "manana_preliminar": 52.8166
+      },
+      "segundos": 11.4
+    },
+    {
+      "id": 29,
+      "etapa": "C_aleatoria",
+      "nombre": "aleatoria_21",
+      "variables": "14",
+      "params": {
+        "objective": "huber",
+        "num_leaves": 255,
+        "max_depth": 10,
+        "n_estimators": 500,
+        "learning_rate": 0.0676,
+        "min_child_samples": 200,
+        "colsample_bytree": 0.76,
+        "subsample": 0.74,
+        "subsample_freq": 1,
+        "reg_lambda": 0.0,
+        "alpha": 15.0,
+        "n_jobs": 6,
+        "random_state": 42
+      },
+      "muestra": "todos",
+      "parada_temprana": false,
+      "iteraciones_por_bloque": null,
+      "puntaje_validacion": 46.8494,
+      "mae_validacion": {
+        "siguiente": 37.0377,
+        "hoy": 44.6608,
+        "manana_programa": 44.5059,
+        "manana_preliminar": 51.3814
+      },
+      "segundos": 11.7
+    },
+    {
+      "id": 30,
+      "etapa": "C_aleatoria",
+      "nombre": "aleatoria_22",
+      "variables": "14",
+      "params": {
+        "objective": "regression",
+        "num_leaves": 31,
+        "max_depth": 6,
+        "n_estimators": 800,
+        "learning_rate": 0.0251,
+        "min_child_samples": 200,
+        "colsample_bytree": 0.64,
+        "subsample": 0.69,
+        "subsample_freq": 1,
+        "reg_lambda": 1.0,
+        "n_jobs": 6,
+        "random_state": 42
+      },
+      "muestra": "todos",
+      "parada_temprana": false,
+      "iteraciones_por_bloque": null,
+      "puntaje_validacion": 46.1578,
+      "mae_validacion": {
+        "siguiente": 37.3748,
+        "hoy": 44.2848,
+        "manana_programa": 43.9884,
+        "manana_preliminar": 50.2003
+      },
+      "segundos": 8.5
+    },
+    {
+      "id": 31,
+      "etapa": "C_aleatoria",
+      "nombre": "aleatoria_23",
+      "variables": "14",
+      "params": {
+        "objective": "regression",
+        "num_leaves": 15,
+        "max_depth": 10,
+        "n_estimators": 150,
+        "learning_rate": 0.0324,
+        "min_child_samples": 100,
+        "colsample_bytree": 0.87,
+        "subsample": 0.73,
+        "subsample_freq": 1,
+        "reg_lambda": 0.0,
+        "n_jobs": 6,
+        "random_state": 42
+      },
+      "muestra": "todos",
+      "parada_temprana": false,
+      "iteraciones_por_bloque": null,
+      "puntaje_validacion": 46.3274,
+      "mae_validacion": {
+        "siguiente": 37.8538,
+        "hoy": 44.5886,
+        "manana_programa": 44.295,
+        "manana_preliminar": 50.0985
+      },
+      "segundos": 1.5
+    },
+    {
+      "id": 32,
+      "etapa": "C_aleatoria",
+      "nombre": "aleatoria_24",
+      "variables": "14",
+      "params": {
+        "objective": "regression",
+        "num_leaves": 64,
+        "max_depth": 6,
+        "n_estimators": 300,
+        "learning_rate": 0.0922,
+        "min_child_samples": 500,
+        "colsample_bytree": 0.78,
+        "subsample": 0.67,
+        "subsample_freq": 1,
+        "reg_lambda": 5.0,
+        "n_jobs": 6,
+        "random_state": 42
+      },
+      "muestra": "todos",
+      "parada_temprana": false,
+      "iteraciones_por_bloque": null,
+      "puntaje_validacion": 46.3301,
+      "mae_validacion": {
+        "siguiente": 37.843,
+        "hoy": 44.6045,
+        "manana_programa": 44.4799,
+        "manana_preliminar": 49.906
+      },
+      "segundos": 3.4
+    },
+    {
+      "id": 33,
+      "etapa": "C_aleatoria",
+      "nombre": "aleatoria_25",
+      "variables": "14",
+      "params": {
+        "objective": "regression",
+        "num_leaves": 63,
+        "max_depth": 10,
+        "n_estimators": 150,
+        "learning_rate": 0.1399,
+        "min_child_samples": 20,
+        "colsample_bytree": 0.61,
+        "subsample": 0.75,
+        "subsample_freq": 1,
+        "reg_lambda": 5.0,
+        "n_jobs": 6,
+        "random_state": 42
+      },
+      "muestra": "todos",
+      "parada_temprana": false,
+      "iteraciones_por_bloque": null,
+      "puntaje_validacion": 47.319,
+      "mae_validacion": {
+        "siguiente": 38.7357,
+        "hoy": 45.4444,
+        "manana_programa": 45.1256,
+        "manana_preliminar": 51.3869
+      },
+      "segundos": 2.3
+    },
+    {
+      "id": 34,
+      "etapa": "C_aleatoria",
+      "nombre": "aleatoria_26",
+      "variables": "14",
+      "params": {
+        "objective": "huber",
+        "num_leaves": 63,
+        "max_depth": 6,
+        "n_estimators": 150,
+        "learning_rate": 0.0628,
+        "min_child_samples": 200,
+        "colsample_bytree": 0.97,
+        "subsample": 0.73,
+        "subsample_freq": 1,
+        "reg_lambda": 20.0,
+        "alpha": 30.0,
+        "n_jobs": 6,
+        "random_state": 42
+      },
+      "muestra": "todos",
+      "parada_temprana": false,
+      "iteraciones_por_bloque": null,
+      "puntaje_validacion": 46.821,
+      "mae_validacion": {
+        "siguiente": 35.9273,
+        "hoy": 44.3237,
+        "manana_programa": 44.5434,
+        "manana_preliminar": 51.5959
+      },
+      "segundos": 1.9
+    },
+    {
+      "id": 35,
+      "etapa": "C_aleatoria",
+      "nombre": "aleatoria_27",
+      "variables": "14",
+      "params": {
+        "objective": "regression",
+        "num_leaves": 255,
+        "max_depth": 10,
+        "n_estimators": 300,
+        "learning_rate": 0.0363,
+        "min_child_samples": 500,
+        "colsample_bytree": 0.89,
+        "subsample": 0.67,
+        "subsample_freq": 1,
+        "reg_lambda": 0.0,
+        "n_jobs": 6,
+        "random_state": 42
+      },
+      "muestra": "todos",
+      "parada_temprana": false,
+      "iteraciones_por_bloque": null,
+      "puntaje_validacion": 46.3594,
+      "mae_validacion": {
+        "siguiente": 37.0923,
+        "hoy": 44.2272,
+        "manana_programa": 44.0449,
+        "manana_preliminar": 50.8062
+      },
+      "segundos": 6.0
+    },
+    {
+      "id": 36,
+      "etapa": "C_aleatoria",
+      "nombre": "aleatoria_28",
+      "variables": "14",
+      "params": {
+        "objective": "regression",
+        "num_leaves": 255,
+        "max_depth": -1,
+        "n_estimators": 800,
+        "learning_rate": 0.0709,
+        "min_child_samples": 100,
+        "colsample_bytree": 0.63,
+        "subsample": 0.71,
+        "subsample_freq": 1,
+        "reg_lambda": 5.0,
+        "n_jobs": 6,
+        "random_state": 42
+      },
+      "muestra": "todos",
+      "parada_temprana": false,
+      "iteraciones_por_bloque": null,
+      "puntaje_validacion": 48.1632,
+      "mae_validacion": {
+        "siguiente": 40.4118,
+        "hoy": 46.5924,
+        "manana_programa": 46.2778,
+        "manana_preliminar": 51.6193
+      },
+      "segundos": 21.6
+    },
+    {
+      "id": 37,
+      "etapa": "C_aleatoria",
+      "nombre": "aleatoria_29",
+      "variables": "14",
+      "params": {
+        "objective": "regression_l1",
+        "num_leaves": 63,
+        "max_depth": 6,
+        "n_estimators": 800,
+        "learning_rate": 0.0507,
+        "min_child_samples": 100,
+        "colsample_bytree": 0.83,
+        "subsample": 0.66,
+        "subsample_freq": 1,
+        "reg_lambda": 5.0,
+        "n_jobs": 6,
+        "random_state": 42
+      },
+      "muestra": "todos",
+      "parada_temprana": false,
+      "iteraciones_por_bloque": null,
+      "puntaje_validacion": 47.0017,
+      "mae_validacion": {
+        "siguiente": 37.6913,
+        "hoy": 45.0436,
+        "manana_programa": 44.4571,
+        "manana_preliminar": 51.5044
+      },
+      "segundos": 12.1
+    },
+    {
+      "id": 38,
+      "etapa": "C_aleatoria",
+      "nombre": "aleatoria_30",
+      "variables": "14",
+      "params": {
+        "objective": "regression",
+        "num_leaves": 63,
+        "max_depth": 6,
+        "n_estimators": 800,
+        "learning_rate": 0.0358,
+        "min_child_samples": 500,
+        "colsample_bytree": 0.91,
+        "subsample": 0.67,
+        "subsample_freq": 1,
+        "reg_lambda": 1.0,
+        "n_jobs": 6,
+        "random_state": 42
+      },
+      "muestra": "todos",
+      "parada_temprana": false,
+      "iteraciones_por_bloque": null,
+      "puntaje_validacion": 46.2227,
+      "mae_validacion": {
+        "siguiente": 37.9686,
+        "hoy": 44.504,
+        "manana_programa": 44.3047,
+        "manana_preliminar": 49.8595
+      },
+      "segundos": 8.8
+    },
+    {
+      "id": 39,
+      "etapa": "C_aleatoria",
+      "nombre": "aleatoria_31",
+      "variables": "14",
+      "params": {
+        "objective": "regression_l1",
+        "num_leaves": 15,
+        "max_depth": -1,
+        "n_estimators": 300,
+        "learning_rate": 0.0944,
+        "min_child_samples": 200,
+        "colsample_bytree": 0.63,
+        "subsample": 0.9,
+        "subsample_freq": 1,
+        "reg_lambda": 1.0,
+        "n_jobs": 6,
+        "random_state": 42
+      },
+      "muestra": "todos",
+      "parada_temprana": false,
+      "iteraciones_por_bloque": null,
+      "puntaje_validacion": 46.8559,
+      "mae_validacion": {
+        "siguiente": 37.1004,
+        "hoy": 44.4838,
+        "manana_programa": 44.3462,
+        "manana_preliminar": 51.7376
+      },
+      "segundos": 4.2
+    },
+    {
+      "id": 40,
+      "etapa": "C_aleatoria",
+      "nombre": "aleatoria_32",
+      "variables": "14",
+      "params": {
+        "objective": "huber",
+        "num_leaves": 255,
+        "max_depth": -1,
+        "n_estimators": 800,
+        "learning_rate": 0.0607,
+        "min_child_samples": 50,
+        "colsample_bytree": 0.77,
+        "subsample": 0.68,
+        "subsample_freq": 1,
+        "reg_lambda": 1.0,
+        "alpha": 60.0,
+        "n_jobs": 6,
+        "random_state": 42
+      },
+      "muestra": "todos",
+      "parada_temprana": false,
+      "iteraciones_por_bloque": null,
+      "puntaje_validacion": 47.8997,
+      "mae_validacion": {
+        "siguiente": 40.0109,
+        "hoy": 46.0778,
+        "manana_programa": 45.6056,
+        "manana_preliminar": 52.0157
+      },
+      "segundos": 21.9
+    },
+    {
+      "id": 41,
+      "etapa": "C_aleatoria",
+      "nombre": "aleatoria_33",
+      "variables": "14",
+      "params": {
+        "objective": "regression",
+        "num_leaves": 15,
+        "max_depth": 6,
+        "n_estimators": 300,
+        "learning_rate": 0.0654,
+        "min_child_samples": 500,
+        "colsample_bytree": 0.67,
+        "subsample": 0.71,
+        "subsample_freq": 1,
+        "reg_lambda": 0.0,
+        "n_jobs": 6,
+        "random_state": 42
+      },
+      "muestra": "todos",
+      "parada_temprana": false,
+      "iteraciones_por_bloque": null,
+      "puntaje_validacion": 45.9828,
+      "mae_validacion": {
+        "siguiente": 37.3167,
+        "hoy": 44.1564,
+        "manana_programa": 43.9038,
+        "manana_preliminar": 49.8882
+      },
+      "segundos": 3.0
+    },
+    {
+      "id": 42,
+      "etapa": "C_aleatoria",
+      "nombre": "aleatoria_34",
+      "variables": "14",
+      "params": {
+        "objective": "regression_l1",
+        "num_leaves": 63,
+        "max_depth": -1,
+        "n_estimators": 500,
+        "learning_rate": 0.0467,
+        "min_child_samples": 100,
+        "colsample_bytree": 0.83,
+        "subsample": 0.81,
+        "subsample_freq": 1,
+        "reg_lambda": 1.0,
+        "n_jobs": 6,
+        "random_state": 42
+      },
+      "muestra": "todos",
+      "parada_temprana": false,
+      "iteraciones_por_bloque": null,
+      "puntaje_validacion": 47.2088,
+      "mae_validacion": {
+        "siguiente": 37.4597,
+        "hoy": 45.0149,
+        "manana_programa": 44.8725,
+        "manana_preliminar": 51.739
+      },
+      "segundos": 9.3
+    },
+    {
+      "id": 43,
+      "etapa": "C_aleatoria",
+      "nombre": "aleatoria_35",
+      "variables": "14",
+      "params": {
+        "objective": "huber",
+        "num_leaves": 15,
+        "max_depth": 8,
+        "n_estimators": 500,
+        "learning_rate": 0.0301,
+        "min_child_samples": 20,
+        "colsample_bytree": 0.95,
+        "subsample": 0.95,
+        "subsample_freq": 1,
+        "reg_lambda": 5.0,
+        "alpha": 30.0,
+        "n_jobs": 6,
+        "random_state": 42
+      },
+      "muestra": "todos",
+      "parada_temprana": false,
+      "iteraciones_por_bloque": null,
+      "puntaje_validacion": 46.914,
+      "mae_validacion": {
+        "siguiente": 36.8431,
+        "hoy": 44.5779,
+        "manana_programa": 44.5618,
+        "manana_preliminar": 51.6022
+      },
+      "segundos": 4.6
+    },
+    {
+      "id": 44,
+      "etapa": "D_parada_temprana",
+      "nombre": "aleatoria_33_parada",
+      "variables": "14",
+      "params": {
+        "objective": "regression",
+        "num_leaves": 15,
+        "max_depth": 6,
+        "n_estimators": 3000,
+        "learning_rate": 0.0654,
+        "min_child_samples": 500,
+        "colsample_bytree": 0.67,
+        "subsample": 0.71,
+        "subsample_freq": 1,
+        "reg_lambda": 0.0,
+        "n_jobs": 6,
+        "random_state": 42
+      },
+      "muestra": "todos",
+      "parada_temprana": true,
+      "iteraciones_por_bloque": {
+        "0": 176,
+        "1": 16,
+        "2": 622
+      },
+      "puntaje_validacion": 46.3698,
+      "mae_validacion": {
+        "siguiente": 38.9626,
+        "hoy": 44.6175,
+        "manana_programa": 44.5064,
+        "manana_preliminar": 49.9855
+      },
+      "segundos": 5.6
+    },
+    {
+      "id": 45,
+      "etapa": "D_parada_temprana",
+      "nombre": "aleatoria_04_parada",
+      "variables": "14",
+      "params": {
+        "objective": "regression",
+        "num_leaves": 15,
+        "max_depth": 6,
+        "n_estimators": 3000,
+        "learning_rate": 0.0366,
+        "min_child_samples": 500,
+        "colsample_bytree": 0.95,
+        "subsample": 0.77,
+        "subsample_freq": 1,
+        "reg_lambda": 0.0,
+        "n_jobs": 6,
+        "random_state": 42
+      },
+      "muestra": "todos",
+      "parada_temprana": true,
+      "iteraciones_por_bloque": {
+        "0": 181,
+        "1": 20,
+        "2": 563
+      },
+      "puntaje_validacion": 46.6631,
+      "mae_validacion": {
+        "siguiente": 39.4321,
+        "hoy": 44.7899,
+        "manana_programa": 44.6384,
+        "manana_preliminar": 50.561
+      },
+      "segundos": 5.3
+    },
+    {
+      "id": 46,
+      "etapa": "D_parada_temprana",
+      "nombre": "aleatoria_03_parada",
+      "variables": "14",
+      "params": {
+        "objective": "regression",
+        "num_leaves": 255,
+        "max_depth": 8,
+        "n_estimators": 3000,
+        "learning_rate": 0.0205,
+        "min_child_samples": 200,
+        "colsample_bytree": 0.78,
+        "subsample": 0.77,
+        "subsample_freq": 1,
+        "reg_lambda": 20.0,
+        "n_jobs": 6,
+        "random_state": 42
+      },
+      "muestra": "todos",
+      "parada_temprana": true,
+      "iteraciones_por_bloque": {
+        "0": 71,
+        "1": 37,
+        "2": 903
+      },
+      "puntaje_validacion": 46.1198,
+      "mae_validacion": {
+        "siguiente": 38.831,
+        "hoy": 44.6067,
+        "manana_programa": 44.1533,
+        "manana_preliminar": 49.5993
+      },
+      "segundos": 14.1
+    },
+    {
+      "id": 47,
+      "etapa": "E_extendido",
+      "nombre": "base_6_128_todos+14+desvios",
+      "variables": "14+desvios",
+      "params": {
+        "max_depth": 6,
+        "num_leaves": 64,
+        "n_estimators": 128,
+        "learning_rate": 0.06,
+        "n_jobs": 6,
+        "random_state": 42
+      },
+      "muestra": "todos",
+      "parada_temprana": false,
+      "iteraciones_por_bloque": null,
+      "puntaje_validacion": 46.1163,
+      "mae_validacion": {
+        "siguiente": 37.9216,
+        "hoy": 43.3451,
+        "manana_programa": 44.0071,
+        "manana_preliminar": 50.9965
+      },
+      "segundos": 1.8
+    },
+    {
+      "id": 48,
+      "etapa": "E_extendido",
+      "nombre": "aleatoria_33+14+desvios",
+      "variables": "14+desvios",
+      "params": {
+        "objective": "regression",
+        "num_leaves": 15,
+        "max_depth": 6,
+        "n_estimators": 300,
+        "learning_rate": 0.0654,
+        "min_child_samples": 500,
+        "colsample_bytree": 0.67,
+        "subsample": 0.71,
+        "subsample_freq": 1,
+        "reg_lambda": 0.0,
+        "n_jobs": 6,
+        "random_state": 42
+      },
+      "muestra": "todos",
+      "parada_temprana": false,
+      "iteraciones_por_bloque": null,
+      "puntaje_validacion": 45.578,
+      "mae_validacion": {
+        "siguiente": 37.8062,
+        "hoy": 43.1749,
+        "manana_programa": 43.6654,
+        "manana_preliminar": 49.8937
+      },
+      "segundos": 3.0
+    },
+    {
+      "id": 49,
+      "etapa": "E_extendido",
+      "nombre": "base_6_128_todos+14+desvios+calendario",
+      "variables": "14+desvios+calendario",
+      "params": {
+        "max_depth": 6,
+        "num_leaves": 64,
+        "n_estimators": 128,
+        "learning_rate": 0.06,
+        "n_jobs": 6,
+        "random_state": 42
+      },
+      "muestra": "todos",
+      "parada_temprana": false,
+      "iteraciones_por_bloque": null,
+      "puntaje_validacion": 44.8309,
+      "mae_validacion": {
+        "siguiente": 38.0299,
+        "hoy": 42.6689,
+        "manana_programa": 42.915,
+        "manana_preliminar": 48.9086
+      },
+      "segundos": 1.9
+    },
+    {
+      "id": 50,
+      "etapa": "E_extendido",
+      "nombre": "aleatoria_33+14+desvios+calendario",
+      "variables": "14+desvios+calendario",
+      "params": {
+        "objective": "regression",
+        "num_leaves": 15,
+        "max_depth": 6,
+        "n_estimators": 300,
+        "learning_rate": 0.0654,
+        "min_child_samples": 500,
+        "colsample_bytree": 0.67,
+        "subsample": 0.71,
+        "subsample_freq": 1,
+        "reg_lambda": 0.0,
+        "n_jobs": 6,
+        "random_state": 42
+      },
+      "muestra": "todos",
+      "parada_temprana": false,
+      "iteraciones_por_bloque": null,
+      "puntaje_validacion": 44.5013,
+      "mae_validacion": {
+        "siguiente": 38.3029,
+        "hoy": 42.6615,
+        "manana_programa": 42.6752,
+        "manana_preliminar": 48.1671
+      },
+      "segundos": 3.2
+    }
+  ],
+  "configuracion_elegida": {
+    "id": 41,
+    "etapa": "C_aleatoria",
+    "nombre": "aleatoria_33",
+    "variables": "14",
+    "params": {
+      "objective": "regression",
+      "num_leaves": 15,
+      "max_depth": 6,
+      "n_estimators": 300,
+      "learning_rate": 0.0654,
+      "min_child_samples": 500,
+      "colsample_bytree": 0.67,
+      "subsample": 0.71,
+      "subsample_freq": 1,
+      "reg_lambda": 0.0,
+      "n_jobs": 6,
+      "random_state": 42
+    },
+    "muestra": "todos",
+    "parada_temprana": false,
+    "iteraciones_por_bloque": null,
+    "puntaje_validacion": 45.9828,
+    "mae_validacion": {
+      "siguiente": 37.3167,
+      "hoy": 44.1564,
+      "manana_programa": 43.9038,
+      "manana_preliminar": 49.8882
+    },
+    "segundos": 3.0
+  },
+  "experimento_extendido": {
+    "nota": "Requiere modificar multi_model.tree_features/alternatives; NO compatible sin cambios de código. Prueba calculada una vez para la variante elegida por validación; no se usa para escoger el candidato.",
+    "variables_extra": [
+      "dev_misma_hora_ultimo_dia",
+      "dev_ayer_last_m23",
+      "dev_media_3h",
+      "dev_media_24h",
+      "pendiente_1h",
+      "mes_objetivo",
+      "estacion_lluviosa_objetivo"
+    ],
+    "elegida": "aleatoria_33+14+desvios+calendario",
+    "puntaje_validacion": 44.5013,
+    "validacion": {
+      "siguiente": 38.3029,
+      "hoy": 42.6615,
+      "manana_programa": 42.6752,
+      "manana_preliminar": 48.1671
+    },
+    "prueba": {
+      "siguiente": {
+        "n": 744,
+        "mae": 46.9236,
+        "bias": -30.2357,
+        "rmse": 59.9339
+      },
+      "hoy": {
+        "n": 9300,
+        "mae": 48.6349,
+        "bias": -31.3937,
+        "rmse": 61.5119
+      },
+      "manana_programa": {
+        "n": 17856,
+        "mae": 50.4495,
+        "bias": -32.4059,
+        "rmse": 63.4247
+      },
+      "manana_preliminar": {
+        "n": 17856,
+        "mae": 58.0227,
+        "bias": -35.9067,
+        "rmse": 73.3632
+      }
+    },
+    "diebold_mariano_vs_mejor_prueba": {
+      "siguiente": {
+        "diferencia_mae_mw": 10.4115,
+        "estadistico": 3.818,
+        "p_valor": 0.0001
+      },
+      "hoy": {
+        "diferencia_mae_mw": 5.5296,
+        "estadistico": 2.575,
+        "p_valor": 0.01
+      },
+      "manana_programa": {
+        "diferencia_mae_mw": 8.8009,
+        "estadistico": 2.894,
+        "p_valor": 0.0038
+      },
+      "manana_preliminar": {
+        "diferencia_mae_mw": 11.8511,
+        "estadistico": 2.257,
+        "p_valor": 0.024
+      }
+    },
+    "diagnostico_post_hoc": {
+      "variante": "misma configuración, 14+desvios sin calendario",
+      "prueba": {
+        "siguiente": {
+          "n": 744,
+          "mae": 35.5802,
+          "bias": -7.2584,
+          "rmse": 46.7195
+        },
+        "hoy": {
+          "n": 9300,
+          "mae": 40.6133,
+          "bias": -11.313,
+          "rmse": 52.6094
+        },
+        "manana_programa": {
+          "n": 17856,
+          "mae": 40.0311,
+          "bias": -6.9861,
+          "rmse": 51.8455
+        },
+        "manana_preliminar": {
+          "n": 17856,
+          "mae": 43.1558,
+          "bias": 4.5848,
+          "rmse": 56.609
+        }
+      },
+      "nota": "Calculado después de fijar la selección; solo explica la caída."
+    }
+  },
+  "robustez_semillas_validacion": {
+    "base_6_128_90k_semilla_muestra": [
+      46.5638,
+      46.3622,
+      46.2646,
+      46.2236,
+      46.2831
+    ],
+    "elegida_semilla_modelo": [
+      45.9985,
+      45.9291,
+      45.8512,
+      46.1977,
+      45.9154
+    ],
+    "base_6_128_90k_semilla_muestra_media_desv": [
+      46.3395,
+      0.1209
+    ],
+    "elegida_semilla_modelo_media_desv": [
+      45.9784,
+      0.1192
+    ]
+  },
+  "compatibilidad": {
+    "compatible_inferencia": true,
+    "num_features": 14,
+    "max_dif_recarga_vs_prediccion": 0.0,
+    "max_dif_recarga_vs_error_float32": 1.4075440625038738e-05,
+    "artefactos": [
+      "entrenamiento/candidatos/lightgbm/trees.model",
+      "entrenamiento/candidatos/lightgbm/params.json"
+    ],
+    "detalle": "Guardado con booster_.save_model, 14 columnas de tree_features en el mismo orden; multi_model.alternatives lo carga con lightgbm.Booster(model_file) y predict() sin cambios."
+  },
+  "segundos_totales": 322.5
+}

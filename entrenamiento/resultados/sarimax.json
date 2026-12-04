@@ -1,0 +1,2102 @@
+{
+ "modelo": "SARIMAX",
+ "datos": {
+  "csv": "historico.csv",
+  "sha256": "1e4f38fa7f34eded0e02ed410486b15b406b138caace142a30188181a8c929d9",
+  "horas": 8808,
+  "pares": 491076
+ },
+ "configuracion_base": {
+  "ventana": null,
+  "estimador": "cls",
+  "kd": 4,
+  "kw": 3,
+  "fds": "no",
+  "errores": "ar1_sar24",
+  "descripcion": "Regresión con errores (1,0,0)x(1,0,0,24) sobre actual − referencia; diseño = [1, 4 armónicos diarios sin/cos, 3 semanales sin/cos, feriado]; CLS iterativo (seasonal_fit); program desde la hora 0, median desde la 672; todo el historial < inicio del bloque."
+ },
+ "criterio_seleccion": {
+  "program": "promedio de MAE agrupado 0–2 de 'hoy' y 'manana_programa'",
+  "median": "MAE agrupado 0–2 de 'manana_preliminar'",
+  "parsimonia_mw": 0.05,
+  "nota": "Cada modo tiene parámetros propios y escenarios disjuntos, así que se elige por modo."
+ },
+ "reproduccion": {
+  "filas_referencia": 724,
+  "filas_reproducidas": 724,
+  "filas_sin_par": 0,
+  "n_coincide": 724,
+  "max_error_relativo_ae": 1.2180461069954033e-13,
+  "max_error_absoluto_bias": 3.0122464522719383e-09,
+  "tolerancia": 1e-06,
+  "coincide": true,
+  "nota": "El CSV se obtiene ajustando cada bloque con horas < inicio del bloque (program desde la hora 0, median desde la 672, igual que compare_boost.py), pronosticando con la recursión de multi_model.alternatives() sin redondeo a 0.1 MW ni recorte en 0, y agregando por jornada de emisión. 'hoy' incluye la próxima hora. Con redondeo a 0.1 MW la discrepancia sube a ~7e-4 relativo.",
+  "config_json": {
+   "program": {
+    "max_dif_beta": 4.529709940470639e-14,
+    "dif_u": -3.3306690738754696e-16,
+    "dif_v": 6.245004513516506e-17
+   },
+   "median": {
+    "max_dif_beta": 5.542233338928781e-13,
+    "dif_u": 4.440892098500626e-16,
+    "dif_v": -4.163336342344337e-16
+   }
+  },
+  "mae_prueba_vs_referencia": {
+   "siguiente": {
+    "reproducido": 29.336,
+    "referencia": 29.34
+   },
+   "hoy": {
+    "reproducido": 45.6662,
+    "referencia": 45.67
+   },
+   "manana_programa": {
+    "reproducido": 47.8194,
+    "referencia": 47.82
+   },
+   "manana_preliminar": {
+    "reproducido": 45.8981,
+    "referencia": 45.9
+   }
+  }
+ },
+ "base": {
+  "validacion_por_bloque": {
+   "0": {
+    "siguiente": {
+     "n": 1440,
+     "mae": 32.1127,
+     "bias": 2.5149,
+     "rmse": 43.0533
+    },
+    "hoy": {
+     "n": 18000,
+     "mae": 43.7795,
+     "bias": 7.5629,
+     "rmse": 57.3629
+    },
+    "manana_programa": {
+     "n": 34560,
+     "mae": 43.3587,
+     "bias": 8.1468,
+     "rmse": 56.7598
+    },
+    "manana_preliminar": {
+     "n": 34560,
+     "mae": 51.9416,
+     "bias": 23.7116,
+     "rmse": 70.3066
+    }
+   },
+   "1": {
+    "siguiente": {
+     "n": 1440,
+     "mae": 32.8172,
+     "bias": 0.6075,
+     "rmse": 44.5183
+    },
+    "hoy": {
+     "n": 18000,
+     "mae": 46.6217,
+     "bias": 1.4336,
+     "rmse": 60.3744
+    },
+    "manana_programa": {
+     "n": 34560,
+     "mae": 47.6334,
+     "bias": 2.7787,
+     "rmse": 63.5903
+    },
+    "manana_preliminar": {
+     "n": 34560,
+     "mae": 44.9949,
+     "bias": 14.4515,
+     "rmse": 61.9538
+    }
+   },
+   "2": {
+    "siguiente": {
+     "n": 720,
+     "mae": 31.7614,
+     "bias": 1.7998,
+     "rmse": 40.9124
+    },
+    "hoy": {
+     "n": 9000,
+     "mae": 44.4139,
+     "bias": 1.4802,
+     "rmse": 56.9598
+    },
+    "manana_programa": {
+     "n": 17280,
+     "mae": 43.8519,
+     "bias": 6.2323,
+     "rmse": 56.8559
+    },
+    "manana_preliminar": {
+     "n": 17280,
+     "mae": 47.0179,
+     "bias": 24.3838,
+     "rmse": 62.0232
+    }
+   }
+  },
+  "validacion": {
+   "siguiente": {
+    "n": 3600,
+    "mae": 32.3242,
+    "bias": 1.6089,
+    "rmse": 43.2314
+   },
+   "hoy": {
+    "n": 45000,
+    "mae": 45.0433,
+    "bias": 3.8946,
+    "rmse": 58.5073
+   },
+   "manana_programa": {
+    "n": 86400,
+    "mae": 45.1672,
+    "bias": 5.6166,
+    "rmse": 59.6044
+   },
+   "manana_preliminar": {
+    "n": 86400,
+    "mae": 48.1782,
+    "bias": 20.142,
+    "rmse": 65.4362
+   }
+  },
+  "prueba": {
+   "siguiente": {
+    "n": 744,
+    "mae": 29.336,
+    "bias": -4.7375,
+    "rmse": 39.3269
+   },
+   "hoy": {
+    "n": 9300,
+    "mae": 45.6662,
+    "bias": -15.795,
+    "rmse": 58.4055
+   },
+   "manana_programa": {
+    "n": 17856,
+    "mae": 47.8194,
+    "bias": -18.0395,
+    "rmse": 61.3882
+   },
+   "manana_preliminar": {
+    "n": 17856,
+    "mae": 45.8981,
+    "bias": -4.7748,
+    "rmse": 60.0741
+   }
+  }
+ },
+ "validacion_externa_statsmodels": {
+  "program": {
+   "convergio": true,
+   "segundos": 21.6,
+   "n_obs": 8040,
+   "loglik": -41127.0471625722,
+   "aic": 82292.0943251444,
+   "u_cls": 0.7206442666659457,
+   "u_mle": 0.7203423594089603,
+   "v_cls": 0.045767839676425455,
+   "v_mle": 0.04578005307168492,
+   "ee_u_mle": 0.0048689480537891005,
+   "ee_v_mle": 0.010371661271031611,
+   "sigma2_mle": 1624.0543353658709,
+   "beta_cls": [
+    -6.051787762066455,
+    -6.349854159975535,
+    1.920065634526782,
+    -1.2125903362100927,
+    -0.4523927880060271,
+    10.379254795426569,
+    -5.259925426896943,
+    2.545872785873104,
+    1.37182299661442,
+    4.066267406236793,
+    3.2439471497036814,
+    2.326920536340014,
+    -7.794305051643005,
+    -3.8782759913684908,
+    -4.976239306255064,
+    1.9352405322842507
+   ],
+   "beta_mle": [
+    -5.595340737324892,
+    -6.467018134587998,
+    1.8426397041303884,
+    -1.3282370683424582,
+    -0.5669695973603635,
+    10.861846969593667,
+    -5.024035425166202,
+    2.775608503484884,
+    1.5079615617448807,
+    3.9606750153420824,
+    3.183931125327893,
+    2.183029194123052,
+    -8.235785086698742,
+    -3.8985273767933424,
+    -5.175232241841743,
+    0.661264368237792
+   ],
+   "ee_beta_mle": [
+    1.7813326478799199,
+    1.8747508891404512,
+    1.3416266677386637,
+    0.9310671472844283,
+    0.7721340839682479,
+    1.972926477541857,
+    1.2833669191086459,
+    1.014017555201493,
+    0.7531907981447923,
+    2.352002084851246,
+    2.19366203554984,
+    2.082927838504963,
+    2.382654330827562,
+    2.2701724026089822,
+    2.1238154213385707,
+    6.043021240200421
+   ],
+   "max_dif_abs_beta": 1.2739761640464589,
+   "muestra_origenes": 12,
+   "pares_muestra": 461,
+   "max_dif_kalman_vs_recursion_mw": 1.4210854715202004e-14,
+   "mae_muestra_kalman_statsmodels": 47.13677539094423,
+   "mae_muestra_recursion_param_mle": 47.13677539094423,
+   "mae_muestra_recursion_param_cls": 47.114951764335345,
+   "mae_prueba_todos_pares_param_mle": {
+    "siguiente": 29.3419,
+    "hoy": 45.6519,
+    "manana_programa": 47.8469
+   },
+   "mae_prueba_todos_pares_param_cls": {
+    "siguiente": 29.336,
+    "hoy": 45.6662,
+    "manana_programa": 47.8194
+   }
+  },
+  "median": {
+   "convergio": true,
+   "segundos": 72.8,
+   "n_obs": 7368,
+   "loglik": -37853.02762814617,
+   "aic": 75744.05525629234,
+   "u_cls": 0.8749099601295839,
+   "u_mle": 0.8754574177082328,
+   "v_cls": 0.13912248824696738,
+   "v_mle": 0.13852471194342011,
+   "ee_u_mle": 0.004107242377139497,
+   "ee_v_mle": 0.010571013207762882,
+   "sigma2_mle": 1696.824365931753,
+   "beta_cls": [
+    4.8916277003017035,
+    -1.4851679716324497,
+    1.6343056330736683,
+    -0.10952387373987471,
+    -0.19088530952772098,
+    4.324839872569437,
+    0.26156180312811,
+    -0.0386425764516275,
+    -0.1078344932669546,
+    0.6483379343162734,
+    0.666479258225718,
+    1.3185019343911168,
+    -1.3059580894560092,
+    1.5127763511308778,
+    -1.637025801636335,
+    -60.9187049924647
+   ],
+   "beta_mle": [
+    4.522294552117428,
+    -1.1292598804176597,
+    1.6865666097250975,
+    -0.11530154801915717,
+    -0.18124594806449443,
+    4.0417364616508475,
+    0.140946727107846,
+    -0.08805211120751869,
+    -0.1311369454949919,
+    0.2232032644276172,
+    0.3198149298105006,
+    0.7808126690666487,
+    -3.1841097101869447,
+    1.3666126912208207,
+    -0.9753331644796661,
+    -60.76659037392296
+   ],
+   "ee_beta_mle": [
+    4.8222615317200574,
+    2.807360113668731,
+    1.7074399420123725,
+    1.1505404448642098,
+    0.8699439705737216,
+    3.332623625098394,
+    1.6423246280072776,
+    1.1250046122475414,
+    0.8643641798381438,
+    5.791254166804936,
+    4.6419190161316894,
+    3.7847082974074153,
+    5.727208564009128,
+    4.605729346472273,
+    3.6800264152540816,
+    7.111663323997858
+   ],
+   "max_dif_abs_beta": 1.8781516207309354,
+   "muestra_origenes": 12,
+   "pares_muestra": 288,
+   "max_dif_kalman_vs_recursion_mw": 2.842170943040401e-14,
+   "mae_muestra_kalman_statsmodels": 44.98445970576617,
+   "mae_muestra_recursion_param_mle": 44.98445970576617,
+   "mae_muestra_recursion_param_cls": 44.803788504893255,
+   "mae_prueba_todos_pares_param_mle": {
+    "manana_preliminar": 46.1729
+   },
+   "mae_prueba_todos_pares_param_cls": {
+    "manana_preliminar": 45.8981
+   }
+  },
+  "nota": "statsmodels.tsa.statespace.sarimax.SARIMAX(residuo, exog=diseño completo con la constante, order=(1,0,0), seasonal_order=(1,0,0,24), trend='n'), MLE exacta con valores iniciales propios. El pronóstico de statsmodels (res.append con parámetros fijos + forecast) coincide con la recursión de 25 horas de multi_model.py, y los parámetros CLS y MLE difieren muy poco: el modelo es un SARIMAX legítimo estimado por mínimos cuadrados condicionales."
+ },
+ "configuraciones_probadas": [
+  {
+   "modo": "program",
+   "etapa": "base",
+   "clave": "v=todo|est=cls|kd=4|kw=3|fds=no|err=ar1_sar24",
+   "config": {
+    "ventana": null,
+    "estimador": "cls",
+    "kd": 4,
+    "kw": 3,
+    "fds": "no",
+    "errores": "ar1_sar24"
+   },
+   "compatible": true,
+   "puntaje_validacion": 45.1052,
+   "mae_validacion": {
+    "siguiente": 32.3242,
+    "hoy": 45.0433,
+    "manana_programa": 45.1672
+   }
+  },
+  {
+   "modo": "program",
+   "etapa": "a_compatible",
+   "clave": "v=todo|est=multipaso|kd=4|kw=3|fds=no|err=ar1_sar24",
+   "config": {
+    "ventana": null,
+    "estimador": "multipaso",
+    "kd": 4,
+    "kw": 3,
+    "fds": "no",
+    "errores": "ar1_sar24"
+   },
+   "compatible": true,
+   "puntaje_validacion": 44.9507,
+   "mae_validacion": {
+    "siguiente": 32.9083,
+    "hoy": 44.4961,
+    "manana_programa": 45.4052
+   }
+  },
+  {
+   "modo": "program",
+   "etapa": "a_compatible",
+   "clave": "v=60d|est=cls|kd=4|kw=3|fds=no|err=ar1_sar24",
+   "config": {
+    "ventana": 60,
+    "estimador": "cls",
+    "kd": 4,
+    "kw": 3,
+    "fds": "no",
+    "errores": "ar1_sar24"
+   },
+   "compatible": true,
+   "puntaje_validacion": 47.3927,
+   "mae_validacion": {
+    "siguiente": 33.0481,
+    "hoy": 47.2106,
+    "manana_programa": 47.5748
+   }
+  },
+  {
+   "modo": "program",
+   "etapa": "a_compatible",
+   "clave": "v=60d|est=multipaso|kd=4|kw=3|fds=no|err=ar1_sar24",
+   "config": {
+    "ventana": 60,
+    "estimador": "multipaso",
+    "kd": 4,
+    "kw": 3,
+    "fds": "no",
+    "errores": "ar1_sar24"
+   },
+   "compatible": true,
+   "puntaje_validacion": 47.3448,
+   "mae_validacion": {
+    "siguiente": 33.2102,
+    "hoy": 46.7364,
+    "manana_programa": 47.9531
+   }
+  },
+  {
+   "modo": "program",
+   "etapa": "a_compatible",
+   "clave": "v=90d|est=cls|kd=4|kw=3|fds=no|err=ar1_sar24",
+   "config": {
+    "ventana": 90,
+    "estimador": "cls",
+    "kd": 4,
+    "kw": 3,
+    "fds": "no",
+    "errores": "ar1_sar24"
+   },
+   "compatible": true,
+   "puntaje_validacion": 47.043,
+   "mae_validacion": {
+    "siguiente": 32.835,
+    "hoy": 46.7612,
+    "manana_programa": 47.3248
+   }
+  },
+  {
+   "modo": "program",
+   "etapa": "a_compatible",
+   "clave": "v=90d|est=multipaso|kd=4|kw=3|fds=no|err=ar1_sar24",
+   "config": {
+    "ventana": 90,
+    "estimador": "multipaso",
+    "kd": 4,
+    "kw": 3,
+    "fds": "no",
+    "errores": "ar1_sar24"
+   },
+   "compatible": true,
+   "puntaje_validacion": 46.7517,
+   "mae_validacion": {
+    "siguiente": 33.0739,
+    "hoy": 45.8935,
+    "manana_programa": 47.6098
+   }
+  },
+  {
+   "modo": "program",
+   "etapa": "a_compatible",
+   "clave": "v=120d|est=cls|kd=4|kw=3|fds=no|err=ar1_sar24",
+   "config": {
+    "ventana": 120,
+    "estimador": "cls",
+    "kd": 4,
+    "kw": 3,
+    "fds": "no",
+    "errores": "ar1_sar24"
+   },
+   "compatible": true,
+   "puntaje_validacion": 45.9685,
+   "mae_validacion": {
+    "siguiente": 32.5105,
+    "hoy": 45.7303,
+    "manana_programa": 46.2067
+   }
+  },
+  {
+   "modo": "program",
+   "etapa": "a_compatible",
+   "clave": "v=120d|est=multipaso|kd=4|kw=3|fds=no|err=ar1_sar24",
+   "config": {
+    "ventana": 120,
+    "estimador": "multipaso",
+    "kd": 4,
+    "kw": 3,
+    "fds": "no",
+    "errores": "ar1_sar24"
+   },
+   "compatible": true,
+   "puntaje_validacion": 45.8983,
+   "mae_validacion": {
+    "siguiente": 33.0004,
+    "hoy": 45.2359,
+    "manana_programa": 46.5608
+   }
+  },
+  {
+   "modo": "program",
+   "etapa": "a_compatible",
+   "clave": "v=180d|est=cls|kd=4|kw=3|fds=no|err=ar1_sar24",
+   "config": {
+    "ventana": 180,
+    "estimador": "cls",
+    "kd": 4,
+    "kw": 3,
+    "fds": "no",
+    "errores": "ar1_sar24"
+   },
+   "compatible": true,
+   "puntaje_validacion": 45.3832,
+   "mae_validacion": {
+    "siguiente": 32.387,
+    "hoy": 45.2778,
+    "manana_programa": 45.4886
+   }
+  },
+  {
+   "modo": "program",
+   "etapa": "a_compatible",
+   "clave": "v=180d|est=multipaso|kd=4|kw=3|fds=no|err=ar1_sar24",
+   "config": {
+    "ventana": 180,
+    "estimador": "multipaso",
+    "kd": 4,
+    "kw": 3,
+    "fds": "no",
+    "errores": "ar1_sar24"
+   },
+   "compatible": true,
+   "puntaje_validacion": 45.282,
+   "mae_validacion": {
+    "siguiente": 32.9542,
+    "hoy": 44.8152,
+    "manana_programa": 45.7488
+   }
+  },
+  {
+   "modo": "program",
+   "etapa": "b1_armonicos",
+   "clave": "v=todo|est=cls|kd=2|kw=1|fds=no|err=ar1_sar24",
+   "config": {
+    "ventana": null,
+    "estimador": "cls",
+    "kd": 2,
+    "kw": 1,
+    "fds": "no",
+    "errores": "ar1_sar24"
+   },
+   "compatible": false,
+   "puntaje_validacion": 45.0126,
+   "mae_validacion": {
+    "siguiente": 32.3143,
+    "hoy": 44.8755,
+    "manana_programa": 45.1497
+   }
+  },
+  {
+   "modo": "program",
+   "etapa": "b1_armonicos",
+   "clave": "v=todo|est=cls|kd=2|kw=2|fds=no|err=ar1_sar24",
+   "config": {
+    "ventana": null,
+    "estimador": "cls",
+    "kd": 2,
+    "kw": 2,
+    "fds": "no",
+    "errores": "ar1_sar24"
+   },
+   "compatible": false,
+   "puntaje_validacion": 45.0581,
+   "mae_validacion": {
+    "siguiente": 32.3195,
+    "hoy": 44.9461,
+    "manana_programa": 45.1701
+   }
+  },
+  {
+   "modo": "program",
+   "etapa": "b1_armonicos",
+   "clave": "v=todo|est=cls|kd=2|kw=3|fds=no|err=ar1_sar24",
+   "config": {
+    "ventana": null,
+    "estimador": "cls",
+    "kd": 2,
+    "kw": 3,
+    "fds": "no",
+    "errores": "ar1_sar24"
+   },
+   "compatible": false,
+   "puntaje_validacion": 45.0065,
+   "mae_validacion": {
+    "siguiente": 32.3003,
+    "hoy": 44.9043,
+    "manana_programa": 45.1086
+   }
+  },
+  {
+   "modo": "program",
+   "etapa": "b1_armonicos",
+   "clave": "v=todo|est=cls|kd=2|kw=4|fds=no|err=ar1_sar24",
+   "config": {
+    "ventana": null,
+    "estimador": "cls",
+    "kd": 2,
+    "kw": 4,
+    "fds": "no",
+    "errores": "ar1_sar24"
+   },
+   "compatible": false,
+   "puntaje_validacion": 45.0095,
+   "mae_validacion": {
+    "siguiente": 32.3036,
+    "hoy": 44.9094,
+    "manana_programa": 45.1096
+   }
+  },
+  {
+   "modo": "program",
+   "etapa": "b1_armonicos",
+   "clave": "v=todo|est=cls|kd=3|kw=1|fds=no|err=ar1_sar24",
+   "config": {
+    "ventana": null,
+    "estimador": "cls",
+    "kd": 3,
+    "kw": 1,
+    "fds": "no",
+    "errores": "ar1_sar24"
+   },
+   "compatible": false,
+   "puntaje_validacion": 45.0643,
+   "mae_validacion": {
+    "siguiente": 32.324,
+    "hoy": 44.9642,
+    "manana_programa": 45.1644
+   }
+  },
+  {
+   "modo": "program",
+   "etapa": "b1_armonicos",
+   "clave": "v=todo|est=cls|kd=3|kw=2|fds=no|err=ar1_sar24",
+   "config": {
+    "ventana": null,
+    "estimador": "cls",
+    "kd": 3,
+    "kw": 2,
+    "fds": "no",
+    "errores": "ar1_sar24"
+   },
+   "compatible": false,
+   "puntaje_validacion": 45.1099,
+   "mae_validacion": {
+    "siguiente": 32.3293,
+    "hoy": 45.0311,
+    "manana_programa": 45.1888
+   }
+  },
+  {
+   "modo": "program",
+   "etapa": "b1_armonicos",
+   "clave": "v=todo|est=cls|kd=3|kw=3|fds=no|err=ar1_sar24",
+   "config": {
+    "ventana": null,
+    "estimador": "cls",
+    "kd": 3,
+    "kw": 3,
+    "fds": "no",
+    "errores": "ar1_sar24"
+   },
+   "compatible": false,
+   "puntaje_validacion": 45.0717,
+   "mae_validacion": {
+    "siguiente": 32.3096,
+    "hoy": 45.0026,
+    "manana_programa": 45.1407
+   }
+  },
+  {
+   "modo": "program",
+   "etapa": "b1_armonicos",
+   "clave": "v=todo|est=cls|kd=3|kw=4|fds=no|err=ar1_sar24",
+   "config": {
+    "ventana": null,
+    "estimador": "cls",
+    "kd": 3,
+    "kw": 4,
+    "fds": "no",
+    "errores": "ar1_sar24"
+   },
+   "compatible": false,
+   "puntaje_validacion": 45.0757,
+   "mae_validacion": {
+    "siguiente": 32.313,
+    "hoy": 45.0084,
+    "manana_programa": 45.143
+   }
+  },
+  {
+   "modo": "program",
+   "etapa": "b1_armonicos",
+   "clave": "v=todo|est=cls|kd=4|kw=1|fds=no|err=ar1_sar24",
+   "config": {
+    "ventana": null,
+    "estimador": "cls",
+    "kd": 4,
+    "kw": 1,
+    "fds": "no",
+    "errores": "ar1_sar24"
+   },
+   "compatible": false,
+   "puntaje_validacion": 45.1013,
+   "mae_validacion": {
+    "siguiente": 32.3382,
+    "hoy": 45.0089,
+    "manana_programa": 45.1936
+   }
+  },
+  {
+   "modo": "program",
+   "etapa": "b1_armonicos",
+   "clave": "v=todo|est=cls|kd=4|kw=2|fds=no|err=ar1_sar24",
+   "config": {
+    "ventana": null,
+    "estimador": "cls",
+    "kd": 4,
+    "kw": 2,
+    "fds": "no",
+    "errores": "ar1_sar24"
+   },
+   "compatible": false,
+   "puntaje_validacion": 45.145,
+   "mae_validacion": {
+    "siguiente": 32.3432,
+    "hoy": 45.0746,
+    "manana_programa": 45.2154
+   }
+  },
+  {
+   "modo": "program",
+   "etapa": "b1_armonicos",
+   "clave": "v=todo|est=cls|kd=4|kw=4|fds=no|err=ar1_sar24",
+   "config": {
+    "ventana": null,
+    "estimador": "cls",
+    "kd": 4,
+    "kw": 4,
+    "fds": "no",
+    "errores": "ar1_sar24"
+   },
+   "compatible": false,
+   "puntaje_validacion": 45.1093,
+   "mae_validacion": {
+    "siguiente": 32.3276,
+    "hoy": 45.0493,
+    "manana_programa": 45.1692
+   }
+  },
+  {
+   "modo": "program",
+   "etapa": "b1_armonicos",
+   "clave": "v=todo|est=cls|kd=5|kw=1|fds=no|err=ar1_sar24",
+   "config": {
+    "ventana": null,
+    "estimador": "cls",
+    "kd": 5,
+    "kw": 1,
+    "fds": "no",
+    "errores": "ar1_sar24"
+   },
+   "compatible": false,
+   "puntaje_validacion": 45.1115,
+   "mae_validacion": {
+    "siguiente": 32.3347,
+    "hoy": 45.0205,
+    "manana_programa": 45.2026
+   }
+  },
+  {
+   "modo": "program",
+   "etapa": "b1_armonicos",
+   "clave": "v=todo|est=cls|kd=5|kw=2|fds=no|err=ar1_sar24",
+   "config": {
+    "ventana": null,
+    "estimador": "cls",
+    "kd": 5,
+    "kw": 2,
+    "fds": "no",
+    "errores": "ar1_sar24"
+   },
+   "compatible": false,
+   "puntaje_validacion": 45.1543,
+   "mae_validacion": {
+    "siguiente": 32.3461,
+    "hoy": 45.0872,
+    "manana_programa": 45.2213
+   }
+  },
+  {
+   "modo": "program",
+   "etapa": "b1_armonicos",
+   "clave": "v=todo|est=cls|kd=5|kw=3|fds=no|err=ar1_sar24",
+   "config": {
+    "ventana": null,
+    "estimador": "cls",
+    "kd": 5,
+    "kw": 3,
+    "fds": "no",
+    "errores": "ar1_sar24"
+   },
+   "compatible": false,
+   "puntaje_validacion": 45.1116,
+   "mae_validacion": {
+    "siguiente": 32.3273,
+    "hoy": 45.0525,
+    "manana_programa": 45.1707
+   }
+  },
+  {
+   "modo": "program",
+   "etapa": "b1_armonicos",
+   "clave": "v=todo|est=cls|kd=5|kw=4|fds=no|err=ar1_sar24",
+   "config": {
+    "ventana": null,
+    "estimador": "cls",
+    "kd": 5,
+    "kw": 4,
+    "fds": "no",
+    "errores": "ar1_sar24"
+   },
+   "compatible": false,
+   "puntaje_validacion": 45.1167,
+   "mae_validacion": {
+    "siguiente": 32.3298,
+    "hoy": 45.0588,
+    "manana_programa": 45.1746
+   }
+  },
+  {
+   "modo": "program",
+   "etapa": "b1_armonicos",
+   "clave": "v=todo|est=cls|kd=6|kw=1|fds=no|err=ar1_sar24",
+   "config": {
+    "ventana": null,
+    "estimador": "cls",
+    "kd": 6,
+    "kw": 1,
+    "fds": "no",
+    "errores": "ar1_sar24"
+   },
+   "compatible": false,
+   "puntaje_validacion": 45.1256,
+   "mae_validacion": {
+    "siguiente": 32.3625,
+    "hoy": 45.0429,
+    "manana_programa": 45.2083
+   }
+  },
+  {
+   "modo": "program",
+   "etapa": "b1_armonicos",
+   "clave": "v=todo|est=cls|kd=6|kw=2|fds=no|err=ar1_sar24",
+   "config": {
+    "ventana": null,
+    "estimador": "cls",
+    "kd": 6,
+    "kw": 2,
+    "fds": "no",
+    "errores": "ar1_sar24"
+   },
+   "compatible": false,
+   "puntaje_validacion": 45.169,
+   "mae_validacion": {
+    "siguiente": 32.37,
+    "hoy": 45.1088,
+    "manana_programa": 45.2291
+   }
+  },
+  {
+   "modo": "program",
+   "etapa": "b1_armonicos",
+   "clave": "v=todo|est=cls|kd=6|kw=3|fds=no|err=ar1_sar24",
+   "config": {
+    "ventana": null,
+    "estimador": "cls",
+    "kd": 6,
+    "kw": 3,
+    "fds": "no",
+    "errores": "ar1_sar24"
+   },
+   "compatible": false,
+   "puntaje_validacion": 45.1307,
+   "mae_validacion": {
+    "siguiente": 32.3495,
+    "hoy": 45.0779,
+    "manana_programa": 45.1834
+   }
+  },
+  {
+   "modo": "program",
+   "etapa": "b1_armonicos",
+   "clave": "v=todo|est=cls|kd=6|kw=4|fds=no|err=ar1_sar24",
+   "config": {
+    "ventana": null,
+    "estimador": "cls",
+    "kd": 6,
+    "kw": 4,
+    "fds": "no",
+    "errores": "ar1_sar24"
+   },
+   "compatible": false,
+   "puntaje_validacion": 45.1359,
+   "mae_validacion": {
+    "siguiente": 32.3524,
+    "hoy": 45.0849,
+    "manana_programa": 45.1868
+   }
+  },
+  {
+   "modo": "program",
+   "etapa": "b2_errores",
+   "clave": "v=todo|est=cls|kd=2|kw=3|fds=no|err=ar2_sar24",
+   "config": {
+    "ventana": null,
+    "estimador": "cls",
+    "kd": 2,
+    "kw": 3,
+    "fds": "no",
+    "errores": "ar2_sar24"
+   },
+   "compatible": false,
+   "puntaje_validacion": 44.9196,
+   "mae_validacion": {
+    "siguiente": 32.0394,
+    "hoy": 44.7367,
+    "manana_programa": 45.1024
+   }
+  },
+  {
+   "modo": "program",
+   "etapa": "b2_errores",
+   "clave": "v=todo|est=cls|kd=2|kw=3|fds=no|err=arma11_sar24",
+   "config": {
+    "ventana": null,
+    "estimador": "cls",
+    "kd": 2,
+    "kw": 3,
+    "fds": "no",
+    "errores": "arma11_sar24"
+   },
+   "compatible": false,
+   "puntaje_validacion": 44.9545,
+   "mae_validacion": {
+    "siguiente": 32.0973,
+    "hoy": 44.7836,
+    "manana_programa": 45.1254
+   }
+  },
+  {
+   "modo": "program",
+   "etapa": "b2_errores",
+   "clave": "v=todo|est=cls|kd=2|kw=3|fds=no|err=ar1_sar24_sma24",
+   "config": {
+    "ventana": null,
+    "estimador": "cls",
+    "kd": 2,
+    "kw": 3,
+    "fds": "no",
+    "errores": "ar1_sar24_sma24"
+   },
+   "compatible": false,
+   "puntaje_validacion": 44.5023,
+   "mae_validacion": {
+    "siguiente": 31.9462,
+    "hoy": 44.4016,
+    "manana_programa": 44.603
+   }
+  },
+  {
+   "modo": "program",
+   "etapa": "b2_errores",
+   "clave": "v=todo|est=cls|kd=2|kw=3|fds=no|err=ar1_sar2x24",
+   "config": {
+    "ventana": null,
+    "estimador": "cls",
+    "kd": 2,
+    "kw": 3,
+    "fds": "no",
+    "errores": "ar1_sar2x24"
+   },
+   "compatible": false,
+   "puntaje_validacion": 44.9588,
+   "mae_validacion": {
+    "siguiente": 32.2767,
+    "hoy": 44.847,
+    "manana_programa": 45.0706
+   }
+  },
+  {
+   "modo": "program",
+   "etapa": "b2_errores",
+   "clave": "v=todo|est=cls|kd=2|kw=3|fds=no|err=ar1_sar24_sar168",
+   "config": {
+    "ventana": null,
+    "estimador": "cls",
+    "kd": 2,
+    "kw": 3,
+    "fds": "no",
+    "errores": "ar1_sar24_sar168"
+   },
+   "compatible": false,
+   "puntaje_validacion": 45.0391,
+   "mae_validacion": {
+    "siguiente": 32.3091,
+    "hoy": 44.9376,
+    "manana_programa": 45.1405
+   }
+  },
+  {
+   "modo": "program",
+   "etapa": "b3_fin_semana",
+   "clave": "v=todo|est=cls|kd=2|kw=3|fds=dummies|err=ar1_sar24_sma24",
+   "config": {
+    "ventana": null,
+    "estimador": "cls",
+    "kd": 2,
+    "kw": 3,
+    "fds": "dummies",
+    "errores": "ar1_sar24_sma24"
+   },
+   "compatible": false,
+   "puntaje_validacion": 44.5468,
+   "mae_validacion": {
+    "siguiente": 31.9862,
+    "hoy": 44.4353,
+    "manana_programa": 44.6582
+   }
+  },
+  {
+   "modo": "program",
+   "etapa": "b3_fin_semana",
+   "clave": "v=todo|est=cls|kd=2|kw=3|fds=dummies_x_diario|err=ar1_sar24_sma24",
+   "config": {
+    "ventana": null,
+    "estimador": "cls",
+    "kd": 2,
+    "kw": 3,
+    "fds": "dummies_x_diario",
+    "errores": "ar1_sar24_sma24"
+   },
+   "compatible": false,
+   "puntaje_validacion": 44.6302,
+   "mae_validacion": {
+    "siguiente": 32.0163,
+    "hoy": 44.5311,
+    "manana_programa": 44.7292
+   }
+  },
+  {
+   "modo": "program",
+   "etapa": "b4_ventana",
+   "clave": "v=90d|est=cls|kd=2|kw=3|fds=no|err=ar1_sar24_sma24",
+   "config": {
+    "ventana": 90,
+    "estimador": "cls",
+    "kd": 2,
+    "kw": 3,
+    "fds": "no",
+    "errores": "ar1_sar24_sma24"
+   },
+   "compatible": false,
+   "puntaje_validacion": 46.2038,
+   "mae_validacion": {
+    "siguiente": 32.3748,
+    "hoy": 45.958,
+    "manana_programa": 46.4497
+   }
+  },
+  {
+   "modo": "program",
+   "etapa": "b4_ventana",
+   "clave": "v=180d|est=cls|kd=2|kw=3|fds=no|err=ar1_sar24_sma24",
+   "config": {
+    "ventana": 180,
+    "estimador": "cls",
+    "kd": 2,
+    "kw": 3,
+    "fds": "no",
+    "errores": "ar1_sar24_sma24"
+   },
+   "compatible": false,
+   "puntaje_validacion": 44.7428,
+   "mae_validacion": {
+    "siguiente": 31.9941,
+    "hoy": 44.6013,
+    "manana_programa": 44.8843
+   }
+  },
+  {
+   "modo": "median",
+   "etapa": "base",
+   "clave": "v=todo|est=cls|kd=4|kw=3|fds=no|err=ar1_sar24",
+   "config": {
+    "ventana": null,
+    "estimador": "cls",
+    "kd": 4,
+    "kw": 3,
+    "fds": "no",
+    "errores": "ar1_sar24"
+   },
+   "compatible": true,
+   "puntaje_validacion": 48.1782,
+   "mae_validacion": {
+    "manana_preliminar": 48.1782
+   }
+  },
+  {
+   "modo": "median",
+   "etapa": "a_compatible",
+   "clave": "v=todo|est=multipaso|kd=4|kw=3|fds=no|err=ar1_sar24",
+   "config": {
+    "ventana": null,
+    "estimador": "multipaso",
+    "kd": 4,
+    "kw": 3,
+    "fds": "no",
+    "errores": "ar1_sar24"
+   },
+   "compatible": true,
+   "puntaje_validacion": 48.1368,
+   "mae_validacion": {
+    "manana_preliminar": 48.1368
+   }
+  },
+  {
+   "modo": "median",
+   "etapa": "a_compatible",
+   "clave": "v=60d|est=cls|kd=4|kw=3|fds=no|err=ar1_sar24",
+   "config": {
+    "ventana": 60,
+    "estimador": "cls",
+    "kd": 4,
+    "kw": 3,
+    "fds": "no",
+    "errores": "ar1_sar24"
+   },
+   "compatible": true,
+   "puntaje_validacion": 51.9902,
+   "mae_validacion": {
+    "manana_preliminar": 51.9902
+   }
+  },
+  {
+   "modo": "median",
+   "etapa": "a_compatible",
+   "clave": "v=60d|est=multipaso|kd=4|kw=3|fds=no|err=ar1_sar24",
+   "config": {
+    "ventana": 60,
+    "estimador": "multipaso",
+    "kd": 4,
+    "kw": 3,
+    "fds": "no",
+    "errores": "ar1_sar24"
+   },
+   "compatible": true,
+   "puntaje_validacion": 48.9871,
+   "mae_validacion": {
+    "manana_preliminar": 48.9871
+   }
+  },
+  {
+   "modo": "median",
+   "etapa": "a_compatible",
+   "clave": "v=90d|est=cls|kd=4|kw=3|fds=no|err=ar1_sar24",
+   "config": {
+    "ventana": 90,
+    "estimador": "cls",
+    "kd": 4,
+    "kw": 3,
+    "fds": "no",
+    "errores": "ar1_sar24"
+   },
+   "compatible": true,
+   "puntaje_validacion": 50.0584,
+   "mae_validacion": {
+    "manana_preliminar": 50.0584
+   }
+  },
+  {
+   "modo": "median",
+   "etapa": "a_compatible",
+   "clave": "v=90d|est=multipaso|kd=4|kw=3|fds=no|err=ar1_sar24",
+   "config": {
+    "ventana": 90,
+    "estimador": "multipaso",
+    "kd": 4,
+    "kw": 3,
+    "fds": "no",
+    "errores": "ar1_sar24"
+   },
+   "compatible": true,
+   "puntaje_validacion": 49.6057,
+   "mae_validacion": {
+    "manana_preliminar": 49.6057
+   }
+  },
+  {
+   "modo": "median",
+   "etapa": "a_compatible",
+   "clave": "v=120d|est=cls|kd=4|kw=3|fds=no|err=ar1_sar24",
+   "config": {
+    "ventana": 120,
+    "estimador": "cls",
+    "kd": 4,
+    "kw": 3,
+    "fds": "no",
+    "errores": "ar1_sar24"
+   },
+   "compatible": true,
+   "puntaje_validacion": 49.4915,
+   "mae_validacion": {
+    "manana_preliminar": 49.4915
+   }
+  },
+  {
+   "modo": "median",
+   "etapa": "a_compatible",
+   "clave": "v=120d|est=multipaso|kd=4|kw=3|fds=no|err=ar1_sar24",
+   "config": {
+    "ventana": 120,
+    "estimador": "multipaso",
+    "kd": 4,
+    "kw": 3,
+    "fds": "no",
+    "errores": "ar1_sar24"
+   },
+   "compatible": true,
+   "puntaje_validacion": 50.3242,
+   "mae_validacion": {
+    "manana_preliminar": 50.3242
+   }
+  },
+  {
+   "modo": "median",
+   "etapa": "a_compatible",
+   "clave": "v=180d|est=cls|kd=4|kw=3|fds=no|err=ar1_sar24",
+   "config": {
+    "ventana": 180,
+    "estimador": "cls",
+    "kd": 4,
+    "kw": 3,
+    "fds": "no",
+    "errores": "ar1_sar24"
+   },
+   "compatible": true,
+   "puntaje_validacion": 48.7873,
+   "mae_validacion": {
+    "manana_preliminar": 48.7873
+   }
+  },
+  {
+   "modo": "median",
+   "etapa": "a_compatible",
+   "clave": "v=180d|est=multipaso|kd=4|kw=3|fds=no|err=ar1_sar24",
+   "config": {
+    "ventana": 180,
+    "estimador": "multipaso",
+    "kd": 4,
+    "kw": 3,
+    "fds": "no",
+    "errores": "ar1_sar24"
+   },
+   "compatible": true,
+   "puntaje_validacion": 48.3019,
+   "mae_validacion": {
+    "manana_preliminar": 48.3019
+   }
+  },
+  {
+   "modo": "median",
+   "etapa": "b1_armonicos",
+   "clave": "v=todo|est=cls|kd=2|kw=1|fds=no|err=ar1_sar24",
+   "config": {
+    "ventana": null,
+    "estimador": "cls",
+    "kd": 2,
+    "kw": 1,
+    "fds": "no",
+    "errores": "ar1_sar24"
+   },
+   "compatible": false,
+   "puntaje_validacion": 47.9934,
+   "mae_validacion": {
+    "manana_preliminar": 47.9934
+   }
+  },
+  {
+   "modo": "median",
+   "etapa": "b1_armonicos",
+   "clave": "v=todo|est=cls|kd=2|kw=2|fds=no|err=ar1_sar24",
+   "config": {
+    "ventana": null,
+    "estimador": "cls",
+    "kd": 2,
+    "kw": 2,
+    "fds": "no",
+    "errores": "ar1_sar24"
+   },
+   "compatible": false,
+   "puntaje_validacion": 47.9873,
+   "mae_validacion": {
+    "manana_preliminar": 47.9873
+   }
+  },
+  {
+   "modo": "median",
+   "etapa": "b1_armonicos",
+   "clave": "v=todo|est=cls|kd=2|kw=3|fds=no|err=ar1_sar24",
+   "config": {
+    "ventana": null,
+    "estimador": "cls",
+    "kd": 2,
+    "kw": 3,
+    "fds": "no",
+    "errores": "ar1_sar24"
+   },
+   "compatible": false,
+   "puntaje_validacion": 48.0593,
+   "mae_validacion": {
+    "manana_preliminar": 48.0593
+   }
+  },
+  {
+   "modo": "median",
+   "etapa": "b1_armonicos",
+   "clave": "v=todo|est=cls|kd=2|kw=4|fds=no|err=ar1_sar24",
+   "config": {
+    "ventana": null,
+    "estimador": "cls",
+    "kd": 2,
+    "kw": 4,
+    "fds": "no",
+    "errores": "ar1_sar24"
+   },
+   "compatible": false,
+   "puntaje_validacion": 48.0936,
+   "mae_validacion": {
+    "manana_preliminar": 48.0936
+   }
+  },
+  {
+   "modo": "median",
+   "etapa": "b1_armonicos",
+   "clave": "v=todo|est=cls|kd=3|kw=1|fds=no|err=ar1_sar24",
+   "config": {
+    "ventana": null,
+    "estimador": "cls",
+    "kd": 3,
+    "kw": 1,
+    "fds": "no",
+    "errores": "ar1_sar24"
+   },
+   "compatible": false,
+   "puntaje_validacion": 48.034,
+   "mae_validacion": {
+    "manana_preliminar": 48.034
+   }
+  },
+  {
+   "modo": "median",
+   "etapa": "b1_armonicos",
+   "clave": "v=todo|est=cls|kd=3|kw=2|fds=no|err=ar1_sar24",
+   "config": {
+    "ventana": null,
+    "estimador": "cls",
+    "kd": 3,
+    "kw": 2,
+    "fds": "no",
+    "errores": "ar1_sar24"
+   },
+   "compatible": false,
+   "puntaje_validacion": 48.0298,
+   "mae_validacion": {
+    "manana_preliminar": 48.0298
+   }
+  },
+  {
+   "modo": "median",
+   "etapa": "b1_armonicos",
+   "clave": "v=todo|est=cls|kd=3|kw=3|fds=no|err=ar1_sar24",
+   "config": {
+    "ventana": null,
+    "estimador": "cls",
+    "kd": 3,
+    "kw": 3,
+    "fds": "no",
+    "errores": "ar1_sar24"
+   },
+   "compatible": false,
+   "puntaje_validacion": 48.1002,
+   "mae_validacion": {
+    "manana_preliminar": 48.1002
+   }
+  },
+  {
+   "modo": "median",
+   "etapa": "b1_armonicos",
+   "clave": "v=todo|est=cls|kd=3|kw=4|fds=no|err=ar1_sar24",
+   "config": {
+    "ventana": null,
+    "estimador": "cls",
+    "kd": 3,
+    "kw": 4,
+    "fds": "no",
+    "errores": "ar1_sar24"
+   },
+   "compatible": false,
+   "puntaje_validacion": 48.1341,
+   "mae_validacion": {
+    "manana_preliminar": 48.1341
+   }
+  },
+  {
+   "modo": "median",
+   "etapa": "b1_armonicos",
+   "clave": "v=todo|est=cls|kd=4|kw=1|fds=no|err=ar1_sar24",
+   "config": {
+    "ventana": null,
+    "estimador": "cls",
+    "kd": 4,
+    "kw": 1,
+    "fds": "no",
+    "errores": "ar1_sar24"
+   },
+   "compatible": false,
+   "puntaje_validacion": 48.1127,
+   "mae_validacion": {
+    "manana_preliminar": 48.1127
+   }
+  },
+  {
+   "modo": "median",
+   "etapa": "b1_armonicos",
+   "clave": "v=todo|est=cls|kd=4|kw=2|fds=no|err=ar1_sar24",
+   "config": {
+    "ventana": null,
+    "estimador": "cls",
+    "kd": 4,
+    "kw": 2,
+    "fds": "no",
+    "errores": "ar1_sar24"
+   },
+   "compatible": false,
+   "puntaje_validacion": 48.1091,
+   "mae_validacion": {
+    "manana_preliminar": 48.1091
+   }
+  },
+  {
+   "modo": "median",
+   "etapa": "b1_armonicos",
+   "clave": "v=todo|est=cls|kd=4|kw=4|fds=no|err=ar1_sar24",
+   "config": {
+    "ventana": null,
+    "estimador": "cls",
+    "kd": 4,
+    "kw": 4,
+    "fds": "no",
+    "errores": "ar1_sar24"
+   },
+   "compatible": false,
+   "puntaje_validacion": 48.2128,
+   "mae_validacion": {
+    "manana_preliminar": 48.2128
+   }
+  },
+  {
+   "modo": "median",
+   "etapa": "b1_armonicos",
+   "clave": "v=todo|est=cls|kd=5|kw=1|fds=no|err=ar1_sar24",
+   "config": {
+    "ventana": null,
+    "estimador": "cls",
+    "kd": 5,
+    "kw": 1,
+    "fds": "no",
+    "errores": "ar1_sar24"
+   },
+   "compatible": false,
+   "puntaje_validacion": 48.1457,
+   "mae_validacion": {
+    "manana_preliminar": 48.1457
+   }
+  },
+  {
+   "modo": "median",
+   "etapa": "b1_armonicos",
+   "clave": "v=todo|est=cls|kd=5|kw=2|fds=no|err=ar1_sar24",
+   "config": {
+    "ventana": null,
+    "estimador": "cls",
+    "kd": 5,
+    "kw": 2,
+    "fds": "no",
+    "errores": "ar1_sar24"
+   },
+   "compatible": false,
+   "puntaje_validacion": 48.1422,
+   "mae_validacion": {
+    "manana_preliminar": 48.1422
+   }
+  },
+  {
+   "modo": "median",
+   "etapa": "b1_armonicos",
+   "clave": "v=todo|est=cls|kd=5|kw=3|fds=no|err=ar1_sar24",
+   "config": {
+    "ventana": null,
+    "estimador": "cls",
+    "kd": 5,
+    "kw": 3,
+    "fds": "no",
+    "errores": "ar1_sar24"
+   },
+   "compatible": false,
+   "puntaje_validacion": 48.2106,
+   "mae_validacion": {
+    "manana_preliminar": 48.2106
+   }
+  },
+  {
+   "modo": "median",
+   "etapa": "b1_armonicos",
+   "clave": "v=todo|est=cls|kd=5|kw=4|fds=no|err=ar1_sar24",
+   "config": {
+    "ventana": null,
+    "estimador": "cls",
+    "kd": 5,
+    "kw": 4,
+    "fds": "no",
+    "errores": "ar1_sar24"
+   },
+   "compatible": false,
+   "puntaje_validacion": 48.2441,
+   "mae_validacion": {
+    "manana_preliminar": 48.2441
+   }
+  },
+  {
+   "modo": "median",
+   "etapa": "b1_armonicos",
+   "clave": "v=todo|est=cls|kd=6|kw=1|fds=no|err=ar1_sar24",
+   "config": {
+    "ventana": null,
+    "estimador": "cls",
+    "kd": 6,
+    "kw": 1,
+    "fds": "no",
+    "errores": "ar1_sar24"
+   },
+   "compatible": false,
+   "puntaje_validacion": 48.1838,
+   "mae_validacion": {
+    "manana_preliminar": 48.1838
+   }
+  },
+  {
+   "modo": "median",
+   "etapa": "b1_armonicos",
+   "clave": "v=todo|est=cls|kd=6|kw=2|fds=no|err=ar1_sar24",
+   "config": {
+    "ventana": null,
+    "estimador": "cls",
+    "kd": 6,
+    "kw": 2,
+    "fds": "no",
+    "errores": "ar1_sar24"
+   },
+   "compatible": false,
+   "puntaje_validacion": 48.181,
+   "mae_validacion": {
+    "manana_preliminar": 48.181
+   }
+  },
+  {
+   "modo": "median",
+   "etapa": "b1_armonicos",
+   "clave": "v=todo|est=cls|kd=6|kw=3|fds=no|err=ar1_sar24",
+   "config": {
+    "ventana": null,
+    "estimador": "cls",
+    "kd": 6,
+    "kw": 3,
+    "fds": "no",
+    "errores": "ar1_sar24"
+   },
+   "compatible": false,
+   "puntaje_validacion": 48.248,
+   "mae_validacion": {
+    "manana_preliminar": 48.248
+   }
+  },
+  {
+   "modo": "median",
+   "etapa": "b1_armonicos",
+   "clave": "v=todo|est=cls|kd=6|kw=4|fds=no|err=ar1_sar24",
+   "config": {
+    "ventana": null,
+    "estimador": "cls",
+    "kd": 6,
+    "kw": 4,
+    "fds": "no",
+    "errores": "ar1_sar24"
+   },
+   "compatible": false,
+   "puntaje_validacion": 48.2824,
+   "mae_validacion": {
+    "manana_preliminar": 48.2824
+   }
+  },
+  {
+   "modo": "median",
+   "etapa": "b2_errores",
+   "clave": "v=todo|est=cls|kd=2|kw=2|fds=no|err=ar2_sar24",
+   "config": {
+    "ventana": null,
+    "estimador": "cls",
+    "kd": 2,
+    "kw": 2,
+    "fds": "no",
+    "errores": "ar2_sar24"
+   },
+   "compatible": false,
+   "puntaje_validacion": 47.5525,
+   "mae_validacion": {
+    "manana_preliminar": 47.5525
+   }
+  },
+  {
+   "modo": "median",
+   "etapa": "b2_errores",
+   "clave": "v=todo|est=cls|kd=2|kw=2|fds=no|err=arma11_sar24",
+   "config": {
+    "ventana": null,
+    "estimador": "cls",
+    "kd": 2,
+    "kw": 2,
+    "fds": "no",
+    "errores": "arma11_sar24"
+   },
+   "compatible": false,
+   "puntaje_validacion": 47.7758,
+   "mae_validacion": {
+    "manana_preliminar": 47.7758
+   }
+  },
+  {
+   "modo": "median",
+   "etapa": "b2_errores",
+   "clave": "v=todo|est=cls|kd=2|kw=2|fds=no|err=ar1_sar24_sma24",
+   "config": {
+    "ventana": null,
+    "estimador": "cls",
+    "kd": 2,
+    "kw": 2,
+    "fds": "no",
+    "errores": "ar1_sar24_sma24"
+   },
+   "compatible": false,
+   "puntaje_validacion": 45.3734,
+   "mae_validacion": {
+    "manana_preliminar": 45.3734
+   }
+  },
+  {
+   "modo": "median",
+   "etapa": "b2_errores",
+   "clave": "v=todo|est=cls|kd=2|kw=2|fds=no|err=ar1_sar2x24",
+   "config": {
+    "ventana": null,
+    "estimador": "cls",
+    "kd": 2,
+    "kw": 2,
+    "fds": "no",
+    "errores": "ar1_sar2x24"
+   },
+   "compatible": false,
+   "puntaje_validacion": 47.2409,
+   "mae_validacion": {
+    "manana_preliminar": 47.2409
+   }
+  },
+  {
+   "modo": "median",
+   "etapa": "b2_errores",
+   "clave": "v=todo|est=cls|kd=2|kw=2|fds=no|err=ar1_sar24_sar168",
+   "config": {
+    "ventana": null,
+    "estimador": "cls",
+    "kd": 2,
+    "kw": 2,
+    "fds": "no",
+    "errores": "ar1_sar24_sar168"
+   },
+   "compatible": false,
+   "puntaje_validacion": 49.3827,
+   "mae_validacion": {
+    "manana_preliminar": 49.3827
+   }
+  },
+  {
+   "modo": "median",
+   "etapa": "b3_fin_semana",
+   "clave": "v=todo|est=cls|kd=2|kw=2|fds=dummies|err=ar1_sar24_sma24",
+   "config": {
+    "ventana": null,
+    "estimador": "cls",
+    "kd": 2,
+    "kw": 2,
+    "fds": "dummies",
+    "errores": "ar1_sar24_sma24"
+   },
+   "compatible": false,
+   "puntaje_validacion": 45.3822,
+   "mae_validacion": {
+    "manana_preliminar": 45.3822
+   }
+  },
+  {
+   "modo": "median",
+   "etapa": "b3_fin_semana",
+   "clave": "v=todo|est=cls|kd=2|kw=2|fds=dummies_x_diario|err=ar1_sar24_sma24",
+   "config": {
+    "ventana": null,
+    "estimador": "cls",
+    "kd": 2,
+    "kw": 2,
+    "fds": "dummies_x_diario",
+    "errores": "ar1_sar24_sma24"
+   },
+   "compatible": false,
+   "puntaje_validacion": 45.4007,
+   "mae_validacion": {
+    "manana_preliminar": 45.4007
+   }
+  },
+  {
+   "modo": "median",
+   "etapa": "b4_ventana",
+   "clave": "v=90d|est=cls|kd=2|kw=2|fds=no|err=ar1_sar24_sma24",
+   "config": {
+    "ventana": 90,
+    "estimador": "cls",
+    "kd": 2,
+    "kw": 2,
+    "fds": "no",
+    "errores": "ar1_sar24_sma24"
+   },
+   "compatible": false,
+   "puntaje_validacion": 46.3899,
+   "mae_validacion": {
+    "manana_preliminar": 46.3899
+   }
+  },
+  {
+   "modo": "median",
+   "etapa": "b4_ventana",
+   "clave": "v=180d|est=cls|kd=2|kw=2|fds=no|err=ar1_sar24_sma24",
+   "config": {
+    "ventana": 180,
+    "estimador": "cls",
+    "kd": 2,
+    "kw": 2,
+    "fds": "no",
+    "errores": "ar1_sar24_sma24"
+   },
+   "compatible": false,
+   "puntaje_validacion": 45.5889,
+   "mae_validacion": {
+    "manana_preliminar": 45.5889
+   }
+  }
+ ],
+ "elegida": {
+  "config": {
+   "program": {
+    "ventana": null,
+    "estimador": "multipaso",
+    "kd": 4,
+    "kw": 3,
+    "fds": "no",
+    "errores": "ar1_sar24",
+    "clave": "v=todo|est=multipaso|kd=4|kw=3|fds=no|err=ar1_sar24",
+    "compatible": true
+   },
+   "median": {
+    "ventana": null,
+    "estimador": "cls",
+    "kd": 4,
+    "kw": 3,
+    "fds": "no",
+    "errores": "ar1_sar24",
+    "clave": "v=todo|est=cls|kd=4|kw=3|fds=no|err=ar1_sar24",
+    "compatible": true
+   }
+  },
+  "validacion": {
+   "siguiente": {
+    "n": 3600,
+    "mae": 32.9083,
+    "bias": 0.8303,
+    "rmse": 44.1514
+   },
+   "hoy": {
+    "n": 45000,
+    "mae": 44.4961,
+    "bias": 2.1343,
+    "rmse": 57.697
+   },
+   "manana_programa": {
+    "n": 86400,
+    "mae": 45.4052,
+    "bias": 4.1199,
+    "rmse": 59.7676
+   },
+   "manana_preliminar": {
+    "n": 86400,
+    "mae": 48.1782,
+    "bias": 20.142,
+    "rmse": 65.4362
+   }
+  },
+  "prueba": {
+   "siguiente": {
+    "n": 744,
+    "mae": 29.4068,
+    "bias": -3.5604,
+    "rmse": 39.665
+   },
+   "hoy": {
+    "n": 9300,
+    "mae": 44.3754,
+    "bias": -12.7489,
+    "rmse": 57.3634
+   },
+   "manana_programa": {
+    "n": 17856,
+    "mae": 47.2498,
+    "bias": -16.282,
+    "rmse": 60.9321
+   },
+   "manana_preliminar": {
+    "n": 17856,
+    "mae": 45.8981,
+    "bias": -4.7748,
+    "rmse": 60.0741
+   }
+  },
+  "parametros_bloque3": {
+   "program": {
+    "beta": [
+     -6.230912105996556,
+     -6.3103962799895434,
+     1.9144959302811433,
+     -1.1980160170169072,
+     -0.46563465573273577,
+     10.39663599243791,
+     -5.272216747481555,
+     2.5424679772729886,
+     1.379927572822428,
+     4.097864969515677,
+     3.194090940386964,
+     2.3029762424893168,
+     -7.682532573634257,
+     -3.953403790745221,
+     -4.934365032383398,
+     8.487654121432332
+    ],
+    "u": 0.7429294226510768,
+    "v": 0.20909764879475598
+   },
+   "median": {
+    "beta": [
+     4.8916277003017035,
+     -1.4851679716324497,
+     1.6343056330736683,
+     -0.10952387373987471,
+     -0.19088530952772098,
+     4.324839872569437,
+     0.26156180312811,
+     -0.0386425764516275,
+     -0.1078344932669546,
+     0.6483379343162734,
+     0.666479258225718,
+     1.3185019343911168,
+     -1.3059580894560092,
+     1.5127763511308778,
+     -1.637025801636335,
+     -60.9187049924647
+    ],
+    "u": 0.8749099601295839,
+    "v": 0.13912248824696738
+   }
+  }
+ },
+ "extendida": {
+  "config": {
+   "program": {
+    "ventana": null,
+    "estimador": "cls",
+    "kd": 2,
+    "kw": 3,
+    "fds": "no",
+    "errores": "ar1_sar24_sma24",
+    "clave": "v=todo|est=cls|kd=2|kw=3|fds=no|err=ar1_sar24_sma24",
+    "compatible": false
+   },
+   "median": {
+    "ventana": null,
+    "estimador": "cls",
+    "kd": 2,
+    "kw": 2,
+    "fds": "no",
+    "errores": "ar1_sar24_sma24",
+    "clave": "v=todo|est=cls|kd=2|kw=2|fds=no|err=ar1_sar24_sma24",
+    "compatible": false
+   }
+  },
+  "validacion": {
+   "siguiente": {
+    "n": 3600,
+    "mae": 31.9462,
+    "bias": 1.4706,
+    "rmse": 42.7259
+   },
+   "hoy": {
+    "n": 45000,
+    "mae": 44.4016,
+    "bias": 3.6604,
+    "rmse": 57.693
+   },
+   "manana_programa": {
+    "n": 86400,
+    "mae": 44.603,
+    "bias": 5.1291,
+    "rmse": 58.9117
+   },
+   "manana_preliminar": {
+    "n": 86400,
+    "mae": 45.3734,
+    "bias": 12.5072,
+    "rmse": 61.7364
+   }
+  },
+  "prueba": {
+   "siguiente": {
+    "n": 744,
+    "mae": 29.0712,
+    "bias": -2.9501,
+    "rmse": 38.7095
+   },
+   "hoy": {
+    "n": 9300,
+    "mae": 44.9993,
+    "bias": -8.9747,
+    "rmse": 57.5995
+   },
+   "manana_programa": {
+    "n": 17856,
+    "mae": 47.7876,
+    "bias": -11.2845,
+    "rmse": 61.0781
+   },
+   "manana_preliminar": {
+    "n": 17856,
+    "mae": 46.3466,
+    "bias": -5.0318,
+    "rmse": 61.0344
+   }
+  },
+  "requiere_cambio_inferencia": true
+ },
+ "diebold_mariano_prueba_vs_base": {
+  "elegida": {
+   "siguiente": {
+    "dif_mae_mw": 0.0708,
+    "estadistico": 0.298,
+    "p": 0.7654
+   },
+   "hoy": {
+    "dif_mae_mw": -1.2908,
+    "estadistico": -2.527,
+    "p": 0.0115
+   },
+   "manana_programa": {
+    "dif_mae_mw": -0.5696,
+    "estadistico": -1.34,
+    "p": 0.1804
+   },
+   "manana_preliminar": {
+    "nota": "idéntico a la base"
+   }
+  },
+  "extendida": {
+   "siguiente": {
+    "dif_mae_mw": -0.2648,
+    "estadistico": -1.021,
+    "p": 0.3074
+   },
+   "hoy": {
+    "dif_mae_mw": -0.6669,
+    "estadistico": -0.615,
+    "p": 0.5384
+   },
+   "manana_programa": {
+    "dif_mae_mw": -0.0318,
+    "estadistico": -0.025,
+    "p": 0.9797
+   },
+   "manana_preliminar": {
+    "dif_mae_mw": 0.4485,
+    "estadistico": 0.278,
+    "p": 0.7807
+   }
+  }
+ },
+ "compatible_inferencia": true,
+ "verificacion_inferencia": {
+  "feriados_config_igual_es_feriado": true,
+  "casos": [
+   {
+    "dia": "2026-11-02",
+    "corte": 0,
+    "con_programa": false,
+    "max_dif_mw": 0.0
+   },
+   {
+    "dia": "2026-11-10",
+    "corte": 8,
+    "con_programa": false,
+    "max_dif_mw": 0.0
+   },
+   {
+    "dia": "2026-11-18",
+    "corte": 15,
+    "con_programa": true,
+    "max_dif_mw": 0.0
+   },
+   {
+    "dia": "2026-11-27",
+    "corte": 21,
+    "con_programa": true,
+    "max_dif_mw": 0.0
+   },
+   {
+    "dia": "2026-11-30",
+    "corte": 13,
+    "con_programa": false,
+    "max_dif_mw": 0.0
+   }
+  ],
+  "max_dif_mw": 0.0,
+  "compatible": true,
+  "nota": "Diferencias ≤ 0.1 MW se deben solo al redondeo a 0.1 MW de la inferencia."
+ },
+ "artefactos": {
+  "candidato": "entrenamiento/candidatos/sarimax/seasonal.json",
+  "csv": "entrenamiento/resultados/evaluacion_sarimax_reproducida.csv",
+  "errores": "entrenamiento/resultados/sarimax_errores_prueba.npz"
+ },
+ "segundos": 129.4
+}

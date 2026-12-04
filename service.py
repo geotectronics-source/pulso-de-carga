@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import sqlite3
+import threading
 import time
 from urllib import request, error
 from fastapi import FastAPI, HTTPException
@@ -67,13 +68,15 @@ def archive():
 
 
 def init_next(db,state,day):
+    from amm_recuperacion import real_amm
     def lookup(d):
         row=db.execute("SELECT state FROM days WHERE day=?",(str(d),)).fetchone()
         if row:
             readings=json.loads(row[0])["readings"]
             if len(readings)==24:
                 return [r["actual"] for r in readings]
-        return archive().get(str(d))
+        # Respaldo F3: posdespacho recuperado del AMM si el histórico local no tiene la fecha.
+        return archive().get(str(d)) or real_amm(d,db)
     state.update(next_date=str(day+timedelta(days=1)),preliminary=preliminary(day,lookup),
                  next_plans=[],next_issues=[],next_model=load_next(model_root(state.get("model_release"))))
 
@@ -89,6 +92,11 @@ def emit(db,state,cut,plan=None,issued=None):
     def day_data(key):
         row=db.execute("SELECT state FROM days WHERE day=?",(key,)).fetchone()
         return json.loads(row[0]) if row else None
+    @lru_cache
+    def recovered(key):
+        # Respaldo: libros del AMM recuperados (F3) para fechas fuera del histórico local.
+        from amm_recuperacion import real_amm, programa_amm
+        return real_amm(key,db),programa_amm(key,db)
     def past(index):
         key=str(EPOCH+timedelta(days=index//24))
         hour=index%24
@@ -100,6 +108,9 @@ def emit(db,state,cut,plan=None,issued=None):
             return float("nan"),float("nan")
         real=archive().get(key)
         program=program_archive().get(key)
+        if real is None or program is None:
+            amm_real,amm_program=recovered(key)
+            real,program=real or amm_real,program or amm_program
         return (real[hour] if real else float("nan"), program[hour] if program else float("nan"))
     state["next_issues"][-1]["models"]=alternatives(state,cut,plan,past,model_root(state.get("model_release")))
     state["next_issues"][-1]["sombra"]=shadow(state,cut,plan,past)
@@ -132,6 +143,8 @@ def setup():
         setup_operation(db)
         from pronostico_vivo import setup_live
         setup_live(db)
+        from amm_recuperacion import setup_recuperacion
+        setup_recuperacion(db)
         db.executescript("""
         CREATE TABLE IF NOT EXISTS days (day TEXT PRIMARY KEY, state TEXT NOT NULL, weights TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS notices (day TEXT, hour INTEGER, recipient TEXT, message TEXT,
@@ -189,15 +202,25 @@ async def lifespan(app):
         ("WA_TOKEN","WA_TEMPLATE","WA_VERSION","WA_PHONE_ID","WA_RECIPIENTS")):
         raise RuntimeError("Configuración de WhatsApp incompleta")
     job=asyncio.create_task(worker()) if enabled() else None
+    import amm_recuperacion
+    recovery=None
+    if amm_recuperacion.recuperacion_activa():
+        # Recuperación del AMM: faltantes al arrancar sin bloquear el inicio y un ciclo cada 300 s.
+        amm_recuperacion.iniciar()
+        threading.Thread(target=amm_recuperacion.arranque,name="amm-arranque",daemon=True).start()
+        recovery=asyncio.create_task(amm_recuperacion.trabajador())
     try:
         yield
     finally:
-        if job:
-            job.cancel()
-            try:
-                await job
-            except asyncio.CancelledError:
-                pass
+        if recovery:
+            amm_recuperacion.detener()  # corta reintentos y descargas en curso antes de cancelar
+        for task in (job,recovery):
+            if task:
+                task.cancel()
+                try:
+                    await task
+                except asyncio.CancelledError:
+                    pass
 
 
 app=FastAPI(title="Pulso · Demanda eléctrica",version="1.0",lifespan=lifespan)
@@ -349,5 +372,7 @@ from operacion_api import router as operation_router
 app.include_router(operation_router)
 from pronostico_vivo import router as live_router
 app.include_router(live_router)
+from amm_recuperacion import router as amm_router
+app.include_router(amm_router)
 app.mount("/",StaticFiles(directory=ROOT/"dist",html=True),name="dashboard")
 

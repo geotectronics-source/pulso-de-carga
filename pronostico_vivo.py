@@ -58,6 +58,7 @@ def weather(day, now):
 
 def make_live(day, now):
     from service import connect, archive, program_archive
+    from amm_recuperacion import real_amm, programa_amm
     before, after = day-day_delta, day+day_delta
     with ThreadPoolExecutor(max_workers=4) as pool:
         jobs = [pool.submit(operation_data, d) for d in (day,before,after)]
@@ -86,7 +87,8 @@ def make_live(day, now):
             saved=cached(db,d) or {}
             sc=saved.get("scada") or [{} for _ in range(24)]
             ps=programs(saved)
-            ar=archive().get(str(d),[None]*24); pr=program_archive().get(str(d),[None]*24)
+            # Respaldo F3: posdespacho y programa recuperados del AMM si el histórico local no tiene la fecha.
+            ar=archive().get(str(d)) or real_amm(d,db) or [None]*24; pr=program_archive().get(str(d)) or programa_amm(d,db) or [None]*24
             return [(r.get("real",ar[h]),ps[h] if ps[h] is not None else pr[h]) for h,r in enumerate(sc)]
         def weekly(d):
             arr=[r[0] for r in history(d)]
@@ -94,14 +96,14 @@ def make_live(day, now):
         state["preliminary"]=preliminary(day,weekly)
         tplan=tomorrow.get("plan")
         next_plan=dict(version=tplan["file"],program=programs(tomorrow),received_at=tomorrow.get("plan_at") or tomorrow["queried"]) if tplan else None
+        prior_payload=db.execute("SELECT payload FROM live_run WHERE day=?",(str(day),)).fetchone()
+        # Las versiones anteriores del programa de mañana siguen consultables junto a sus emisiones.
+        state["next_plans"]=list(json.loads(prior_payload[0]).get("next_plans",[])) if prior_payload else []
         if next_plan:
-            prior_payload=db.execute("SELECT payload FROM live_run WHERE day=?",(str(day),)).fetchone()
-            previous_plans=json.loads(prior_payload[0])["next_plans"] if prior_payload else []
-            for item in previous_plans:
-                if item["version"]==next_plan["version"] and item["program"]==next_plan["program"]:
-                    next_plan=item
-                    break
-            state["next_plans"].append(next_plan)
+            same=next((i for i,p in enumerate(state["next_plans"]) if p["version"]==next_plan["version"]),None)
+            if same is None:state["next_plans"].append(next_plan)
+            elif state["next_plans"][same]["program"]==next_plan["program"]:next_plan=state["next_plans"][same]
+            else:state["next_plans"][same]=next_plan
         if last["actual"] is None:state["warnings"].append("DEM SNI pendiente para el último intervalo cerrado.")
         if not all(isinstance(v,(int,float)) and v>0 for v in [last["program"],*state["program"]]):state["warnings"].append("Programa local pendiente.")
         if not all(math.isfinite(last.get(k,float("nan"))) for k in WEATHER):state["warnings"].append("Clima del cierre pendiente.")
@@ -121,11 +123,10 @@ def make_live(day, now):
                       "readings":[dict(r,actual=r["actual"] if r["actual"] is not None else float('nan')) for r in state["readings"]]}
                 event["models"]=alternatives(model_state,cut,next_plan,past,root)
                 db.execute("INSERT INTO live_issue VALUES(?,?,?,?,?,?)",(str(day),cut,signature,event["issued"],json.dumps(event,allow_nan=False),json.dumps(curve)))
-        issues_by_cut={}
+        # Todas las emisiones de cada corte (original, revisiones); la curva de hoy es la última del corte.
         for h,event,curve in db.execute("SELECT cut,event,forecast FROM live_issue WHERE day=? AND cut<=? ORDER BY cut,issued,rowid",(str(day),cut)):
             if h!=cut or ready:
-                issues_by_cut[h]=json.loads(event);state["forecasts"][h]=json.loads(curve)
-        state["next_issues"]=list(issues_by_cut.values())
+                state["next_issues"].append(json.loads(event));state["forecasts"][h]=json.loads(curve)
         if not state["forecasts"][cut] and not ready:
             state["warnings"].append("Proyección pendiente de los insumos del corte.")
         db.execute("INSERT OR REPLACE INTO live_run VALUES(?,?,?)",(str(day),json.dumps(release),json.dumps(state,allow_nan=False)))

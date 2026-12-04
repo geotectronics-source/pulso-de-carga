@@ -44,7 +44,8 @@ def operation_data(day):
             update=collect(day)
             for k in ("scada","plan"):
                 if update[k] is not None:
-                    update[k+"_at"]=update["queried"]
+                    # plan_at: instante real en que Pulso recibió por primera vez la versión vigente.
+                    update[k+"_at"]=(k=="plan" and update[k].get("primera_recepcion")) or update["queried"]
                 elif data and data.get(k) is not None:
                     update[k],update[k+"_at"]=data[k],data[k+"_at"]
             db.execute("INSERT OR REPLACE INTO operation_day VALUES(?,?)",(str(day),json.dumps(update)))

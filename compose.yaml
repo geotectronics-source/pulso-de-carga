@@ -90,6 +90,38 @@ services:
     depends_on:
       pulso:
         condition: service_healthy
+  entrenador:
+    # Reentrenamiento (entrenador.py, F7d) en su propio contenedor: el ajuste de los modelos no compite
+    # por CPU con el servicio pulso. Lo dispara el DAG pulso_reentrenamiento de airflow (POST /reentrenar).
+    # Solo registra candidatos en MLflow (alias «candidato»); el paso a producción lo decide una persona:
+    #   docker compose run --rm modelos python registro_mlflow.py promover --modelos Ridge
+    build:
+      context: .
+      dockerfile: Dockerfile.entrenador
+    ports:
+      - "127.0.0.1:8002:8002"
+    environment:
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+      # Posdespacho y programa vigente ya recuperados del AMM (GET /api/amm/archivos/{fecha})
+      PULSO_URL: http://pulso:8000
+      # Mismo secreto del cierre horario (vacío = sin token)
+      PULSO_CIERRE_TOKEN: ${PULSO_CIERRE_TOKEN:-}
+      PULSO_ENTRENADOR_DATOS: /datos
+    volumes:
+      # ampliado.csv (días firmes posteriores a historico.csv), corridas.json e informes por corrida
+      - reentrenamiento:/datos
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8002/salud', timeout=3).read()"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+    restart: unless-stopped
+    depends_on:
+      mlflow:
+        condition: service_healthy
+      pulso:
+        condition: service_healthy
   airflow:
     # Airflow 3.3.2 en modo standalone (api-server, scheduler, dag-processor y triggerer en un
     # contenedor) con SQLite y LocalExecutor: suficiente para un solo DAG horario de desarrollo.
@@ -107,6 +139,8 @@ services:
       PULSO_URL: http://pulso:8000
       # Mismo secreto que lee el servicio pulso desde .env (vacío = sin token)
       PULSO_CIERRE_TOKEN: ${PULSO_CIERRE_TOKEN:-}
+      # Servicio de reentrenamiento (DAG pulso_reentrenamiento)
+      PULSO_ENTRENADOR_URL: http://entrenador:8002
       AIRFLOW__CORE__DEFAULT_TIMEZONE: America/Guatemala
       AIRFLOW__CORE__EXECUTOR: LocalExecutor
       AIRFLOW__CORE__LOAD_EXAMPLES: "false"
@@ -136,4 +170,5 @@ volumes:
   registro:
   modelos:
   airflow:
+  reentrenamiento:
 

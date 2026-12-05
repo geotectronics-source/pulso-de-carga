@@ -3,6 +3,8 @@
 .openai
 data
 *.csv
+# Excepción: datos base del servicio entrenador (Dockerfile.entrenador); el servicio pulso no lo lee.
+!historico.csv
 __pycache__
 .venv
 # Registro MLflow local (solo para trabajar sin Docker); en Compose vive en el volumen «registro»

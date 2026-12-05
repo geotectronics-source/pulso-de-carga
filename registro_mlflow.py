@@ -7,6 +7,17 @@
 - la línea base AMM / mediana (entrenamiento/resultados/comparacion_prueba.json) como corrida propia
   en «Pulso - Demanda SNI», junto a los tres predictores.
 Las métricas y parámetros se copian tal como están en esos JSON. Es idempotente (tag «huella»).
+
+Reentrenamiento (F7d): registrar_candidato() registra el candidato del servicio entrenador con alias
+«candidato» (experimento «Pulso - Reentrenamiento»); el paso a producción lo decide una persona:
+
+    python registro_mlflow.py candidatos
+    python registro_mlflow.py promover --modelos Ridge            (o SARIMAX,LightGBM, o los tres)
+    python registro_mlflow.py revertir --modelos Ridge
+
+En Compose: docker compose run --rm modelos python registro_mlflow.py promover --modelos ...
+(el servicio modelos tiene el volumen de releases y el FileLock). promover/revertir mueven los alias
+y luego activate(); si la activación falla, los alias vuelven a como estaban.
 """
 import argparse
 import hashlib
@@ -270,61 +281,442 @@ def importar_evidencia(client, root):
         print(f"ADVERTENCIA: no se pudo importar la evidencia de evaluación: {exc!r}", file=sys.stderr, flush=True)
 
 
-def activate(client, releases):
+def _armar(client, ids, staging, temp):
+    """Descarga las versiones ``ids`` ({familia: versión}), verifica su ficha y huella y arma en ``staging``
+    la carpeta de una release (weights.json, next_weights.json, models/config.json, models/trees.model).
+    ``temp`` es una carpeta de trabajo para las descargas. Devuelve {familia: huella}."""
     import mlflow
+    (staging/"models").mkdir(parents=True,exist_ok=True)
+    fingerprints={}
+    specs={}
+    for name,v in ids.items():
+        registered="Pulso-"+name
+        mv=client.get_model_version(registered,v)
+        dest=Path(temp)/name
+        dest.mkdir()
+        folder=Path(mlflow.artifacts.download_artifacts(artifact_uri=f"models:/{registered}/{v}",dst_path=str(dest)))
+        info=read(folder/"ficha.json")
+        fingerprint=digest(json.dumps(info,sort_keys=True).encode())
+        if (info["formato"]!=1 or info["modelo"]!=name or hashes(name,folder)!=info["sha256"]
+                or fingerprint!=mv.tags.get("huella")):
+            raise ValueError(f"Artefactos incompatibles en {registered} v{v}")
+        fingerprints[name]=fingerprint
+        if name=="Ridge":
+            for key in FILES[name]:
+                shutil.copyfile(folder/key,staging/key)
+        else:
+            specs[name]=read(folder/FILES[name][0])
+            if name=="LightGBM":
+                shutil.copyfile(folder/"trees.model",staging/"models"/"trees.model")
+    sar,tree=specs["SARIMAX"],specs["LightGBM"]
+    if any(sar[k]!=tree[k] for k in ("valid_from_hour","holiday_hours")):
+        raise ValueError("SARIMAX y LightGBM requieren calendarios y vigencias compatibles.")
+    write(staging/"models"/"config.json",{**sar,"winner":tree["winner"]})
+    return fingerprints
+
+
+def activate(client, releases):
     ids = {n:str(client.get_model_version_by_alias("Pulso-"+n,ALIAS).version) for n in NAMES}
     releases.mkdir(parents=True,exist_ok=True)
     with tempfile.TemporaryDirectory(dir=releases) as temp:
         staging=Path(temp)/"release"
-        (staging/"models").mkdir(parents=True)
-        fingerprints={}
-        specs={}
-        for name,v in ids.items():
-            registered="Pulso-"+name
-            mv=client.get_model_version(registered,v)
-            dest=Path(temp)/name
-            dest.mkdir()
-            folder=Path(mlflow.artifacts.download_artifacts(artifact_uri=f"models:/{registered}/{v}",dst_path=str(dest)))
-            info=read(folder/"ficha.json")
-            fingerprint=digest(json.dumps(info,sort_keys=True).encode())
-            if (info["formato"]!=1 or info["modelo"]!=name or hashes(name,folder)!=info["sha256"]
-                    or fingerprint!=mv.tags.get("huella")):
-                raise ValueError(f"Artefactos incompatibles en {registered} v{v}")
-            fingerprints[name]=fingerprint
-            if name=="Ridge":
-                for key in FILES[name]:
-                    shutil.copyfile(folder/key,staging/key)
-            else:
-                specs[name]=read(folder/FILES[name][0])
-                if name=="LightGBM":
-                    shutil.copyfile(folder/"trees.model",staging/"models"/"trees.model")
-        sar,tree=specs["SARIMAX"],specs["LightGBM"]
-        if any(sar[k]!=tree[k] for k in ("valid_from_hour","holiday_hours")):
-            raise ValueError("SARIMAX y LightGBM requieren calendarios y vigencias compatibles.")
-        write(staging/"models"/"config.json",{**sar,"winner":tree["winner"]})
+        fingerprints=_armar(client,ids,staging,temp)
         release_id=digest(json.dumps([ids,fingerprints],sort_keys=True).encode())
         manifest=dict(id=release_id,versions=ids)
         if not (releases/release_id).exists():
             staging.rename(releases/release_id)
-        pointer=Path(temp)/"active.json"
-        write(pointer,manifest)
-        pointer.replace(releases/"active.json")
+    # El cambio del puntero es lo ÚLTIMO que puede fallar: la limpieza del temporal y la salida estándar van
+    # antes, para que un error o una interrupción nunca dejen activa una release que quien llama cree fallida.
+    pointer=releases/".active.json.tmp"
+    write(pointer,manifest)
     print(json.dumps(manifest),flush=True)
+    pointer.replace(releases/"active.json")
+
+
+# --------------------------------------------------------------------------- reentrenamiento (F7d)
+# Los candidatos que produce el servicio entrenador (entrenador.py) se registran como versiones nuevas
+# de Pulso-<familia> con el MISMO formato que publish()/stage(), de modo que activate() las materializa
+# sin cambios. Ninguna versión candidata llega a producción sola: la promueve una persona.
+CANDIDATO = "candidato"
+ANTERIOR = "anterior"
+ALIASES = (ALIAS, CANDIDATO, ANTERIOR)
+PAR = ("SARIMAX", "LightGBM")   # comparten calendario y vigencia: se registran y promueven juntos
+EXPERIMENTO_REENTRENAMIENTO = "Pulso - Reentrenamiento"
+
+
+def materializar(client, destino, alias=ALIAS):
+    """Arma en ``destino`` (carpeta nueva o vacía) los artefactos de las versiones con ``alias`` de las tres
+    familias, con el layout de una release (lo que lee reentrenamiento.cargar_artefactos). Devuelve
+    {familia: versión}."""
+    ids={n:str(client.get_model_version_by_alias("Pulso-"+n,alias).version) for n in NAMES}
+    with tempfile.TemporaryDirectory() as temp:
+        _armar(client,ids,Path(destino),temp)
+    return ids
+
+
+def _numero(v):
+    import math
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+
+
+def decisiones_de(informe):
+    """{"Ridge","SARIMAX","LightGBM","par"} -> "apto" | "no_apto", del informe de reentrenamiento.evaluar
+    (claves «decisiones» {familia: decisión} y «decision_par»).
+
+    Es conservador: una familia sin decisión (o con otro valor) es «no_apto», y el par SARIMAX+LightGBM es
+    «apto» solo si ambas lo son y la decisión del par, si el informe la trae, también lo es."""
+    crudo=informe.get("decisiones") or {}
+    out={n:("apto" if crudo.get(n)=="apto" else "no_apto") for n in NAMES}
+    par=informe.get("decision_par","apto")
+    out["par"]="apto" if out["SARIMAX"]==out["LightGBM"]=="apto" and par=="apto" else "no_apto"
+    return out
+
+
+MEDIDAS_EVAL=("mae_candidato","mae_operativo","dm_p","n")
+
+
+def metricas_eval(informe):
+    """Métricas de la evaluación para MLflow: eval.<familia>.<escenario>.<medida> con medida en
+    MEDIDAS_EVAL, leídas de informe["familias"][familia]["escenarios"][escenario] (reentrenamiento.evaluar).
+    Solo valores finitos: MLflow no admite NaN y el informe trae None donde no hubo pares."""
+    out={}
+    for familia,datos in (informe.get("familias") or {}).items():
+        for escenario,m in ((datos or {}).get("escenarios") or {}).items():
+            for medida in MEDIDAS_EVAL:
+                if _numero((m or {}).get(medida)):
+                    out[f"eval.{familia}.{escenario}.{medida}"]=float(m[medida])
+    return out
+
+
+def _dato(informe, *claves, defecto=None):
+    """Primer valor presente entre ``claves`` en el informe o en su sección «metadatos»."""
+    for fuente in (informe, informe.get("metadatos") or {}):
+        for k in claves:
+            if fuente.get(k) is not None:
+                return fuente[k]
+    return defecto
+
+
+def _ventana(informe):
+    v=_dato(informe,"ventana","ventana_evaluacion")
+    if isinstance(v,dict):
+        return v.get("dias",json.dumps(v,sort_keys=True,ensure_ascii=False))
+    return v
+
+
+def datos_corrida(informe):
+    """Datos de la corrida que identifican al candidato (van a params de MLflow y a la ficha)."""
+    datos=dict(motivo=_dato(informe,"motivo",defecto="manual"), corte=_dato(informe,"corte"),
+               ventana=_ventana(informe), horas=_dato(informe,"horas","n_horas"),
+               sha256_datos=_dato(informe,"sha256_datos","sha256"),
+               fin_entrenamiento=_dato(informe,"fin_entrenamiento"), corrida=_dato(informe,"corrida"))
+    return {k:(v if isinstance(v,(int,float,str)) else str(v)) for k,v in datos.items() if v is not None}
+
+
+def registrar_corrida(client, informe):
+    """Crea (sin terminar) la corrida del reentrenamiento en «Pulso - Reentrenamiento»: params de los
+    datos, métricas de la evaluación, tags decision.<familia> y el informe como artefacto. Devuelve el run_id."""
+    from mlflow.entities import Metric, Param, RunTag
+    from mlflow.utils.time import get_current_time_millis
+    datos=datos_corrida(informe)
+    exp_id=_experimento(client,EXPERIMENTO_REENTRENAMIENTO)
+    dec=decisiones_de(informe)
+    tags={"tipo":"reentrenamiento","motivo":str(datos.get("motivo")),"corte":str(datos.get("corte")),
+          **{f"decision.{k}":v for k,v in dec.items()}}
+    if "corrida" in datos:
+        tags["corrida"]=str(datos["corrida"])
+    run=client.create_run(exp_id,run_name=f"{datos.get('motivo')} · corte {datos.get('corte')}",tags=tags)
+    rid=run.info.run_id
+    ahora=get_current_time_millis()
+    params={k:v for k,v in datos.items() if k!="corrida"}
+    client.log_batch(rid,metrics=[Metric(k,v,ahora,0) for k,v in sorted(metricas_eval(informe).items())],
+                     params=[Param(k,str(v)) for k,v in params.items()],
+                     tags=[RunTag(k,v) for k,v in tags.items()])
+    client.log_dict(rid,informe,"informe.json")
+    return rid
+
+
+def _ficha(name, folder, informe, catalogo):
+    item=catalogo.get("modelos",{}).get(name,{})
+    metricas={}
+    for clave,v in metricas_eval(informe).items():
+        _,familia,escenario,medida=clave.split(".")
+        if familia==name:
+            metricas[f"evaluacion.{medida}.{escenario}"]=v
+    # Sin el id de la corrida: la huella identifica el contenido (datos, corte, artefactos y métricas), así
+    # que un reintento de la misma corrida reutiliza la versión ya registrada en vez de duplicarla.
+    datos={k:v for k,v in datos_corrida(informe).items() if k!="corrida"}
+    return dict(metricas=metricas, parametros=item.get("parametros",{}), sha256=hashes(name,folder),
+                uso=item.get("uso","Candidato de reentrenamiento"), datos=datos, modelo=name, formato=1)
+
+
+def registrar_candidato(client, carpeta_artefactos, informe, run_id=None):
+    """Registra el candidato de un reentrenamiento.
+
+    ``carpeta_artefactos`` tiene el layout de reentrenamiento.escribir_artefactos (weights.json,
+    next_weights.json, models/config.json, models/trees.model). Crea la corrida del reentrenamiento
+    (o usa ``run_id``) y, solo para las familias aptas —Ridge si su decisión es «apto»; SARIMAX y LightGBM
+    juntos si el par es «apto»—, una versión de Pulso-<familia> con los mismos artefactos que stage()
+    (FILES + ficha.json + MLmodel), tag «huella» = sha256 de la ficha (como publish), tags origen, corte y
+    corrida, y el alias «candidato». No toca «operativo». Devuelve {run_id, versiones, decisiones}."""
+    from mlflow.exceptions import MlflowException
+    from mlflow.models import Model
+    carpeta=Path(carpeta_artefactos)
+    dec=decisiones_de(informe)
+    aptos=[n for n in NAMES if dec["Ridge" if n=="Ridge" else "par"]=="apto"]
+    datos=datos_corrida(informe)
+    catalogo_ruta=ROOT/"models"/"benchmark_mlflow.json"
+    catalogo=read(catalogo_ruta) if catalogo_ruta.exists() else {}
+    rid=run_id or registrar_corrida(client,informe)
+    versiones={}
+    try:
+        # «candidato» es el veredicto de la corrida más reciente: una familia que esta corrida declara no
+        # apta no conserva el candidato de una corrida anterior (que nadie revisó contra los datos nuevos).
+        for name in NAMES:
+            if name not in aptos:
+                try:
+                    if CANDIDATO in client.get_registered_model("Pulso-"+name).aliases:
+                        client.delete_registered_model_alias("Pulso-"+name,CANDIDATO)
+                except MlflowException as exc:
+                    if exc.error_code!="RESOURCE_DOES_NOT_EXIST":
+                        raise
+        for name in aptos:
+            registered="Pulso-"+name
+            with tempfile.TemporaryDirectory() as temp:
+                folder=Path(temp)
+                stage(name,folder,carpeta)
+                info=_ficha(name,folder,informe,catalogo)
+                fingerprint=digest(json.dumps(info,sort_keys=True).encode())
+                try:
+                    client.create_registered_model(registered,description=info["uso"])
+                except MlflowException as exc:
+                    if exc.error_code!="RESOURCE_ALREADY_EXISTS":
+                        raise
+                previas=client.search_model_versions(f"name = '{registered}' AND tags.huella = '{fingerprint}'")
+                if previas:
+                    version=previas[0]
+                else:
+                    ruta=f"candidato/{name}"
+                    write(folder/"ficha.json",info)
+                    model=Model(run_id=rid,artifact_path=ruta)
+                    model.add_flavor("pulso",formato=1,familia=name)
+                    model.save(str(folder/"MLmodel"))
+                    client.log_artifacts(rid,str(folder),ruta)
+                    fuente=client.get_run(rid).info.artifact_uri.rstrip("/")+"/"+ruta
+                    tags={"huella":fingerprint,"origen":"reentrenamiento","corte":str(datos.get("corte")),
+                          "corrida":str(datos.get("corrida"))}
+                    version=client.create_model_version(registered,fuente,run_id=rid,tags=tags)
+                client.set_registered_model_alias(registered,CANDIDATO,version.version)
+                versiones[name]=str(version.version)
+        client.set_tag(rid,"versiones_candidato",json.dumps(versiones,sort_keys=True))
+        client.set_terminated(rid)
+    except Exception:
+        client.set_terminated(rid,"FAILED")
+        raise
+    return dict(run_id=rid,versiones=versiones,decisiones=dec)
+
+
+def _version(client, name, alias):
+    """Versión (str) con ese alias en Pulso-<name>, o None si el alias no existe."""
+    aliases=client.get_registered_model("Pulso-"+name).aliases
+    return str(aliases[alias]) if alias in aliases else None
+
+
+def _spec(client, name, version):
+    """seasonal.json / tree.json (calendario y vigencia) de una versión de SARIMAX o LightGBM."""
+    import mlflow
+    with tempfile.TemporaryDirectory() as temp:
+        folder=Path(mlflow.artifacts.download_artifacts(artifact_uri=f"models:/Pulso-{name}/{version}",
+                                                        dst_path=temp))
+        spec=read(folder/FILES[name][0])
+    return {k:spec[k] for k in ("valid_from_hour","holiday_hours")}
+
+
+def _modelos(modelos):
+    lista=[m.strip() for m in (modelos.split(",") if isinstance(modelos,str) else modelos) if m.strip()]
+    desconocidos=[m for m in lista if m not in NAMES]
+    if not lista or desconocidos:
+        raise ValueError(f"Modelos inválidos {desconocidos or lista}; use {','.join(NAMES)}.")
+    return [n for n in NAMES if n in lista]
+
+
+def _par_compatible(client, modelos, nuevo, accion):
+    """Si se mueve solo uno del par SARIMAX+LightGBM, su versión ``nuevo[name]`` debe tener el mismo
+    calendario y vigencia que la versión operativa del otro (activate lo exige)."""
+    pedidos=[n for n in PAR if n in modelos]
+    if len(pedidos)!=1:
+        return
+    solo=pedidos[0]
+    otro=PAR[1-PAR.index(solo)]
+    actual=_version(client,otro,ALIAS)
+    if actual is None or _spec(client,solo,nuevo[solo])!=_spec(client,otro,actual):
+        raise ValueError(f"No se puede {accion} solo {solo}: SARIMAX y LightGBM comparten calendario y "
+                         f"vigencia y la versión {nuevo[solo]} de {solo} no es compatible con la operativa "
+                         f"de {otro}. Use --modelos SARIMAX,LightGBM.")
+
+
+def _mover(client, cambios, releases):
+    """Aplica {familia: {alias: versión|None}}, materializa la release y, si algo falla, devuelve los
+    alias a como estaban (la release activa no cambia porque activate solo mueve el puntero al final).
+
+    1. Antes de tocar un alias se arma y valida en una carpeta temporal la release de destino (descarga,
+       ficha, huella y compatibilidad del par): un destino imposible no mueve nada.
+    2. Cada alias se mueve solo si sigue donde estaba al leerlo; un «candidato» que el entrenador registró
+       mientras tanto no se borra.
+    3. Ante cualquier interrupción (también Ctrl+C o SIGTERM) se deshacen los alias movidos, cada uno solo
+       si conserva el valor que puso esta función. Si el propio rollback falla se avisa con el estado
+       esperado para repararlo a mano y se relanza el error original."""
+    antes={n:{a:_version(client,n,a) for a in ALIASES} for n in cambios}
+    destino={n:_version(client,n,ALIAS) for n in NAMES}
+    destino.update({n:al[ALIAS] for n,al in cambios.items() if ALIAS in al})
+    if any(v is None for v in destino.values()):
+        raise ValueError(f"Falta una versión «{ALIAS}» para armar la release: {destino}")
+    releases.mkdir(parents=True,exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=releases) as temp:
+        _armar(client,destino,Path(temp)/"release",temp)
+
+    hechos=[]   # (familia, alias, valor anterior, valor puesto)
+
+    def mover(n,a,v):
+        actual=_version(client,n,a)
+        if actual!=antes[n][a]:
+            raise RuntimeError(f"El alias «{a}» de Pulso-{n} cambió durante la operación "
+                               f"({antes[n][a]} -> {actual}); vuelva a intentarlo.")
+        if v==actual:
+            return
+        if a==CANDIDATO and v is None and actual!=cambios[n].get(ALIAS):
+            return                    # el candidato ya es otra versión (registrada después): se conserva
+        if v is None:
+            client.delete_registered_model_alias("Pulso-"+n,a)
+        else:
+            client.set_registered_model_alias("Pulso-"+n,a,v)
+        hechos.append((n,a,actual,v))
+
+    try:
+        for n,aliases in cambios.items():
+            for a,v in aliases.items():
+                mover(n,a,v)
+        activate(client,releases)
+    except BaseException:
+        try:
+            activa=read(releases/"active.json").get("versions")
+        except Exception:  # noqa: BLE001 - sin puntero legible se deshace como siempre
+            activa=None
+        if activa=={n:str(v) for n,v in destino.items()}:
+            # La release de destino ya quedó activa (la interrupción llegó después del cambio del puntero):
+            # los alias se dejan como están para que coincidan con lo que sirve Pulso.
+            print("AVISO: la operación se interrumpió después de activar la release de destino; los alias "
+                  "quedan como en la release activa.",file=sys.stderr,flush=True)
+            raise
+        pendientes=[]
+        for n,a,previo,puesto in reversed(hechos):
+            try:
+                if _version(client,n,a)!=puesto:
+                    continue          # otro proceso lo cambió después: no se pisa
+                if previo is None:
+                    client.delete_registered_model_alias("Pulso-"+n,a)
+                else:
+                    client.set_registered_model_alias("Pulso-"+n,a,previo)
+            except BaseException as exc:  # noqa: BLE001 - se informa y se sigue deshaciendo
+                pendientes.append(f"Pulso-{n} «{a}» -> {previo} ({exc!r})")
+        if pendientes:
+            print("ERROR: no se pudieron restaurar estos alias; corríjalos a mano: "+"; ".join(pendientes),
+                  file=sys.stderr,flush=True)
+        raise
+    return {n:{a:_version(client,n,a) for a in ALIASES} for n in cambios}
+
+
+def promover(client, modelos, releases):
+    """Pone «anterior» = versión operativa actual y «operativo» = versión «candidato» (y quita el alias
+    «candidato») para cada modelo pedido; luego activate(). SARIMAX y LightGBM se promueven juntos salvo
+    que el candidato de uno sea compatible (calendario y vigencia) con el operativo del otro."""
+    modelos=_modelos(modelos)
+    nuevo={}
+    for n in modelos:
+        cand=_version(client,n,CANDIDATO)
+        if cand is None:
+            raise ValueError(f"Pulso-{n} no tiene versión «{CANDIDATO}».")
+        if cand==_version(client,n,ALIAS):
+            raise ValueError(f"Pulso-{n} v{cand} ya es la versión operativa.")
+        nuevo[n]=cand
+    _par_compatible(client,modelos,nuevo,"promover")
+    cambios={n:{ANTERIOR:_version(client,n,ALIAS),ALIAS:nuevo[n],CANDIDATO:None} for n in modelos}
+    return _mover(client,cambios,releases)
+
+
+def revertir(client, modelos, releases):
+    """Vuelve a la versión «anterior» de cada modelo pedido: «operativo» = anterior y «anterior» = la que
+    era operativa (revertir dos veces deshace la reversión); luego activate()."""
+    modelos=_modelos(modelos)
+    nuevo={}
+    for n in modelos:
+        ant=_version(client,n,ANTERIOR)
+        if ant is None:
+            raise ValueError(f"Pulso-{n} no tiene versión «{ANTERIOR}».")
+        nuevo[n]=ant
+    _par_compatible(client,modelos,nuevo,"revertir")
+    cambios={n:{ALIAS:nuevo[n],ANTERIOR:_version(client,n,ALIAS)} for n in modelos}
+    return _mover(client,cambios,releases)
+
+
+def candidatos(client):
+    """Versiones candidato/operativo/anterior de cada familia con su corte, origen y métricas."""
+    from mlflow.exceptions import MlflowException
+    filas=[]
+    for n in NAMES:
+        try:
+            aliases=client.get_registered_model("Pulso-"+n).aliases
+        except MlflowException:
+            continue
+        for a in ALIASES:
+            if a not in aliases:
+                continue
+            mv=client.get_model_version("Pulso-"+n,str(aliases[a]))
+            metricas={}
+            if mv.run_id:
+                try:
+                    todas=client.get_run(mv.run_id).data.metrics
+                    metricas={k:v for k,v in todas.items()
+                              if k.startswith(f"eval.{n}.") or k.startswith("prueba.mae_mw.")}
+                except MlflowException:
+                    pass
+            filas.append(dict(modelo=n,alias=a,version=str(mv.version),corte=mv.tags.get("corte"),
+                              origen=mv.tags.get("origen","publicación inicial"),corrida=mv.tags.get("corrida"),
+                              run_id=mv.run_id,metricas=dict(sorted(metricas.items()))))
+    return filas
 
 
 if __name__=="__main__":
     from filelock import FileLock
     from mlflow.tracking import MlflowClient
-    parser=argparse.ArgumentParser()
-    parser.add_argument("accion",choices=["inicializar","activar"],nargs="?",default="inicializar")
+    parser=argparse.ArgumentParser(description="Registro MLflow de Pulso: publicar, activar, promover y revertir.")
+    parser.add_argument("accion",nargs="?",default="inicializar",
+                        choices=["inicializar","activar","promover","revertir","candidatos"])
     parser.add_argument("--directorio",type=Path,default=ROOT)
+    parser.add_argument("--modelos",help="familias separadas por coma (promover/revertir), p. ej. Ridge o "
+                                         "SARIMAX,LightGBM")
     args=parser.parse_args()
+    if args.accion in ("promover","revertir") and not args.modelos:
+        parser.error(f"{args.accion} requiere --modelos")
+    if args.accion=="candidatos" and not os.environ.get("PULSO_RELEASES_DIR"):
+        print(json.dumps(candidatos(MlflowClient()),ensure_ascii=False,indent=1))
+        raise SystemExit(0)
     releases=Path(os.environ["PULSO_RELEASES_DIR"])
     releases.mkdir(parents=True,exist_ok=True)
     with FileLock(str(releases/".registro.lock"),timeout=180):
         client=MlflowClient()
-        if args.accion=="inicializar":
-            publish(client,args.directorio)
-        activate(client,releases)
-        if args.accion=="inicializar":
-            importar_evidencia(client,args.directorio)
+        if args.accion=="candidatos":
+            print(json.dumps(candidatos(client),ensure_ascii=False,indent=1))
+        elif args.accion in ("promover","revertir"):
+            try:
+                hecho=(promover if args.accion=="promover" else revertir)(client,args.modelos,releases)
+            except ValueError as exc:
+                print(f"ERROR: {exc}",file=sys.stderr,flush=True)
+                raise SystemExit(1)
+            print(json.dumps(hecho,ensure_ascii=False),flush=True)
+        else:
+            if args.accion=="inicializar":
+                publish(client,args.directorio)
+            activate(client,releases)
+            if args.accion=="inicializar":
+                importar_evidencia(client,args.directorio)

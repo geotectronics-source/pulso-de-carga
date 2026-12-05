@@ -1,0 +1,379 @@
+{
+ "modo": "real (histórico AMM, sin red)",
+ "generado": "2026-12-05T16:44:36-06:00",
+ "commit": "eeadb27",
+ "sin_commit": [
+  ".dockerignore",
+  "Dockerfile.entrenador",
+  "README.md",
+  "airflow/dags/pulso_reentrenamiento.py",
+  "airflow/dags/reentrenamiento_cliente.py",
+  "compose.yaml",
+  "deriva.py",
+  "docs/F7d_reentrenamiento.md",
+  "entrenador.py",
+  "entrenamiento/auditoria/evidencia_reentrenamiento.py",
+  "multi_model.py",
+  "reentrenamiento.py",
+  "registro_mlflow.py",
+  "service.py",
+  "test_dag_reentrenamiento.py",
+  "test_deriva.py",
+  "test_entrenador.py",
+  "test_reentrenamiento.py"
+ ],
+ "comando": ".venv/Scripts/python.exe entrenamiento/auditoria/evidencia_reentrenamiento.py --guardar",
+ "descripcion": "Primer reentrenamiento mensual simulado (F7d): candidato frente al operativo en las dos semanas previas al corte; sin registro en MLflow.",
+ "hoy_simulado": "2026-12-11",
+ "corte": "2026-12-01",
+ "ventana_evaluacion": {
+  "desde": "2026-11-17",
+  "hasta_excl": "2026-12-01",
+  "dias": 14
+ },
+ "regla": {
+  "principales": {
+   "Ridge": [
+    "siguiente",
+    "hoy",
+    "manana_programa"
+   ],
+   "SARIMAX": [
+    "manana_preliminar"
+   ],
+   "LightGBM": [
+    "manana_programa"
+   ]
+  },
+  "evaluados": {
+   "Ridge": [
+    "siguiente",
+    "hoy",
+    "manana_programa"
+   ],
+   "SARIMAX": [
+    "siguiente",
+    "hoy",
+    "manana_programa",
+    "manana_preliminar"
+   ],
+   "LightGBM": [
+    "siguiente",
+    "hoy",
+    "manana_programa",
+    "manana_preliminar"
+   ]
+  },
+  "alfa_dm": 0.05
+ },
+ "respuesta_http": {
+  "codigo": 200,
+  "cuerpo": {
+   "estado": "no_apto",
+   "corte": "2026-12-01",
+   "decisiones": {
+    "Ridge": "no_apto",
+    "SARIMAX": "apto",
+    "LightGBM": "no_apto",
+    "par": "no_apto"
+   },
+   "versiones_candidato": {},
+   "run_id_mlflow": null
+  }
+ },
+ "duracion_s": 4.1,
+ "candidato_sha256": {
+  "weights.json": "60d98ead258b894680e6dbf78dac659a737c9c93e70e12955cad6f11762cb92c",
+  "next_weights.json": "410caa81664f9697963e14458bde34dd7b5f2cb3f8c8dd440f5bac7fabb4db80",
+  "models/config.json": "8d1fd5341bb69eb7b16cf4576210e6118d3e13984e61c808e36236f6d4ae0fca",
+  "models/trees.model": "964f944ca6bf4804d8d9e661b37bb7a332a410bfe067777ccb3b07162d6e946c"
+ },
+ "informe": {
+  "ventana": {
+   "dias": 14,
+   "inicio_emision": "2026-11-17",
+   "fin_emision": "2026-11-29",
+   "fin_objetivos": "2026-11-30",
+   "B": 8424,
+   "E": 8760
+  },
+  "n": {
+   "siguiente": 312,
+   "hoy": 3900,
+   "manana_programa": 7488,
+   "manana_preliminar": 7488
+  },
+  "familias": {
+   "Ridge": {
+    "principales": [
+     "siguiente",
+     "hoy",
+     "manana_programa"
+    ],
+    "evaluados": [
+     "siguiente",
+     "hoy",
+     "manana_programa"
+    ],
+    "escenarios": {
+     "siguiente": {
+      "n": 312,
+      "mae_candidato": 27.02403846153846,
+      "mae_operativo": 27.019214743589753,
+      "diferencia_mae": 0.004823717948706729,
+      "sesgo_candidato": -0.3538301282051114,
+      "sesgo_operativo": -1.0531891025641078,
+      "rmse_candidato": 37.17519613522312,
+      "rmse_operativo": 37.17197609828246,
+      "dm_diferencia": 0.004823717948711734,
+      "dm_estadistico": 0.0511687687111066,
+      "dm_p": 0.9591910381890365
+     },
+     "hoy": {
+      "n": 3900,
+      "mae_candidato": 38.76485064102565,
+      "mae_operativo": 39.37428910256411,
+      "diferencia_mae": -0.6094384615384598,
+      "sesgo_candidato": -4.318621153846152,
+      "sesgo_operativo": -6.090339102564105,
+      "rmse_candidato": 49.14645086836619,
+      "rmse_operativo": 49.75794189419891,
+      "dm_diferencia": -0.6094384615384625,
+      "dm_estadistico": -1.5062042630746029,
+      "dm_p": 0.13201474541711233
+     },
+     "manana_programa": {
+      "n": 7488,
+      "mae_candidato": 39.7652216880342,
+      "mae_operativo": 40.299991987179496,
+      "diferencia_mae": -0.5347702991452934,
+      "sesgo_candidato": -2.0297702991452997,
+      "sesgo_operativo": -4.0532077991453,
+      "rmse_candidato": 50.20499401758311,
+      "rmse_operativo": 50.84521774327564,
+      "dm_diferencia": -0.5347702991452995,
+      "dm_estadistico": -1.3293680095675156,
+      "dm_p": 0.18372658667182318
+     }
+    },
+    "decision": "no_apto"
+   },
+   "SARIMAX": {
+    "principales": [
+     "manana_preliminar"
+    ],
+    "evaluados": [
+     "siguiente",
+     "hoy",
+     "manana_programa",
+     "manana_preliminar"
+    ],
+    "escenarios": {
+     "siguiente": {
+      "n": 312,
+      "mae_candidato": 27.184246794871797,
+      "mae_operativo": 27.295801282051272,
+      "diferencia_mae": -0.11155448717947536,
+      "sesgo_candidato": -1.5586378205128273,
+      "sesgo_operativo": -1.9913301282051203,
+      "rmse_candidato": 37.2378369102773,
+      "rmse_operativo": 37.30975918937605,
+      "dm_diferencia": -0.1115544871794823,
+      "dm_estadistico": -1.7426346175827032,
+      "dm_p": 0.08139745910488427
+     },
+     "hoy": {
+      "n": 3900,
+      "mae_candidato": 41.062910897435906,
+      "mae_operativo": 41.599535256410256,
+      "diferencia_mae": -0.5366243589743505,
+      "sesgo_candidato": -4.768775000000001,
+      "sesgo_operativo": -6.057364743589742,
+      "rmse_candidato": 51.65754813917908,
+      "rmse_operativo": 52.28859290350551,
+      "dm_diferencia": -0.5366243589743589,
+      "dm_estadistico": -1.611065921072672,
+      "dm_p": 0.10716535516846437
+     },
+     "manana_programa": {
+      "n": 7488,
+      "mae_candidato": 42.08845886752137,
+      "mae_operativo": 42.49800747863249,
+      "diferencia_mae": -0.40954861111111995,
+      "sesgo_candidato": -3.604623397435898,
+      "sesgo_operativo": -5.152954059829065,
+      "rmse_candidato": 52.37540749999564,
+      "rmse_operativo": 52.91748924721549,
+      "dm_diferencia": -0.40954861111111157,
+      "dm_estadistico": -1.034029614269826,
+      "dm_p": 0.30112231896005914
+     },
+     "manana_preliminar": {
+      "n": 7488,
+      "mae_candidato": 45.7210797275641,
+      "mae_operativo": 45.88491319444446,
+      "diferencia_mae": -0.16383346688035516,
+      "sesgo_candidato": 14.627454594017093,
+      "sesgo_operativo": 13.641276709401708,
+      "rmse_candidato": 62.469604036247205,
+      "rmse_operativo": 62.46963705496759,
+      "dm_diferencia": -0.16383346688034242,
+      "dm_estadistico": -0.6284105291518557,
+      "dm_p": 0.529735041306787
+     }
+    },
+    "decision": "apto"
+   },
+   "LightGBM": {
+    "principales": [
+     "manana_programa"
+    ],
+    "evaluados": [
+     "siguiente",
+     "hoy",
+     "manana_programa",
+     "manana_preliminar"
+    ],
+    "escenarios": {
+     "siguiente": {
+      "n": 312,
+      "mae_candidato": 31.592916666666667,
+      "mae_operativo": 32.13682692307692,
+      "diferencia_mae": -0.5439102564102498,
+      "sesgo_candidato": 1.7881570512820497,
+      "sesgo_operativo": -2.8660096153846166,
+      "rmse_candidato": 40.86728060880703,
+      "rmse_operativo": 41.222626418584184,
+      "dm_diferencia": -0.5439102564102555,
+      "dm_estadistico": -0.3316218299983244,
+      "dm_p": 0.7401748335907044
+     },
+     "hoy": {
+      "n": 3900,
+      "mae_candidato": 37.477327564102566,
+      "mae_operativo": 38.613913461538466,
+      "diferencia_mae": -1.1365858974359,
+      "sesgo_candidato": 1.1511480769230746,
+      "sesgo_operativo": -3.721441666666667,
+      "rmse_candidato": 48.19982089293047,
+      "rmse_operativo": 49.04435165217676,
+      "dm_diferencia": -1.1365858974358973,
+      "dm_estadistico": -1.1824262633734162,
+      "dm_p": 0.2370366073087542
+     },
+     "manana_programa": {
+      "n": 7488,
+      "mae_candidato": 38.40812032585471,
+      "mae_operativo": 37.90197849893163,
+      "diferencia_mae": 0.5061418269230771,
+      "sesgo_candidato": 10.7780422008547,
+      "sesgo_operativo": 5.554564636752136,
+      "rmse_candidato": 49.50063346228749,
+      "rmse_operativo": 48.359234619771954,
+      "dm_diferencia": 0.5061418269230752,
+      "dm_estadistico": 0.26938265449012677,
+      "dm_p": 0.7876352326917275
+     },
+     "manana_preliminar": {
+      "n": 7488,
+      "mae_candidato": 47.78574452457266,
+      "mae_operativo": 48.56106637286325,
+      "diferencia_mae": -0.775321848290595,
+      "sesgo_candidato": 23.640048076923076,
+      "sesgo_operativo": 20.303910256410255,
+      "rmse_candidato": 64.39380026094081,
+      "rmse_operativo": 65.20551411862618,
+      "dm_diferencia": -0.7753218482905985,
+      "dm_estadistico": -1.3250099191236187,
+      "dm_p": 0.18516786142352792
+     }
+    },
+    "decision": "no_apto"
+   }
+  },
+  "decisiones": {
+   "Ridge": "no_apto",
+   "SARIMAX": "apto",
+   "LightGBM": "no_apto"
+  },
+  "decision_par": "no_apto",
+  "alfa_dm": 0.05,
+  "candidato_evaluacion": {
+   "fin_entrenamiento": "2026-11-16"
+  },
+  "operativo": {
+   "vigencia_desde": {
+    "Ridge": "2026-11-01",
+    "SARIMAX": "2026-11-01",
+    "LightGBM": "2026-11-01"
+   }
+  },
+  "avisos": {
+   "operativo_en_muestra": false,
+   "operativo_en_muestra_por_familia": {
+    "Ridge": false,
+    "SARIMAX": false,
+    "LightGBM": false
+   }
+  },
+  "corte": "2026-12-01",
+  "horas": 8760,
+  "sha256_datos": "874537218a3840b0fde39bc3daff7d2c5b64e4210b041b178b59e576c0d8aed8",
+  "fin_entrenamiento": "2026-11-30",
+  "ventana_dias": 14,
+  "motivo": "mensual",
+  "corrida": "20261205T164432-mensual",
+  "operativo_origen": {
+   "fuente": "archivos del repositorio",
+   "sha256": {
+    "weights.json": "6f669df527b628b62a9b915c208e9521e34f6a78fc63779a0617d150eca2b69b",
+    "next_weights.json": "3a35ca8d0fe04a99613830b5a696af8cec6a54d3bb6adf500842b012de8b473b",
+    "models/config.json": "b076663ae392eddadba378cfb004ca8c8dd60ae06b1aaf439ba15b9a20cb3c03",
+    "models/trees.model": "6989b5aa4ebdc282c4753d822cea30e5de0faebe969666d0988e13a69c156a91"
+   }
+  },
+  "dias_agregados": []
+ },
+ "reproduccion_produccion": {
+  "corte": "2026-11-01",
+  "archivos": {
+   "weights.json": {
+    "igual_bit_a_bit": false,
+    "max_dif": 2.9559688030644793e-15,
+    "equivalente": true
+   },
+   "next_weights.json": {
+    "igual_bit_a_bit": false,
+    "max_dif": 5.592748486549226e-15,
+    "equivalente": true
+   },
+   "models/config.json": {
+    "igual_bit_a_bit": false,
+    "max_dif": 5.542233338928781e-13,
+    "equivalente": true,
+    "feriados_entrenados_iguales": true,
+    "feriados_posteriores_agregados": [
+     "2026-12-24",
+     "2026-12-25",
+     "2026-12-31",
+     "2027-01-01",
+     "2027-03-25",
+     "2027-03-26",
+     "2027-03-27",
+     "2027-05-01",
+     "2027-06-30",
+     "2027-09-15",
+     "2027-10-20",
+     "2027-11-01",
+     "2027-12-24",
+     "2027-12-25",
+     "2027-12-31"
+    ]
+   },
+   "models/trees.model": {
+    "igual_bit_a_bit": true,
+    "equivalente": true
+   }
+  }
+ }
+}

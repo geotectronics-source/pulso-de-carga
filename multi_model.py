@@ -2,6 +2,7 @@
 from datetime import date
 from functools import lru_cache
 import json
+import sys
 import numpy as np
 from engine import ROOT
 
@@ -47,6 +48,39 @@ def seasonal_fit(residual, design):
 
 
 @lru_cache
+def feriados_dias():
+    """{índice de día desde EPOCH: primera hora feriada} de models/feriados.json.
+
+    Se lee siempre del código (ROOT), no de la release: el calendario es un dato del país que se
+    mantiene a mano cada año y una release vieja no debe olvidar los feriados que vienen."""
+    dias = json.loads((ROOT / "models" / "feriados.json").read_text(encoding="utf8"))["dias"]
+    return {(date.fromisoformat(d) - EPOCH).days: int(h) for d, h in dias.items()}
+
+
+def holiday_hours(spec):
+    """Calendario unido {str(día): primera hora feriada} para la inferencia.
+
+    config.json solo trae los feriados de los datos con que se entrenó (hasta el corte); sin la
+    unión, el 24, 25 y 31 de diciembre o el 1 de enero siguientes se tratarían como días normales.
+    En los días ENTRENADOS (antes de valid_from_hour) manda el spec: es lo que vio el entrenamiento.
+    Los días posteriores salen siempre de models/feriados.json, aunque el spec los traiga (una release
+    reentrenada copia los feriados futuros del calendario de su momento): así una corrección posterior
+    del calendario, como el traslado anual del Día del Ejército, se aplica sin reentrenar.
+    Si feriados.json no se puede leer, se usa solo el spec y se avisa: un error de edición del
+    calendario no debe impedir la emisión."""
+    try:
+        externos = feriados_dias()
+    except Exception as exc:  # noqa: BLE001 - el calendario es un complemento, no un requisito
+        print(f"ADVERTENCIA: models/feriados.json no se pudo leer ({exc!r}); se usan solo los feriados "
+              "del modelo.", file=sys.stderr, flush=True)
+        return dict(spec["holiday_hours"])
+    entrenado = spec["valid_from_hour"] // 24
+    union = {str(k): h for k, h in externos.items() if k >= entrenado}
+    union.update({k: h for k, h in spec["holiday_hours"].items() if int(k) < entrenado})
+    return union
+
+
+@lru_cache
 def bundle(root=ROOT):
     spec = json.loads((root / "models" / "config.json").read_text())
     path = str(root / "models" / "trees.model")
@@ -74,8 +108,9 @@ def alternatives(state, cut, plan, past, root=ROOT):
     recent = state["previous"] if not cut else state["readings"][cut-1]
     prior = np.arange(origin-25, origin)
     target = np.arange(origin, start+48)
+    calendario = holiday_hours(spec)
     def holidays(idx):
-        return np.asarray([spec["holiday_hours"].get(str(i//24), 24) <= i%24 for i in idx])
+        return np.asarray([calendario.get(str(i//24), 24) <= i%24 for i in idx])
     def lookup(i):
         if i >= origin:
             raise ValueError("Lectura posterior al último cierre")

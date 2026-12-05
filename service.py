@@ -428,6 +428,8 @@ from consulta_api import router as consulta_router
 app.include_router(consulta_router)
 from asistente import router as asistente_router
 app.include_router(asistente_router)
+from deriva import router as deriva_router
+app.include_router(deriva_router)
 class Tablero(StaticFiles):
     """dist/ con «Cache-Control: no-cache»: el navegador revalida (ETag → 304) y no muestra un tablero viejo tras un despliegue."""
     async def get_response(self,path,scope):

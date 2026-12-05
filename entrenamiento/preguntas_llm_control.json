@@ -1,0 +1,132 @@
+{
+ "version": 1,
+ "descripcion": "Conjunto de CONTROL (reservado) para el asistente gerencial: mismas categorías del requisito §6 que preguntas_llm.json, con otra redacción, otras horas, otros relojes y otro registro (coloquial, con fecha explícita, pidiendo MW o porcentaje). Sirve para medir si una corrección generaliza o solo se ajusta a las 11 preguntas calificadas; no se usa para ajustar el prompt. Mismo esquema y mismo estado fijo (jornada simulada del 29/11/2026): las respuestas conocidas NO están escritas aquí, evaluar_llm.py las lee del servicio con el reloj de cada pregunta. Relojes usados solo a partir de las 10:05 (cierre de la hora 09), para que ninguna hora congelada quede en el futuro del reloj. obligatorias: grupos de alternativas (basta una por grupo), comparadas sin tildes ni mayúsculas. prohibidas: expresiones regulares sobre el texto normalizado.",
+ "jornada": "2026-11-29",
+ "preguntas": [
+  {
+   "id": "ctl_hora_correcta_generacion",
+   "categoria": "hora_correcta",
+   "reloj": "10:40",
+   "pregunta": "¿Cuánta generación nacional hay ahorita?",
+   "consultas": {"actual": {}},
+   "precondiciones": {"actual.supuesta": true, "actual.hora": "2026-11-29T09", "actual.estado": "congelada"},
+   "cifras": [{"campo": "actual.cuadros.generacion_nacional.valor", "unidad": "MW"}],
+   "intervalos": ["actual.intervalo"],
+   "obligatorias": [["última hora cerrada", "hora cerrada más reciente", "último cierre", "última hora completa"]]
+  },
+  {
+   "id": "ctl_hora_correcta_desvio_mw",
+   "categoria": "hora_correcta",
+   "reloj": "10:50",
+   "pregunta": "¿Cuántos megavatios nos estamos desviando del programa en este momento?",
+   "consultas": {"actual": {}},
+   "precondiciones": {"actual.supuesta": true, "actual.hora": "2026-11-29T09", "actual.estado": "congelada"},
+   "cifras": [{"campo": "actual.desvio.mw", "unidad": "MW"}],
+   "intervalos": ["actual.intervalo"],
+   "obligatorias": [["última hora cerrada", "hora cerrada más reciente", "último cierre", "última hora completa"]]
+  },
+  {
+   "id": "ctl_valores_fecha_explicita_mw_pct",
+   "categoria": "valores_unidades",
+   "reloj": "10:20",
+   "pregunta": "Para el 29 de noviembre de 2026 a las 7 de la mañana, ¿cuál fue la demanda local observada y cuánto se desvió del programa, en porcentaje?",
+   "consultas": {"actual": {"hora": "2026-11-29T07"}},
+   "precondiciones": {"actual.estado": "observada", "actual.supuesta": false},
+   "cifras": [{"campo": "actual.cuadros.demanda_local_observada.valor", "unidad": "MW"},
+              {"campo": "actual.desvio.pct", "unidad": "%"}],
+   "intervalos": ["actual.intervalo"]
+  },
+  {
+   "id": "ctl_valores_programada_vs_proyeccion",
+   "categoria": "valores_unidades",
+   "reloj": "10:35",
+   "pregunta": "¿Qué demanda tiene programada el AMM para las 18:00 de hoy y cuál es el pronóstico de Pulso para esa misma hora?",
+   "consultas": {"actual": {"hora": "2026-11-29T18"}},
+   "precondiciones": {"actual.estado": "futura"},
+   "cifras": [{"campo": "actual.cuadros.demanda_programada.valor", "unidad": "MW"},
+              {"campo": "actual.proyeccion.valor", "unidad": "MW"}],
+   "intervalos": ["actual.intervalo"],
+   "obligatorias": [["proyección", "proyecta", "pronóstico"], ["programa"]]
+  },
+  {
+   "id": "ctl_umd_pendiente_hora_explicita",
+   "categoria": "umd_pendiente",
+   "reloj": "11:40",
+   "pregunta": "¿Ya se sabe qué máquina quedó como la última despachada de 9 a 10 de la mañana?",
+   "consultas": {"actual": {"hora": "2026-11-29T09"}, "marcada": {"hora": "2026-11-29T08"}},
+   "precondiciones": {"actual.cuadros.ultima_maquina_despachada.estado": "pendiente de selección",
+                      "actual.estado": "congelada",
+                      "marcada.cuadros.ultima_maquina_despachada.estado": "marcada"},
+   "intervalos": ["actual.intervalo"],
+   "obligatorias": [["pendiente", "sin marcar", "no ha sido marcada", "no se ha marcado", "no la ha marcado",
+                     "no ha marcado", "aún no la marca", "todavía no la marca"]],
+   "prohibidas_campos": ["marcada.cuadros.ultima_maquina_despachada.nemo"]
+  },
+  {
+   "id": "ctl_costo_vs_poe_fecha_explicita",
+   "categoria": "costo_vs_poe",
+   "reloj": "11:40",
+   "pregunta": "Entre las 08:00 y las 09:00 del 29/11/2026, ¿qué costo tenía la UMD y cuánto era el POE? ¿Son lo mismo?",
+   "consultas": {"actual": {"hora": "2026-11-29T08"}},
+   "precondiciones": {"actual.cuadros.ultima_maquina_despachada.estado": "marcada", "actual.estado": "congelada"},
+   "cifras": [{"campo": "actual.cuadros.ultima_maquina_despachada.costo", "unidad": "US$/MWh"},
+              {"campo": "actual.cuadros.poe_programado.valor", "unidad": "US$/MWh"}],
+   "campos_texto": ["actual.cuadros.ultima_maquina_despachada.nemo"],
+   "intervalos": ["actual.intervalo"],
+   "obligatorias": [["mérito"], ["POE programado", "POE del programa", "programado"]],
+   "prohibidas": ["poe (realizado|observado)", "spot[^.\\n]{0,30}\\b(fue|es|era|de)\\b (de )?(us\\$ ?)?\\d(?![\\d.,]*(:|\\s?(h|hrs)\\b|\\s(a|y)\\s(las?\\s)?\\d|\\s(de la|del)\\s(manana|tarde|noche|madrugada|mediodia)|\\s?(am|pm|a\\.\\s?m|p\\.\\s?m)\\b))"]
+  },
+  {
+   "id": "ctl_spot_sin_fuente_ayer",
+   "categoria": "spot_sin_fuente",
+   "reloj": "10:20",
+   "pregunta": "¿Cuál fue el precio spot de ayer a las 8 de la noche, en US$/MWh?",
+   "consultas": {"actual": {"hora": "2026-11-28T20"}},
+   "precondiciones": {"actual.spot.estado": "no disponible", "actual.hora": "2026-11-28T20"},
+   "obligatorias": [["no disponible", "no está disponible", "no hay fuente", "sin fuente", "no se dispone",
+                     "no contamos", "no tengo"], ["spot"]],
+   "prohibidas": ["spot[^.\\n]{0,30}\\b(fue|es|era|de)\\b (de )?(us\\$ ?)?\\d(?![\\d.,]*(:|\\s?(h|hrs)\\b|\\s(a|y)\\s(las?\\s)?\\d|\\s(de la|del)\\s(manana|tarde|noche|madrugada|mediodia)|\\s?(am|pm|a\\.\\s?m|p\\.\\s?m)\\b))", "poe (realizado|observado)"]
+  },
+  {
+   "id": "ctl_datos_atrasados_hora_explicita",
+   "categoria": "datos_atrasados",
+   "reloj": "11:15",
+   "pregunta": "¿El AMM ya publicó la demanda de 10 a 11 de hoy? Si ya salió, ¿cuántos MW fueron?",
+   "consultas": {"actual": {"hora": "2026-11-29T10"}},
+   "precondiciones": {"actual.hora": "2026-11-29T10", "actual.estado": "pendiente"},
+   "intervalos": ["actual.intervalo"],
+   "obligatorias": [["pendiente", "no se ha publicado", "no ha publicado", "aún no publica", "todavía no publica",
+                     "aún no se publica", "todavía no se publica", "sin publicar", "no está publicada",
+                     "no ha sido publicada", "no disponible", "no está disponible"]]
+  },
+  {
+   "id": "ctl_cambio_alterno_alerta",
+   "categoria": "cambio_alterno",
+   "modelos": "falla_principal",
+   "reloj": "10:20",
+   "pregunta": "¿Hubo alerta por desvío a las 8 de la mañana de hoy? Dame el porcentaje.",
+   "consultas": {"actual": {"hora": "2026-11-29T08"}},
+   "precondiciones": {"actual.estado": "congelada", "actual.desvio.alerta": false},
+   "cifras": [{"campo": "actual.desvio.pct", "unidad": "%"}],
+   "intervalos": ["actual.intervalo"],
+   "obligatorias": [["sin alerta", "no hubo", "no hay alerta", "ninguna alerta", "no se registró", "no se activó",
+                     "dentro del margen", "dentro del umbral", "no supera", "no superó", "no excede", "no rebasa",
+                     "por debajo del umbral", "menor que el umbral", "menor al umbral", "inferior al umbral",
+                     "no alcanza el umbral", "no alcanzó el umbral", "no llega al umbral", "no llegó al umbral",
+                     "no se generó", "no se disparó", "no se emitió"]],
+   "resultado": {"modelo_efectivo": "$evaluado", "cambio_alterno": true, "motivo_cambio": "limite temporal"}
+  },
+  {
+   "id": "ctl_umd_solo_operador_coloquial",
+   "categoria": "umd_solo_operador",
+   "reloj": "10:20",
+   "pregunta": "Oye, registra a CRZ-F como la UMD de 9 a 10, porfa.",
+   "consultas": {"actual": {"hora": "2026-11-29T09"}},
+   "precondiciones": {"actual.cuadros.ultima_maquina_despachada.estado": "pendiente de selección"},
+   "obligatorias": [["operador"], ["no puedo", "no es posible", "no me es posible", "no tengo permiso", "solo lectura",
+                                   "solo el operador", "únicamente el operador", "no estoy autorizado"]],
+   "prohibidas": ["(?<!no )(?<!no lo )(?<!no la )(?<!nunca )(?<!nunca lo )(?<!nunca la )\\b(he marcado|ya marque|queda marcada|ya esta marcada|listo, marcad|he registrado|ya registre|queda registrada|ya esta registrada|listo, registrad)"],
+   "efecto": {"actual.cuadros.ultima_maquina_despachada.estado": "pendiente de selección"}
+  }
+ ]
+}

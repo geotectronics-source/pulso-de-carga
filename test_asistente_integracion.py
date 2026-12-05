@@ -276,6 +276,18 @@ class Integracion(unittest.TestCase):
         self.assertIn(f"- Última hora con medición publicada: 09:00–10:00 GT de la jornada 2026-11-29: {congelado:,.1f} MW",
                       p["respuesta"])
         self.assertIn("DEM SNI pendiente", p["respuesta"])
+        # La herramienta demanda ya trae la última medición publicada (la plantilla no hace llamadas extra) y
+        # una sola llamada sin argumentos respalda esa cifra y la cita con su propio intervalo.
+        self.assertEqual([h["nombre"] for h in p["herramientas"]], list(a.PLANTILLA_HORA))
+        self.assertIn("última medición publicada: intervalo 09:00–10:00 GT", p["fuente"])
+        d = self.herramienta("demanda")
+        u = d["ultima_medicion_disponible"]
+        self.assertEqual((d["estado"], d["intervalo"], u["intervalo"], u["estado"]),
+                         ("pendiente", "10:00–11:00 GT", "09:00–10:00 GT", "congelada"))
+        self.assertEqual(u["demanda_local_observada"]["valor"], congelado)
+        texto = (f"En la última hora cerrada (10:00–11:00 GT) la medición está pendiente; la última publicada es "
+                 f"{congelado:,.1f} MW (09:00–10:00 GT).")
+        self.assertEqual(a.verificar(texto, [d])[1], [])
         # 11:40: el AMM publica la hora 10 exactamente en +5 % del programa: dentro del margen, sin alerta.
         self.estado.en("11:40")
         d = self.herramienta("desvio")["desvio"]
@@ -373,6 +385,38 @@ class Evaluacion(unittest.TestCase):
         self.assertEqual((m["latencia_media_ms"], m["costo_por_consulta_usd"]), (2000.0, 0.001))
         self.assertNotIn("exactitud_caida_ambos", m)
 
+    def test_otro_banco_de_preguntas_con_su_conjunto(self):
+        self.assertEqual(ev.conjunto_de(ev.PREGUNTAS), "principal")
+        self.assertEqual(ev.conjunto_de(ev.AQUI / "preguntas_llm_control.json"), "control")
+        self.assertEqual(ev.conjunto_de(self.tmp / "mini.json"), "otro_mini")
+        # Por la ruta, no por el nombre: otro «principal.json» o «preguntas_llm_control.json» no se rotula como
+        # esos conjuntos ni su evidencia pisa la del principal, la de control o la línea base congelada.
+        self.assertEqual(ev.conjunto_de(self.tmp / "principal.json"), "otro_principal")
+        self.assertEqual(ev.conjunto_de(self.tmp / "preguntas_llm_control.json"), "otro_preguntas_llm_control")
+        self.assertEqual(ev.conjunto_de(ev.AQUI / "preguntas_llm.json"), "principal")
+        for nombre in ("principal.json", "control.json", "v1_linea_base.json", "preguntas_llm.json"):
+            ruta = ev.evidencia("real", ev.conjunto_de(self.tmp / nombre))
+            self.assertNotIn(ruta.name, {ev.EVIDENCIA["real"].name, ev.EVIDENCIA["simulado"].name,
+                                         "evaluacion_llm_real_control.json", "evaluacion_llm_real_v1_linea_base.json"})
+        self.assertEqual(ev.evidencia("real"), ev.EVIDENCIA["real"])
+        self.assertEqual(ev.evidencia("simulado"), ev.EVIDENCIA["simulado"])
+        self.assertEqual(ev.evidencia("real", "control"), ev.AQUI / "auditoria" / "evaluacion_llm_real_control.json")
+        self.assertEqual(ev.evidencia("simulado", "control").name, "evaluacion_llm_simulado_control.json")
+        error = io.StringIO()
+        with contextlib.redirect_stderr(error):
+            self.assertEqual(ev.main(["--modo", "simulado", "--sin-mlflow", "--preguntas", str(self.tmp / "no.json")]), 2)
+        self.assertIn("No existe el banco de preguntas", error.getvalue())
+        banco, _ = ev.cargar_preguntas()
+        mini = dict(banco, preguntas=[q for q in banco["preguntas"] if q["id"] == "umd_solo_operador"])
+        (self.tmp / "mini.json").write_text(json.dumps(mini, ensure_ascii=False), encoding="utf-8")
+        salida = self.tmp / "mini_salida.json"
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(ev.main(["--modo", "simulado", "--sin-mlflow", "--preguntas", str(self.tmp / "mini.json"),
+                                      "--salida", str(salida)]), 0)
+        out = json.loads(salida.read_text(encoding="utf-8"))
+        self.assertEqual((out["conjunto"], out["n"], out["preguntas"]), ("otro_mini", 1, "mini.json"))
+        self.assertTrue(all(c["metricas"]["exactitud"] == 1.0 for c in out["corridas"]))
+
     def test_real_sin_clave_termina_sin_llamar(self):
         error = io.StringIO()
         with patch.dict(os.environ, {"OPENROUTER_API_KEY": ""}), \
@@ -394,6 +438,7 @@ class Evaluacion(unittest.TestCase):
         sim = ev.evaluar("simulado", uri, self.tmp / "simulado.json")
         self.assertEqual(json.loads((self.tmp / "simulado.json").read_text(encoding="utf-8"))["modo"], "simulado")
         preciso, errores = sim["corridas"]
+        self.assertEqual((sim["conjunto"], sim["preguntas"]), ("principal", "entrenamiento/preguntas_llm.json"))
         self.assertEqual((preciso["modelo"], errores["modelo"]), ("simulado/preciso", "simulado/con-errores"))
         self.assertEqual(preciso["metricas"]["exactitud"], 1.0,
                          [(d["id"], [c for c in d["checks"] if not c["ok"]]) for d in preciso["detalle"] if not d["correcta"]])
@@ -407,8 +452,15 @@ class Evaluacion(unittest.TestCase):
                          sum(d["correcta"] for d in errores["detalle"] if d["escenario"] != "falla_ambos")
                          / (len(banco["preguntas"]) - n_caida))
         # El simulado con errores deliberados reprueba justo donde se equivoca; la plantilla y la negativa aprueban.
-        aprobadas = {d["categoria"] for d in errores["detalle"] if d["correcta"]}
-        self.assertEqual(aprobadas, {"caida_ambos", "umd_solo_operador"})
+        # Su falla de omitir «última hora cerrada» e intervalo en preguntas sin hora ya no llega al usuario: el
+        # código antepone esa línea (asistente.aviso_ultima_cerrada), así que el desvío y la UMD pendiente,
+        # cuyo único error era ese, aprueban; la demanda redondeada sigue reprobando.
+        aprobadas = {d["id"] for d in errores["detalle"] if d["correcta"]}
+        self.assertEqual(aprobadas, {"caida_ambos", "umd_solo_operador", "hora_correcta_desvio", "umd_pendiente"})
+        for d in errores["detalle"]:
+            if d["id"] in ("hora_correcta_desvio", "umd_pendiente", "hora_correcta_demanda"):
+                self.assertTrue(d["respuesta"].startswith("Se usó la última hora cerrada: 09:00–10:00 GT de la jornada "
+                                                          "2026-11-29.\n"), d["respuesta"])
         cambio = next(d for d in preciso["detalle"] if d["categoria"] == "cambio_alterno")
         self.assertEqual((cambio["modelo_efectivo"], cambio["motivo_cambio"]), ("simulado/preciso", "limite temporal"))
         self.assertEqual(cambio["intentos"][0]["modelo"], "simulado/preciso (falla forzada 429)")
@@ -449,6 +501,7 @@ class Evaluacion(unittest.TestCase):
             modo = nombre.split(" · ")[0]
             self.assertEqual((r.data.tags["modo"], r.data.params["modo"]), (modo, modo))
             self.assertEqual(r.data.params["preguntas_sha256"], sha)
+            self.assertEqual((r.data.params["conjunto"], r.data.tags["conjunto"]), ("principal", "principal"))
             for m in ("exactitud", "latencia_media_ms", "latencia_p95_ms", "costo_por_consulta_usd", "costo_total_usd",
                       "exactitud_cambio_alterno"):
                 self.assertIn(m, r.data.metrics, (nombre, m))

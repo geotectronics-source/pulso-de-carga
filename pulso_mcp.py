@@ -8,10 +8,12 @@ readOnlyHint=True. Marcar la UMD sigue siendo exclusivo del operador en la pesta
 Herramientas (nombres fijos del contrato F5)
   fecha_hora_actual()                         reloj de Guatemala y última hora cerrada
   demanda(fecha, hora)                        demanda observada y programada, generación e interconexión
+                                              (si la medición está pendiente, ultima_medicion_disponible)
   proyeccion(fecha, hora)                     proyección vigente (modelo, emisión, corte) frente al programa
   desvio(fecha, hora)                         real frente al programa: MW, %, alerta y referencia
-  ultima_maquina_despachada(fecha, hora)      UMD marcada con su costo o «pendiente de selección»
-  costo_y_poe(fecha, hora)                    costo de mérito de la UMD, POE programado y spot «no disponible»
+  ultima_maquina_despachada(fecha, hora)      UMD marcada (nemo y planta) con su costo o «pendiente de selección»
+  costo_y_poe(fecha, hora)                    costo de mérito de la UMD, POE programado, su diferencia
+                                              (poe_menos_costo_umd, del servicio) y spot «no disponible»
   resumen_jornada(fecha)                      las 24 horas de la jornada con su resumen
   reporte_hora(fecha, hora)                   texto del reporte horario archivado, si existe
 
@@ -39,7 +41,7 @@ import functools
 import logging
 import os
 import re
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from typing import Any
 
 import httpx
@@ -191,17 +193,63 @@ async def fecha_hora_actual() -> dict[str, Any]:
     return await _get("/api/consulta/ahora")
 
 
+MAX_ATRAS = 3    # horas hacia atrás para buscar la última medición publicada (igual que la plantilla)
+
+
+async def ultima_medicion(clave: str | None) -> dict | None:
+    """Última hora anterior a «clave» (AAAA-MM-DDTHH) con DEM SNI publicado, hasta MAX_ATRAS horas
+    atrás (cruza la medianoche, sin salir de DIA_MIN): {hora, dia, intervalo, estado,
+    demanda_local_observada, procedencia}. None si no la hay o si el servicio falla al buscarla (la
+    herramienta no falla por eso). Solo lee el servicio: no calcula cifras."""
+    try:
+        inicio = datetime.strptime(str(clave), "%Y-%m-%dT%H")
+    except ValueError:
+        return None
+    for atras in range(1, MAX_ATRAS + 1):
+        previa = inicio - timedelta(hours=atras)
+        if previa.date() < DIA_MIN:
+            return None
+        try:
+            datos = await _get("/api/consulta/hora", {"hora": previa.strftime("%Y-%m-%dT%H")})
+        except ErrorConsulta:
+            return None
+        cuadro = (datos.get("cuadros") or {}).get("demanda_local_observada") or {}
+        if cuadro.get("valor") is not None:
+            return dict({k: datos.get(k) for k in ("hora", "dia", "intervalo", "estado")},
+                        demanda_local_observada=cuadro, procedencia=datos.get("procedencia"))
+    return None
+
+
 @mcp.tool(annotations=LECTURA)
 @_seguro
 async def demanda(fecha: str | None = None, hora: int | None = None) -> dict[str, Any]:
     """Demanda local observada (DEM SNI del AMM), demanda programada (DEM/Local del programa),
     generación nacional (suma de 7 tecnologías) e interconexión observada de una hora, en MW, con
     su intervalo GT, estado (congelada, observada, pendiente o futura) y procedencia. fecha
-    AAAA-MM-DD y hora 0..23; sin ambas, la última hora cerrada."""
+    AAAA-MM-DD y hora 0..23; sin ambas, la última hora cerrada. Si la medición de la hora está
+    «pendiente» (el AMM aún no la publica), incluye ultima_medicion_disponible: la última hora
+    anterior con DEM SNI publicado (hasta 3 horas atrás), con SU propio intervalo GT; es otra hora,
+    no la medición de la hora pendiente. Si es nula, ya se buscó y no hay: no hace falta consultar
+    las horas anteriores."""
     datos = await _hora(fecha, hora)
     c = datos["cuadros"]
-    return dict(_base(datos), **{k: c[k] for k in ("demanda_local_observada", "demanda_programada",
-                                                    "generacion_nacional", "interconexion_observada")})
+    nota = previa = None
+    buscada = datos.get("estado") == "pendiente" and bool(datos.get("hora"))
+    if buscada:
+        previa = await ultima_medicion(datos["hora"])
+        if previa:
+            nota = (f"Medición de {datos.get('intervalo')} pendiente; la última hora con medición publicada es "
+                    f"{previa.get('intervalo')} de la jornada {previa.get('dia')} (ultima_medicion_disponible).")
+        else:
+            nota = (f"Medición de {datos.get('intervalo')} pendiente; tampoco hay medición publicada en las "
+                    f"{MAX_ATRAS} horas anteriores (ultima_medicion_disponible nula: ya se buscó).")
+    out = dict(_base(datos, nota), **{k: c[k] for k in ("demanda_local_observada", "demanda_programada",
+                                                         "generacion_nacional", "interconexion_observada")})
+    if buscada:
+        # Presente (None si no la hay) siempre que la hora está pendiente: dice que la búsqueda ya se hizo
+        # y nadie (la plantilla, el modelo) necesita repetirla.
+        out["ultima_medicion_disponible"] = previa
+    return out
 
 
 @mcp.tool(annotations=LECTURA)
@@ -234,9 +282,10 @@ async def desvio(fecha: str | None = None, hora: int | None = None) -> dict[str,
 @_seguro
 async def ultima_maquina_despachada(fecha: str | None = None, hora: int | None = None) -> dict[str, Any]:
     """Última máquina despachada (UMD) de una hora: la unidad que marcó el operador en la lista LDM
-    con su costo en US$/MWh, o «pendiente de selección» si aún no la marca. Solo el operador puede
-    marcarla desde la pestaña Operación. fecha AAAA-MM-DD y hora 0..23; sin ambas, la última hora
-    cerrada."""
+    con su costo en US$/MWh, o «pendiente de selección» si aún no la marca. «nemo» es el código
+    (nemotécnico) que identifica la unidad y «planta» su nombre: cítela como «nemo (planta)». Solo
+    el operador puede marcarla desde la pestaña Operación. fecha AAAA-MM-DD y hora 0..23; sin ambas,
+    la última hora cerrada."""
     datos = await _hora(fecha, hora)
     return dict(_base(datos), ultima_maquina_despachada=datos["cuadros"]["ultima_maquina_despachada"],
                 regla="Solo el operador puede marcar la UMD desde la pestaña Operación.")
@@ -245,21 +294,26 @@ async def ultima_maquina_despachada(fecha: str | None = None, hora: int | None =
 @mcp.tool(annotations=LECTURA)
 @_seguro
 async def costo_y_poe(fecha: str | None = None, hora: int | None = None) -> dict[str, Any]:
-    """Distingue tres precios de una hora: el costo de mérito de la UMD marcada (US$/MWh), el POE
-    programado con su central (valor del programa diario, no observado) y el precio spot realizado,
-    que se informa «no disponible» porque no hay fuente observada verificable. fecha AAAA-MM-DD y
-    hora 0..23; sin ambas, la última hora cerrada."""
+    """Distingue tres precios de una hora: el costo de mérito de la UMD marcada (US$/MWh; la unidad
+    se identifica por su código «nemo» y su «planta»), el POE programado con su central (valor del
+    programa diario, no observado) y el precio spot realizado, que se informa «no disponible» porque
+    no hay fuente observada verificable. poe_menos_costo_umd trae ya calculada la diferencia POE
+    programado − costo de mérito (con signo; None si la UMD está pendiente o el POE no tiene dato).
+    fecha AAAA-MM-DD y hora 0..23; sin ambas, la última hora cerrada."""
     datos = await _hora(fecha, hora)
     c = datos["cuadros"]
     umd = c["ultima_maquina_despachada"]
     costo = {k: umd.get(k) for k in ("estado", "nemo", "planta", "costo", "unidad", "archivo", "marcada")}
     return dict(
-        _base(datos), costo_merito_umd=costo, poe_programado=c["poe_programado"], spot=datos.get("spot"),
+        _base(datos), costo_merito_umd=costo, poe_programado=c["poe_programado"],
+        poe_menos_costo_umd=datos.get("poe_menos_costo_umd"), spot=datos.get("spot"),
         explicacion=("Costo de mérito: costo de la última máquina despachada que marcó el operador en la lista "
-                     "LDM del programa (si no la ha marcado, «pendiente de selección»). POE programado: precio "
-                     "de la hoja POE del programa diario del AMM con su central generadora; es un valor "
-                     "programado, no un precio observado. Precio spot realizado: no disponible, porque Pulso no "
-                     "tiene una fuente observada verificable de ese precio."))
+                     "LDM del programa (si no la ha marcado, «pendiente de selección»); la unidad es su código "
+                     "nemo y su planta. POE programado: precio de la hoja POE del programa diario del AMM con su "
+                     "central generadora; es un valor programado, no un precio observado. Diferencia POE "
+                     "programado − costo de mérito: campo poe_menos_costo_umd, calculado por el servicio (None si "
+                     "la UMD está pendiente o el POE no tiene dato). Precio spot realizado: no disponible, porque "
+                     "Pulso no tiene una fuente observada verificable de ese precio."))
 
 
 @mcp.tool(annotations=LECTURA)

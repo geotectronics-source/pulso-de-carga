@@ -541,5 +541,119 @@ class K_Correcciones(Consulta):
         self.assertIsNone(self.herramienta("demanda", fecha="2026-11-29").get("error"))
 
 
+# --------------------------------------------------------------------------- correcciones de la evaluación real del LLM
+CUADROS = {"demanda_local_observada", "demanda_programada", "generacion_nacional", "interconexion_observada",
+           "ser_i_programado", "mex_i_programado", "ultima_maquina_despachada", "poe_programado"}
+
+
+class L_DiferenciaPoeCosto(Consulta):
+    unidad = C_Umd.unidad
+
+    def test_poe_menos_costo_umd_calculado_por_el_servicio(self):
+        self.en(t(D29, 14, 40))
+        sin = self.hora("2026-11-29T13")
+        self.assertIsNone(sin["poe_menos_costo_umd"])                           # UMD pendiente de selección
+        self.assertIsNone(self.herramienta("costo_y_poe", fecha="2026-11-29", hora=13)["poe_menos_costo_umd"])
+        pos, (nemo, _, _, costo) = self.unidad(13)
+        self.assertEqual(self.api.put(f"/api/operacion/{D29}/umd/13", json=dict(
+            file="WEB29112026V1.xlsx", position=pos, nemo=nemo)).status_code, 200)
+        x = self.hora("2026-11-29T13")
+        poe = x["cuadros"]["poe_programado"]["valor"]
+        esperado = float(round(Decimal(str(poe)) - Decimal(str(costo)), 2))
+        d = x["poe_menos_costo_umd"]
+        self.assertEqual((d["valor"], d["unidad"], d["texto"]), (esperado, "US$/MWh", f"{esperado:+.2f} US$/MWh"))
+        self.assertIn("no es precio spot", d["definicion"])
+        # Los ocho cuadros (tablero, reporte, Excel) no cambian: la diferencia va fuera de ellos.
+        self.assertEqual(set(x["cuadros"]), CUADROS)
+        self.assertEqual(x["cuadros"], dict(sin["cuadros"], ultima_maquina_despachada=x["cuadros"]["ultima_maquina_despachada"]))
+        # La herramienta la pasa tal cual, sin aritmética propia, y su descripción la nombra.
+        cyp = self.herramienta("costo_y_poe", fecha="2026-11-29", hora=13)
+        self.assertEqual(cyp["poe_menos_costo_umd"], d)
+        self.assertEqual(cyp["costo_merito_umd"]["nemo"], nemo)
+        self.assertIn("poe_menos_costo_umd", cyp["explicacion"])
+        herramientas = {h.name: h for h in asyncio.run(self.mcp(lambda s: s.list_tools())).tools}
+        self.assertIn("poe_menos_costo_umd", herramientas["costo_y_poe"].description)
+        for nombre in ("costo_y_poe", "ultima_maquina_despachada"):
+            self.assertIn("nemo", herramientas[nombre].description, nombre)
+            self.assertIn("planta", herramientas[nombre].description, nombre)
+        # Al congelar, el reporte no trae la diferencia (su texto es el de siempre).
+        self.en(t(D29, 14, 45))
+        self.assertEqual(self.etapa("reportar", "2026-11-29T13", t(D29, 14, 45))[0], 200)
+        self.assertNotIn(d["texto"], self.reporte(D29, 13)["texto"])
+        self.assertEqual(self.hora("2026-11-29T13")["poe_menos_costo_umd"], d)
+
+    def test_sin_poe_ni_umd_es_nulo(self):
+        self.assertIsNone(consulta_api._diferencia_precio(None, dict(estado="marcada", costo=10.0)))
+        self.assertIsNone(consulta_api._diferencia_precio(50.0, dict(estado="pendiente de selección", costo=None)))
+        self.assertIsNone(consulta_api._diferencia_precio(50.0, None))
+        self.assertEqual(consulta_api._diferencia_precio(63.64328988266931, dict(estado="marcada", costo=0.3297178072038947))
+                         ["valor"], 63.31)
+        neg = consulta_api._diferencia_precio(92.5, dict(estado="marcada", costo=118.4))
+        self.assertEqual((neg["valor"], neg["texto"]), (-25.9, "-25.90 US$/MWh"))
+
+
+class M_UltimaMedicion(Consulta):
+    def test_demanda_pendiente_trae_la_ultima_medicion_publicada(self):
+        self.fuente.ocultas.add((D29, 14))
+        self.en(t(D29, 15, 10))
+        x = self.herramienta("demanda", fecha="2026-11-29", hora=14)
+        self.assertEqual((x["estado"], x["demanda_local_observada"]["valor"]), ("pendiente", None))
+        u = x["ultima_medicion_disponible"]
+        self.assertEqual((u["hora"], u["dia"], u["intervalo"]), ("2026-11-29T13", "2026-11-29", "13:00–14:00 GT"))
+        self.assertEqual(u["demanda_local_observada"]["valor"], float(HIST[("2026-11-29", 13)]["actual"]))
+        self.assertEqual(u["demanda_local_observada"], self.hora("2026-11-29T13")["cuadros"]["demanda_local_observada"])
+        self.assertIn("pendiente", x["nota"])
+        self.assertIn("13:00–14:00 GT", x["nota"])
+        # Una hora observada no la trae ni hace llamadas extra.
+        self.metodos.clear()
+        y = self.herramienta("demanda", fecha="2026-11-29", hora=13)
+        self.assertNotIn("ultima_medicion_disponible", y)
+        self.assertEqual(self.metodos, [("GET", "/api/consulta/hora")])
+        # Hasta 3 horas atrás: si tampoco hay medición, el campo viene nulo (ya se buscó) y la herramienta
+        # no falla.
+        self.fuente.ocultas.update({(D29, 13), (D29, 12), (D29, 11)})
+        self.en(t(D29, 15, 12))
+        with service.connect() as db:
+            db.execute("DELETE FROM operation_day")           # sin la caché de 60 s de Operación
+        self.metodos.clear()
+        z = self.herramienta("demanda", fecha="2026-11-29", hora=14)
+        self.assertEqual(z["estado"], "pendiente")
+        self.assertIsNone(z["ultima_medicion_disponible"])
+        self.assertIn("tampoco hay medición publicada en las 3 horas anteriores", z["nota"])
+        self.assertEqual(len(self.metodos), 4)
+
+    def test_busqueda_cruza_la_medianoche_y_respeta_limites(self):
+        pedidas = []
+
+        def falso(respuestas):
+            async def _get(ruta, params=None):
+                pedidas.append(params["hora"])
+                r = respuestas.get(params["hora"], "pendiente")
+                if isinstance(r, Exception):
+                    raise r
+                valor = None if r == "pendiente" else r
+                return dict(hora=params["hora"], dia=params["hora"][:10], intervalo="x", estado="observada",
+                            cuadros=dict(demanda_local_observada=dict(valor=valor)), procedencia={})
+            return _get
+
+        with patch.object(pulso_mcp, "_get", falso({"2026-11-29T23": 1500.5})):
+            u = asyncio.run(pulso_mcp.ultima_medicion("2026-11-30T01"))
+        self.assertEqual(pedidas, ["2026-11-30T00", "2026-11-29T23"])
+        self.assertEqual((u["hora"], u["demanda_local_observada"]["valor"]), ("2026-11-29T23", 1500.5))
+        pedidas.clear()
+        with patch.object(pulso_mcp, "_get", falso({})):
+            self.assertIsNone(asyncio.run(pulso_mcp.ultima_medicion("2026-11-30T05")))
+        self.assertEqual(len(pedidas), 3)
+        pedidas.clear()
+        with patch.object(pulso_mcp, "_get", falso({"2026-11-30T04": pulso_mcp.ErrorConsulta("caído")})):
+            self.assertIsNone(asyncio.run(pulso_mcp.ultima_medicion("2026-11-30T05")))
+        self.assertEqual(pedidas, ["2026-11-30T04"])
+        pedidas.clear()
+        with patch.object(pulso_mcp, "_get", falso({"1999-12-31T23": 1.0})):
+            self.assertIsNone(asyncio.run(pulso_mcp.ultima_medicion("2000-01-01T00")))
+        self.assertEqual(pedidas, [])
+        self.assertIsNone(asyncio.run(pulso_mcp.ultima_medicion(None)))
+
+
 if __name__ == "__main__":
     unittest.main()

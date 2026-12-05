@@ -29,6 +29,9 @@ Una sola verdad: no se recalcula nada por cuenta propia.
   * UMD: la marca del operador vigente (la que muestra la pestaña Operación). Si se marcó después
     del cierre, se informa con una nota: el reporte archivado conserva «pendiente de selección».
   * Precio spot realizado: siempre «no disponible» (no hay fuente observada verificable).
+  * poe_menos_costo_umd: POE programado − costo de mérito de la UMD marcada (US$/MWh, con signo y
+    Decimal, como la diferencia de la proyección); None si la UMD está pendiente o falta el POE. Va
+    fuera de «cuadros»: no cambia el tablero, el reporte ni el Excel.
 
 Las rutas son síncronas a propósito: FastAPI las ejecuta en su grupo de hilos y la lectura de
 Operación (que puede consultar al AMM) no bloquea el event loop, por el que vuelven las llamadas
@@ -247,6 +250,19 @@ def _diferencia(valor, prog) -> dict:
                 aviso_anticipado=breach(valor, prog))
 
 
+def _diferencia_precio(poe, umd: dict) -> dict | None:
+    """POE programado − costo de mérito de la UMD marcada (US$/MWh), con su signo: positivo si el POE
+    programado está por encima del costo de la UMD. Se calcula aquí (no el modelo) con Decimal, como
+    _diferencia. None si la UMD está pendiente de selección o falta alguno de los dos valores."""
+    costo = umd.get("costo") if isinstance(umd, dict) else None
+    if not (isinstance(umd, dict) and umd.get("estado") == "marcada" and _num(costo) and _num(poe)):
+        return None
+    valor = float(round(Decimal(str(poe)) - Decimal(str(costo)), 2))
+    return dict(valor=valor, unidad=USD_MWH, texto=f"{valor:+.2f} {USD_MWH}",
+                definicion=("POE programado − costo de mérito de la UMD marcada; no es precio spot ni un margen "
+                            "realizado"))
+
+
 # --------------------------------------------------------------------------- armado de una hora
 def _datos_hora(db, d, h, congelados, lectura):
     """(valores, fuentes, congelado, plan_vivo) de la hora: congelados si existen; si no, los ocho
@@ -325,6 +341,9 @@ def _armar(db, inicio, ahora, congelados, reportadas, lectura, supuesta=False) -
         nota=" ".join(notas) or None, estado=estado, cuadros=cuadros,
         desvio=_desvio(v, f, congelado),
         proyeccion=proyeccion,
+        # Fuera de «cuadros» (que son los del tablero y el reporte): la diferencia que se le pregunta al
+        # asistente, calculada por el servicio para que el modelo la cite en vez de restar.
+        poe_menos_costo_umd=_diferencia_precio(poe, umd),
         spot=dict(SPOT),
         procedencia=dict(
             dem_sni=dict(fuente=FUENTE_DEM_SNI + " (gráfica pública de operación)", consultado=medicion.get("consultado")),

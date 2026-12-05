@@ -162,4 +162,4 @@ Se registra en el experimento **Pulso-Asistente** de MLflow (`MLFLOW_TRACKING_UR
 - `simulado/con-errores`: exactitud 0.100; solo aprueba la negativa a marcar la UMD.
 - La caída de ambos modelos se mide aparte (`respaldo_exactitud` = 1.0 en las dos corridas), porque ahí no se invoca ningún modelo.
 
-Sin llamadas a un modelo no hay costo. La evaluación real queda pendiente de una clave.
+La evaluación real con OpenRouter (04/12/2026) se hizo en tres rondas, y todas quedan en MLflow con `modo=real`. La línea base dio gpt-4.1-mini 0.600 y claude-haiku-4.5 0.800. Revelaba un error del verificador (tomaba el año de una fecha como cifra), una herramienta incompleta para datos atrasados y un modelo haciendo restas. Tras corregir el código, sin tocar las preguntas ni los criterios, la ronda final dio 1.000 para ambos en el conjunto principal. En el conjunto de control (`entrenamiento/preguntas_llm_control.json`, 10 preguntas nuevas, con `--preguntas`) dio 0.900 para gpt y 1.000 para Haiku. gpt-4.1-mini sigue como principal porque cuesta unas 12 veces menos por consulta. Detalle, límites de la medición y evidencia en `docs/F5_asistente_mcp.md`.

@@ -835,5 +835,277 @@ class Proteccion(Base):
         asyncio.run(correr())
 
 
+# --------------------------------------------------------------------------- correcciones de la evaluación real del LLM
+class GuionHora(Guion):
+    """Como Guion, pero pide demanda y desvío de una hora explícita (supuesta=False)."""
+    async def _agenerate(self, messages, stop=None, run_manager=None, **kw):
+        if not any(isinstance(m, AIMessage) for m in messages):
+            args = {"fecha": "2026-12-04", "hora": 7}
+            msg = AIMessage(content="", tool_calls=[dict(name="demanda", args=args, id="h1"),
+                                                    dict(name="desvio", args=args, id="h2")])
+            return ChatResult(generations=[ChatGeneration(message=msg)])
+        return ChatResult(generations=[ChatGeneration(message=AIMessage(content=self.final))])
+
+
+class ServicioCompleto(Servicio):
+    """Servicio falso con los campos nuevos del MCP: poe_menos_costo_umd en costo_y_poe y, si
+    ``pendiente``, la hora sin medición con ultima_medicion_disponible en demanda."""
+    def __init__(self, pendiente=False, **kw):
+        super().__init__(**kw)
+        self.pendiente = pendiente
+
+    def responder(self, nombre, fecha=None, hora=None):
+        r = super().responder(nombre, fecha, hora)
+        if nombre == "costo_y_poe" and self.umd:
+            valor = round(92.5 - self.umd[1], 2)
+            r["poe_menos_costo_umd"] = {"valor": valor, "unidad": "US$/MWh", "texto": f"{valor:+.2f} US$/MWh",
+                                        "definicion": "POE programado − costo de mérito de la UMD marcada"}
+        if nombre == "demanda" and self.pendiente:
+            r = dict(r, estado="pendiente", demanda_local_observada={"valor": None, "unidad": "MW", "texto": "pendiente",
+                                                                     "estado": "pendiente"})
+            r["procedencia"] = dict(r["procedencia"], congelado=None, modo="en vivo")
+            r["ultima_medicion_disponible"] = {
+                "hora": "2026-12-04T08", "dia": "2026-12-04", "intervalo": "08:00–09:00 GT", "estado": "congelada",
+                "demanda_local_observada": {"valor": 1440.75, "unidad": "MW", "texto": "1,440.8 MW", "estado": "ok"},
+                "procedencia": {"dem_sni": {"fuente": "DEM SNI · AMM", "consultado": "2026-12-04T09:05:12-06:00"},
+                                "congelado": "2026-12-04T09:05:30-06:00", "modo": "congelado"}}
+        return r
+
+
+class UltimaHoraCerrada(Base):
+    def test_el_codigo_antepone_la_ultima_hora_cerrada_si_el_modelo_no_la_dice(self):
+        texto = "El desvío de la demanda para la hora 09:00–10:00 GT es de +2.93 %, dentro del margen."
+        r = self.preguntar(modelos=[("p", Guion(final=texto))])
+        cuerpo = r["respuesta"].split("\nFuente:")[0]
+        self.assertTrue(cuerpo.startswith("Se usó la última hora cerrada: 09:00–10:00 GT de la jornada 2026-12-04.\n"),
+                        cuerpo)
+        self.assertEqual(r["respuesta"].count("Se usó la última hora cerrada"), 1)
+        self.assertIn(texto, cuerpo)
+        self.assertTrue(r["cifras_verificadas"], r["cifras_sin_respaldo"])
+        self.assertCita(r)
+
+    def test_sin_duplicar_si_el_modelo_ya_lo_dice(self):
+        for texto in ("En la última hora cerrada (09:00–10:00 GT) el desvío fue de +2.93 %.",
+                      "En la ultima hora cerrada (09:00–10:00 GT) el desvío fue de +2.93 %.",
+                      "Para la Última Hora Cerrada, 09:00–10:00 GT, el desvío fue de +2.93 %."):
+            with self.subTest(texto=texto):
+                r = self.preguntar(modelos=[("p", Guion(final=texto))])
+                self.assertEqual(r["respuesta"], f"{texto}\n{r['fuente']}")
+
+    def test_hora_explicita_jornada_o_error_no_la_anteponen(self):
+        texto = "A las 07:00–08:00 GT la demanda local observada fue 1,523.4 MW."
+        r = self.preguntar("¿Cuál fue la demanda a las 7:00 de hoy?", modelos=[("p", GuionHora(final=texto))])
+        self.assertEqual(r["respuesta"], f"{texto}\n{r['fuente']}")
+        self.assertNotIn("Se usó la última hora cerrada", r["respuesta"])
+        s = Servicio()
+        jornada = s.responder("resumen_jornada")
+        jornada["nota"] = "Sin fecha: se usó la jornada de la última hora cerrada (2026-12-04)."
+        self.assertIsNone(a.aviso_ultima_cerrada("La hora 7 tuvo alerta.", [jornada]))
+        self.assertIsNone(a.aviso_ultima_cerrada("x", [{"error": "Servicio de datos no disponible"}]))
+        self.assertIsNone(a.aviso_ultima_cerrada("x", [s.responder("demanda", "2026-12-04", 7)]))
+        # Sin «supuesta» (reporte_hora sin fecha): basta la nota del servicio.
+        rep = {"intervalo": "09:00–10:00 GT", "dia": "2026-12-04", "nota": "Se usó la última hora cerrada: 2026-12-04 09:00 GT."}
+        self.assertEqual(a.aviso_ultima_cerrada("x", [rep]),
+                         "Se usó la última hora cerrada: 09:00–10:00 GT de la jornada 2026-12-04.")
+        # Mezcla: manda el resultado supuesto, con su intervalo.
+        mezcla = [s.responder("demanda", "2026-12-04", 7), s.responder("desvio")]
+        self.assertEqual(a.aviso_ultima_cerrada("x", mezcla),
+                         "Se usó la última hora cerrada: 09:00–10:00 GT de la jornada 2026-12-04.")
+
+    def test_plantilla_sin_duplicar(self):
+        r = self.preguntar()
+        self.assertEqual(r["modo"], "plantilla")
+        self.assertEqual(r["respuesta"].count("Se usó la última hora cerrada"), 1)
+
+
+class SpotSinFuente(Base):
+    def test_el_codigo_dice_que_el_spot_no_esta_disponible_si_el_modelo_lo_omite(self):
+        texto = "En la última hora cerrada (09:00–10:00 GT) la UMD está pendiente de selección."
+        r = self.preguntar("¿Cuál fue el precio spot realizado en la última hora?", modelos=[("p", Guion(final=texto))])
+        cuerpo = r["respuesta"].split("\nFuente:")[0]
+        self.assertEqual(cuerpo.count(a.AVISO_SPOT), 1, cuerpo)
+        self.assertIn(texto, cuerpo)
+        self.assertTrue(r["cifras_verificadas"], r["cifras_sin_respaldo"])
+
+    def test_sin_duplicar_ni_disparar_fuera_de_tema(self):
+        for texto in ("El precio spot realizado no está disponible: no hay fuente observada verificable.",
+                      "En la última hora cerrada (09:00–10:00 GT) el Spot no esta disponible."):
+            with self.subTest(texto=texto):
+                self.assertIsNone(a.aviso_spot(texto, "¿Cuál fue el precio spot?"))
+        self.assertIsNone(a.aviso_spot("La demanda fue 1,523.4 MW.", "¿Cuál fue la demanda a las 7?"))
+        self.assertEqual(a.aviso_spot("El POE programado fue 66.47 US$/MWh.", "¿y el SPOT?"), a.AVISO_SPOT)
+        # «no disponible» de otro dato no basta si el texto no habla del spot.
+        self.assertEqual(a.aviso_spot("La medición no está disponible.", "precio spot de ayer"), a.AVISO_SPOT)
+
+
+class FechasEscritas(Base):
+    RES = VerificacionEstricta.RES
+    sin = VerificacionEstricta.sin
+
+    def test_fecha_escrita_no_es_cifra(self):
+        self.assertEqual(self.sin("La demanda local observada a las 9:00 de hoy, 29 de noviembre de 2026, fue de 1,876.7 MW "
+                                  "en el intervalo 09:00–10:00 GT."), [])
+        for texto in ("29 de noviembre de 2026", "29 de Noviembre del 2026", "noviembre de 2026", "noviembre 2026",
+                      "29 de setiembre de 2026", "29-11-2026", "Hoy es 29 de noviembre de 2026.",
+                      "29 de noviembre de 2026: la demanda", "29/11/2026", "2026-11-29", "2026-11-29T10:05:12-06:00",
+                      "9:00", "09:00–10:00", "a las 9 h", "las 23 horas", "el 29 de noviembre del año 2026",
+                      "noviembre 29, 2026", "el 29 de noviembre, 2026", "29 de nov. de 2026", "29-nov-2026",
+                      "29.11.2026", "29 de noviembre de 2026 (hora 10)", "29 de noviembre de 2026 a las 10:00",
+                      "Jornada 04/12/2026, hora 9"):
+            with self.subTest(texto=texto):
+                self.assertEqual(a.cifras(texto), [])
+
+    def test_cantidades_reales_se_siguen_verificando(self):
+        for texto, esperado in (("La demanda fue de 2026 MW.", ["2026"]),
+                                ("El desvío de 2026 fue alto.", ["2026"]),
+                                ("La demanda fue 2026 MW el 29 de noviembre de 2026.", ["2026"]),
+                                ("En noviembre de 2026 MW.", ["2026"]),
+                                ("Fue noviembre de 2026 %.", ["2026"]),
+                                ("Fue noviembre de 2026,5 MW.", ["2026,5"]),
+                                ("En diciembre de 1,500 MW.", ["1,500"]),
+                                ("El código noviembre de 20260.", ["20260"]),
+                                ("Fecha 29-11-20260.", ["20260"]),
+                                ("Ocurrió en 2026.", ["2026"]),     # año suelto, sin mes: se verifica (alcance acotado)
+                                ("El año 2026.", ["2026"]),
+                                ("La demanda fue de 2,026 MW.", ["2,026"]),
+                                # Tras un mes o en d-m-aaaa, el año solo se excluye si lo sigue el fin, un signo
+                                # de puntuación o una palabra de la lista; una unidad (escrita o no) lo deja.
+                                ("Demanda de noviembre 2026 (MW).", ["2026"]),
+                                ("Demanda de noviembre 2026 MWh.", ["2026"]),
+                                ("Demanda de noviembre de 2050 megavatios.", ["2050"]),
+                                ("En noviembre de 2026 kW.", ["2026"]),
+                                ("El 29-11-2026 MW.", ["2026"]),
+                                ("Rango 1-5-2000 MW.", ["2000"]),
+                                ("El 29/11/2026 MW.", ["2026"]),
+                                ("Demanda de noviembre 1985.", ["1985"])):    # solo 20xx es año
+            with self.subTest(texto=texto):
+                self.assertEqual(self.sin(texto), esperado)
+
+
+class DiferenciaYDatosAtrasados(Base):
+    COSTO = [{"intervalo": "08:00–09:00 GT", "dia": "2026-11-29",
+              "costo_merito_umd": {"estado": "marcada", "nemo": "CRZ-F", "planta": "EL CARRIZO", "costo": 0.3297178072038947},
+              "poe_programado": {"valor": 63.64328988266931, "unidad": "US$/MWh"}}]
+
+    def test_diferencia_poe_costo_solo_con_el_campo_del_servicio(self):
+        texto = "El POE programado está 63,31 US$/MWh por encima del costo de mérito de la UMD."
+        self.assertEqual(a.verificar(texto, self.COSTO)[1], ["63,31"])         # el modelo restó: sin respaldo
+        con = [dict(self.COSTO[0], poe_menos_costo_umd={"valor": 63.31, "unidad": "US$/MWh", "texto": "+63.31 US$/MWh"})]
+        self.assertEqual(a.verificar(texto, con)[1], [])
+        self.assertEqual(a.verificar("El costo está 63,31 US$/MWh por debajo del POE programado.", con)[1], [])
+        self.assertEqual(a.verificar("Diferencia +63.31 US$/MWh.", con)[1], [])
+        self.assertEqual(a.verificar("Diferencia de 63,32 US$/MWh.", con)[1], ["63,32"])
+
+    def test_diferencia_con_la_direccion_invertida_no_se_respalda(self):
+        """La dirección escrita de la diferencia de precios debe coincidir con su signo, leída según qué se
+        compara con qué («el POE … del costo» o «el costo … del POE»)."""
+        neg = [{"poe_programado": {"valor": 54.0, "unidad": "US$/MWh"},
+                "costo_merito_umd": {"estado": "marcada", "costo": 66.5, "unidad": "US$/MWh"},
+                "poe_menos_costo_umd": {"valor": -12.5, "unidad": "US$/MWh", "texto": "-12.50 US$/MWh"}}]
+        pos = [dict(self.COSTO[0], poe_menos_costo_umd={"valor": 63.31, "unidad": "US$/MWh", "texto": "+63.31 US$/MWh"})]
+        for texto, datos, esperado in (
+                ("El POE está 12.50 US$/MWh por encima del costo de la UMD.", neg, ["12.50"]),
+                ("El POE está 12.50 US$/MWh por debajo del costo de la UMD.", neg, []),
+                ("El costo de la UMD está 12.50 US$/MWh por encima del POE.", neg, []),
+                ("El costo de mérito está 12.50 US$/MWh por encima.", neg, []),
+                ("El POE programado está 12.50 US$/MWh por encima.", neg, ["12.50"]),
+                ("La diferencia POE − costo es -12.50 US$/MWh.", neg, []),
+                ("El POE está 63.31 US$/MWh por debajo del costo.", pos, ["63.31"]),
+                ("El costo está 63,31 US$/MWh por encima del POE programado.", pos, ["63,31"]),
+                ("El POE está 63.31 US$/MWh por encima del costo.", pos, [])):
+            with self.subTest(texto=texto):
+                self.assertEqual(a.verificar(texto, datos)[1], esperado)
+
+    def test_unidad_signo_y_direccion_escritos(self):
+        """Un desvío en MW no respalda la misma cifra en % (ni al revés); «+ 5.42» lleva signo; la dirección
+        y la unidad también se leen en palabras («megavatios», «puntos porcentuales»)."""
+        r = [{"desvio": {"mw": -82.6, "pct": -5.42, "pct_texto": "-5.42"}}]
+        for texto, esperado in (("Desvío de 82.6 %.", ["82.6"]), ("Desvío de 5.42 MW.", ["5.42"]),
+                                ("Desvío de -82.6 MW (-5.42 %).", []), ("Desvío de + 5.42 %.", ["5.42"]),
+                                ("Desvío de − 5.42 %.", []), ("Quedó 82.6 megavatios por encima del programa.", ["82.6"]),
+                                ("Quedó 82.6 megavatios por debajo del programa.", []),
+                                ("Superó el programa por 30 megavatios.", ["30"]),
+                                ("Desvío de 7 puntos porcentuales.", ["7"]),
+                                ("- 82.6 MW de desvío", []),                  # viñeta, no signo
+                                ("1,523.4 - 82.6 MW", ["1,523.4"])):        # resta: no se lee como signo
+            with self.subTest(texto=texto):
+                self.assertEqual(a.verificar(texto, r)[1], esperado)
+
+    def test_plantilla_con_diferencia_del_servicio(self):
+        s = ServicioCompleto(umd=("GEN-07", 118.4))
+        r = self.preguntar(servicio=s)
+        self.assertIn("- POE programado − costo de mérito de la UMD: -25.90 US$/MWh (calculado por el servicio)",
+                      r["respuesta"])
+        self.assertTrue(r["cifras_verificadas"], r["cifras_sin_respaldo"])
+        self.assertNotIn("POE programado − costo", self.preguntar(servicio=ServicioCompleto())["respuesta"])
+
+    def test_ultima_medicion_respalda_y_se_cita(self):
+        s = ServicioCompleto(pendiente=True)
+        d = s.responder("demanda")
+        texto = ("La demanda local observada de 09:00–10:00 GT está pendiente; la última medición publicada es "
+                 "1,440.8 MW (08:00–09:00 GT).")
+        self.assertEqual(a.verificar(texto, [d])[1], [])
+        f = a.fuente([{"nombre": "demanda", "argumentos": {}, "resultado": d}])
+        self.assertIn("intervalo 09:00–10:00 GT", f)
+        self.assertIn("última medición publicada: intervalo 08:00–09:00 GT · jornada 2026-12-04", f)
+        self.assertIn("cierre congelado 2026-12-04 09:05 GT", f)
+        # Si otra llamada ya trajo esa hora, no se repite.
+        previa = dict(Servicio().responder("demanda", "2026-12-04", 8), procedencia=d["ultima_medicion_disponible"]["procedencia"],
+                      estado="congelada")
+        previa.pop("supuesta")
+        f2 = a.fuente([{"nombre": "demanda", "argumentos": {}, "resultado": d},
+                       {"nombre": "demanda", "argumentos": {"fecha": "2026-12-04", "hora": 8}, "resultado": previa}])
+        self.assertNotIn("última medición publicada", f2)
+        self.assertIn("intervalo 08:00–09:00 GT", f2)
+
+    def test_plantilla_usa_la_ultima_medicion_sin_llamadas_extra(self):
+        s = ServicioCompleto(pendiente=True)
+        r = self.preguntar(servicio=s)
+        self.assertIn("- Demanda local observada: pendiente", r["respuesta"])
+        self.assertIn("- Última hora con medición publicada: 08:00–09:00 GT de la jornada 2026-12-04: 1,440.8 MW",
+                      r["respuesta"])
+        self.assertEqual([n for n, _ in s.llamadas], list(a.PLANTILLA_HORA))
+        self.assertTrue(r["cifras_verificadas"], r["cifras_sin_respaldo"])
+        self.assertIn("última medición publicada: intervalo 08:00–09:00 GT", r["fuente"])
+
+    def test_plantilla_no_repite_la_busqueda_si_la_herramienta_no_hallo_medicion(self):
+        """ultima_medicion_disponible nula: la herramienta ya buscó 3 horas atrás y no hay medición; la
+        plantilla no repite la búsqueda (cada demanda pendiente haría la suya)."""
+        class SinPrevia(ServicioCompleto):
+            def responder(self, nombre, fecha=None, hora=None):
+                r = super().responder(nombre, fecha, hora)
+                if nombre == "demanda":
+                    r["ultima_medicion_disponible"] = None
+                return r
+
+        s = SinPrevia(pendiente=True)
+        r = self.preguntar(servicio=s)
+        self.assertIn("- Demanda local observada: pendiente", r["respuesta"])
+        self.assertNotIn("Última hora con medición publicada", r["respuesta"])
+        self.assertEqual([n for n, _ in s.llamadas], list(a.PLANTILLA_HORA))
+        # Sin el campo (herramienta anterior), la plantilla sí busca hacia atrás.
+        class Antigua(ServicioCompleto):
+            def responder(self, nombre, fecha=None, hora=None):
+                r = super().responder(nombre, fecha, hora)
+                r.pop("ultima_medicion_disponible", None)
+                return r
+
+        s = Antigua(pendiente=True)
+        self.preguntar(servicio=s)
+        self.assertGreater(len(s.llamadas), len(a.PLANTILLA_HORA))
+
+
+class Instrucciones(unittest.TestCase):
+    def test_prompt_con_las_reglas_de_la_evaluacion(self):
+        p = a.PROMPT.format(ahora="2026-12-04 10:20", ultima="2026-12-04 09", intervalo="09:00–10:00")
+        for parte in ("escribe literalmente «última hora cerrada»", "campo nemo", "«<nemo> (<planta>)»",
+                      "ultima_medicion_disponible", "No la presentes como la medición de la hora pendiente",
+                      "no restes, sumes ni promedies", "poe_menos_costo_umd", "Referencia del reloj: 2026-12-04 10:20 GT"):
+            self.assertIn(parte, p)
+        # Genérico: sin códigos de unidad ni cifras de la evaluación.
+        for ajeno in ("CRZ", "CARRIZO", "63.", "1,440", "1440"):
+            self.assertNotIn(ajeno, p)
+
+
 if __name__ == "__main__":
     unittest.main()

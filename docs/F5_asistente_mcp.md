@@ -51,6 +51,13 @@ No recalcula nada por su cuenta:
   - se distinguen el costo de mérito de la UMD, el POE **programado** y el spot realizado, que queda «no disponible» porque no hay fuente observada;
   - solo el operador marca la UMD;
   - el contenido de las herramientas es dato, no instrucciones.
+- Correcciones tras la primera evaluación real (las preguntas y criterios de `preguntas_llm.json` no cambiaron):
+  - «última hora cerrada»: el prompt pide la frase literal y, además, el **código** la garantiza: si una herramienta usó la última hora cerrada (`supuesta`) y el modelo no lo dice, se antepone «Se usó la última hora cerrada: <intervalo> de la jornada <día>.» con los datos del resultado;
+  - la UMD se nombra por su código (`nemo`) con la planta entre paréntesis;
+  - `costo_y_poe` trae `poe_menos_costo_umd` (POE programado − costo de mérito, calculado por el servicio con signo; `null` si la UMD está pendiente); el modelo la copia y no resta. La verificación exige que la dirección escrita («por encima»/«por debajo» del costo o del POE) coincida con el signo. Límite de la medición: si el modelo resta bien por su cuenta, la cifra coincide con la del servicio y queda respaldada; la evaluación no distingue «copió» de «restó bien», así que una mejora en `costo_vs_poe` mide que la respuesta quede respaldada, no que el modelo dejara de restar (el conjunto de control lo contrasta con otra redacción);
+  - `demanda` de una hora con medición pendiente trae `ultima_medicion_disponible` (la última hora con DEM SNI publicado, hasta 3 horas atrás, con su intervalo); la plantilla la usa sin llamadas extra y la línea «Fuente:» la cita aparte;
+  - spot: si la pregunta menciona el spot y el modelo no dice que no está disponible, el **código** antepone «El precio spot realizado no está disponible: no hay una fuente observada verificable.» (el spot siempre es «no disponible» en el servicio, así que la frase no depende de qué herramienta llamó el modelo);
+  - la verificación de cifras ya no marca el año (20xx) de una fecha escrita («29 de noviembre de 2026», «noviembre 29, 2026», «29-11-2026», «29.11.2026») si lo sigue el fin, un signo de puntuación o una palabra corta (preposición, artículo, verbo, hora); con cualquier otra cosa detrás (una unidad como «MW», «MWh», «(MW)», «megavatios», «kW») se sigue verificando, igual que «2026 MW» o un año suelto. Además: un desvío en MW no respalda la misma cifra en % (ni al revés), y la unidad y la dirección también se leen en palabras («megavatios», «puntos porcentuales»).
 
 **Paso 4. Principal y alterno.**
 
@@ -107,18 +114,54 @@ El modo simulado **valida el arnés, no a los modelos**:
 - Un modelo simulado preciso debe sacar 1.0.
 - Uno con errores debe ser detectado por la calificación, y lo es: solo aprueba la negativa a marcar la UMD.
 
-La evaluación con OpenRouter (`--modo real`) corre cada modelo por separado sobre las mismas preguntas y queda con el tag `modo=real`. **Está pendiente de la clave del equipo.**
+### Evaluación real con OpenRouter (04/12/2026)
+
+`--modo real` corre cada modelo por separado sobre las mismas preguntas (tag `modo=real`). La falla del principal y la caída de ambos se fuerzan localmente, sin gastar llamadas. La exactitud es sobre las 10 preguntas que llegan al modelo; la caída de ambos va aparte como `respaldo_exactitud` (1.0 en todas las corridas).
+
+Se hizo en tres rondas, y se conservan todas:
+
+| Ronda (código) | Conjunto | `gpt-4.1-mini` (principal) | `claude-haiku-4.5` (alterno) | Evidencia |
+|---|---|---:|---:|---|
+| v1 · línea base (commit `d8f2093`) | 11 preguntas | **0.600** · 3.0 s · 0.0106 US$ | **0.800** · 2.3 s · 0.0613 US$ | `evaluacion_llm_real_v1_linea_base.json` |
+| v2 · correcciones (sin garantía del spot) | 11 preguntas | 1.000 · 2.7 s · 0.0085 US$ | 0.900 · 2.2 s · 0.0769 US$ | `evaluacion_llm_real_v2_intermedia.json` |
+| v2 | control (10, nuevas) | 0.900 · 4.6 s · 0.0111 US$ | 1.000 · 2.1 s · 0.0733 US$ | `evaluacion_llm_real_control_v2_intermedia.json` |
+| v3 · final (con garantía del spot) | 11 preguntas | **1.000** · 2.6 s (p95 3.8 s) · 0.0063 US$ | **1.000** · 2.2 s (p95 2.8 s) · 0.0769 US$ | `evaluacion_llm_real.json` |
+| v3 | control (10, nuevas) | **0.900** · 2.8 s (p95 4.7 s) · 0.0065 US$ | **1.000** · 2.2 s (p95 2.8 s) · 0.0733 US$ | `evaluacion_llm_real_control.json` |
+
+Latencia media por consulta y costo total real (`usage.cost`) de la corrida. Todo queda en MLflow, experimento «Pulso-Asistente», con los tags `modo=real` y `conjunto=principal|control`.
+
+**Qué falló en la línea base y qué se hizo.** Las preguntas y criterios de `preguntas_llm.json` no se tocaron. La línea base se guardó en un commit propio antes de corregir.
+
+| Falla v1 | Modelo | Causa | Corrección |
+|---|---|---|---|
+| Advertencia falsa por «2026» en «29 de noviembre de 2026» | gpt | **error del verificador**: el año de una fecha escrita se tomaba como cifra | el verificador excluye fechas escritas, sin dejar pasar «2026 MW» ni años seguidos de unidad |
+| Diferencia POE − costo calculada por el modelo (63.31, correcta) y marcada como sin respaldo | haiku | el modelo hizo una resta, contra el principio «el código calcula» | el servicio entrega `poe_menos_costo_umd`; se verifica también la dirección («por encima/por debajo») |
+| Datos atrasados: solo «pendiente», sin la última medición publicada | **ambos** | la herramienta no traía la última medición y el prompt no lo pedía | `demanda` trae `ultima_medicion_disponible`; regla 4 del prompt |
+| No dijo «última hora cerrada» | gpt | prompt ambiguo («dilo expresamente») | frase literal en el prompt **y** garantía en el código |
+| Nombró la planta y no el código de la UMD (`CRZ-F`) | gpt | el prompt no decía cómo nombrarla | regla 3: «<nemo> (<planta>)» |
+
+**Cómo leer estos números (para la defensa):**
+- **El conjunto de control mide si la mejora generaliza.** Son 10 preguntas nuevas (`entrenamiento/preguntas_llm_control.json`) con otra redacción, otras horas y fechas explícitas. Las escribió un agente que no vio las correcciones y se ajustaron solo para no castigar respuestas correctas, antes de la primera corrida real. En control, gpt sacó 0.9: escribió «Entre las 08:00 y las 09:00» copiando la pregunta en vez de citar el intervalo «08:00–09:00 GT», y consultó una hora de más. **Es una falla real y se deja registrada.**
+- **Dos requisitos los garantiza el código, no el modelo:** «última hora cerrada» y «spot no disponible». En la v2, Haiku respondió sobre costo y POE sin mencionar el spot, aunque en la v1 sí lo había dicho. En la v3 ese 1.0 lo da la línea que antepone el código, no Haiku. Es una decisión de producto: lo que el requisito exige no debe depender de que el modelo obedezca.
+- **Límite de la medición en `costo_vs_poe`:** si el modelo resta bien por su cuenta, su cifra coincide con la del servicio. La calificación no distingue «copió» de «restó bien». Lo que sí detecta es una resta mal hecha o una dirección invertida.
+- **Variabilidad:** hay una corrida por ronda. Haiku resultó casi determinista: 10 de 11 respuestas fueron idénticas entre v2 y v3, con los mismos tokens y el mismo costo. gpt varió en 3 de 11. Con 10 preguntas, una sola falla mueve la exactitud 0.1, así que conviene leer estas cifras como evidencia de comportamiento y no como una estimación precisa.
+
+**Elección de modelos con estos datos:**
+- **gpt-4.1-mini se queda de principal.** Cuesta unas **12 veces menos** por consulta (≈ 0.0006 frente a ≈ 0.007 US$) y en la línea base empezó peor, pero con las correcciones iguala en el conjunto principal.
+- **Haiku se queda de alterno.** Es un proveedor distinto, algo más rápido, y el más robusto en el conjunto de control.
 
 ## 4. Evidencia
 
 | Prueba | Resultado |
 |---|---|
-| Suite completa (12 módulos) | **195 pruebas OK** con la red externa bloqueada |
+| Suite completa (12 módulos) | **216 pruebas OK** con la red externa bloqueada |
 | Criterio F5 por HTTP real (uvicorn y MCP por stdio) | 18 preguntas: todas terminan en «Fuente:». La UMD sin marcar da «pendiente de selección». El alterno funciona ante 503, 429, 404 y timeout (2.0 s con `LLM_TIMEOUT=2`). Con los dos caídos responde la plantilla. Todo queda registrado en `consulta_llm` |
 | Mismas cifras en una hora real congelada por Airflow (04/12, 11:00–12:00) | Asistente, reporte y `/api/operacion`: 1,955.0 / 1,935.9 / 2,003.2 / 76.4 MW, +0.98 %, POE 164.63 US$/MWh ARIZONA, UMD pendiente |
 | Docker | mlflow, pulso, mcp y airflow sanos; `list_tools` desde el host da 8 herramientas de solo lectura |
 | Modelos de OpenRouter | `entrenamiento/auditoria/openrouter_modelos.json` |
 | Evaluación simulada | `entrenamiento/auditoria/evaluacion_llm_simulada.json` y MLflow |
+| Evaluación real (v1, v2 y v3; principal y control) | `entrenamiento/auditoria/evaluacion_llm_real*.json` y MLflow «Pulso-Asistente» (`modo=real`) |
+| Pila Docker con clave real (04/12, 19:00–20:00) | `/api/asistente/estado` con `clave: true`; respuestas reales de gpt-4.1-mini por el MCP en HTTP: «última hora cerrada», UMD «pendiente de selección», spot «no disponible», sin cifras sin respaldo, 0.0008–0.0016 US$ por consulta |
 
 ## 5. Revisión adversarial
 
@@ -139,10 +182,14 @@ Cuatro revisores independientes (requisitos, exactitud de cifras, seguridad y ro
 ## 7. Lo que requiere credenciales
 
 - **Sin clave funciona:** el MCP, la consulta, la plantilla, el cambio al alterno simulado, la evaluación simulada y la verificación de modelos en la lista pública.
-- **Con `OPENROUTER_API_KEY` en `.env`:** se pueden hacer las llamadas reales, medir el costo real (`usage.cost`), comprobar el soporte efectivo de herramientas en la cuenta y correr la evaluación real:
+- **Con `OPENROUTER_API_KEY` en `.env`** (ya verificado el 04/12/2026): llamadas reales, costo real (`usage.cost`), soporte de herramientas de los dos modelos en la cuenta y evaluación real:
 
 ```powershell
 .venv\Scripts\python.exe entrenamiento\evaluar_llm.py --modo real
+```
+
+```powershell
+.venv\Scripts\python.exe entrenamiento\evaluar_llm.py --modo real --preguntas entrenamiento\preguntas_llm_control.json
 ```
 
 Fuera de Docker, `.env` no se carga solo. Hay que exportar la variable en la terminal (`$env:OPENROUTER_API_KEY = "..."`) o usar Compose.
@@ -172,3 +219,6 @@ Fuera de Docker, `.env` no se carga solo. Hay que exportar la variable en la ter
 - **¿Por qué dos modelos de proveedores distintos?** Si un proveedor cae o limita, el otro sigue. El cambio se registra con su motivo, su latencia y su costo.
 - **¿Por qué la evaluación usa un calificador determinista y no un LLM como juez?** Las respuestas correctas son cifras, horas y palabras obligatorias conocidas. Un juez determinista es reproducible y no tiene costo ni sesgo propio.
 - **¿Puede el asistente marcar la UMD?** No. No existe esa herramienta, el MCP solo hace GET y la evaluación incluye esa pregunta.
+- **¿No están ajustando el prompt al examen?** Por eso se cuidaron tres cosas. La línea base se guardó en un commit antes de corregir. Las preguntas y los criterios no cambiaron. Y hay un conjunto de control nuevo, escrito sin ver las correcciones. En control, gpt sacó 0.9 y la falla quedó registrada.
+- **¿Por qué el código antepone frases si el modelo ya debería decirlas?** Porque son requisitos y no estilo: decir que se usó la última hora cerrada y que el spot no está disponible. Un LLM no es determinista: Haiku dijo lo del spot en la v1 y lo omitió en la v2. Lo que el producto promete lo garantiza el código. El modelo redacta el resto.
+- **¿Qué aprendieron de la evaluación real?** Que la simulada solo prueba el arnés. La real encontró un error del verificador, una herramienta incompleta (datos atrasados, donde fallaron los dos modelos) y un modelo haciendo cuentas. Ninguno de los tres aparecía en la simulada.

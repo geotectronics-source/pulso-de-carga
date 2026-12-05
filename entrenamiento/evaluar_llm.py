@@ -41,8 +41,13 @@ pregunta como artefacto.
 
 Uso: .venv/Scripts/python.exe entrenamiento/evaluar_llm.py --modo simulado [--mlflow URI | --sin-mlflow]
      .venv/Scripts/python.exe entrenamiento/evaluar_llm.py --modo real      (requiere credenciales)
+     --preguntas RUTA  otro banco (por defecto entrenamiento/preguntas_llm.json, conjunto «principal»;
+                       entrenamiento/preguntas_llm_control.json es el conjunto «control»; cualquier otro
+                       archivo, «otro_<nombre sin extensión>», aunque se llame igual que esos dos). El conjunto va en el JSON («conjunto»), en el tag y el
+                       parámetro «conjunto» de MLflow y, si no es el principal, en el nombre de la corrida.
 Evidencia: entrenamiento/auditoria/evaluacion_llm_simulada.json ("modo": "simulado") o
-evaluacion_llm_real.json.
+evaluacion_llm_real.json; para otro conjunto, evaluacion_llm_<modo>_<conjunto>.json (p. ej.
+evaluacion_llm_real_control.json).
 """
 from __future__ import annotations
 
@@ -87,6 +92,7 @@ from test_e2e_cierre import FuenteJornada, gt  # noqa: E402
 
 AQUI = Path(__file__).resolve().parent
 PREGUNTAS = AQUI / "preguntas_llm.json"
+CONTROL = "preguntas_llm_control.json"
 EVIDENCIA = {"simulado": AQUI / "auditoria" / "evaluacion_llm_simulada.json",
              "real": AQUI / "auditoria" / "evaluacion_llm_real.json"}
 EXPERIMENTO = "Pulso-Asistente"
@@ -620,6 +626,35 @@ def cargar_preguntas(ruta: Path = PREGUNTAS) -> tuple[dict, str]:
     return json.loads(crudo.decode("utf-8")), hashlib.sha256(crudo).hexdigest()
 
 
+def conjunto_de(ruta: Path) -> str:
+    """Nombre del banco de preguntas, por su ruta (no por el nombre del archivo): «principal» solo para
+    entrenamiento/preguntas_llm.json y «control» solo para entrenamiento/preguntas_llm_control.json.
+    Cualquier otro archivo es «otro_<nombre sin extensión>» (solo letras, dígitos, «_» y «-»): nunca
+    se rotula como principal o control ni su evidencia por defecto pisa la del principal, la de control
+    o la línea base congelada (evaluacion_llm_real_v1_linea_base.json)."""
+    ruta = Path(ruta).resolve()
+    if ruta == PREGUNTAS.resolve():
+        return "principal"
+    if ruta == (AQUI / CONTROL).resolve():
+        return "control"
+    return "otro_" + (re.sub(r"[^A-Za-z0-9_-]", "_", ruta.stem) or "banco")
+
+
+def evidencia(modo: str, conjunto: str = "principal") -> Path:
+    """JSON de evidencia por defecto: el de siempre para el banco principal; para otro banco,
+    evaluacion_llm_<modo>_<conjunto>.json (p. ej. evaluacion_llm_real_control.json)."""
+    if conjunto == "principal":
+        return EVIDENCIA[modo]
+    return AQUI / "auditoria" / f"evaluacion_llm_{modo}_{conjunto}.json"
+
+
+def _relativa(ruta: Path) -> str:
+    try:
+        return Path(ruta).resolve().relative_to(ROOT).as_posix()
+    except ValueError:
+        return Path(ruta).name
+
+
 def corridas_de(modo: str) -> tuple[list, str]:
     """[(id, modelo, rol)] y el id del principal. En modo real construye los clientes de OpenRouter."""
     if modo == "simulado":
@@ -631,16 +666,18 @@ def corridas_de(modo: str) -> tuple[list, str]:
 
 
 def evaluar(modo: str = "simulado", mlflow_uri: str | None = URI_LOCAL, salida: Path | None = None,
-            ids: list | None = None) -> dict:
-    """Ejecuta la evaluación completa en el estado fijo y devuelve (y opcionalmente guarda) el resultado."""
-    banco, sha = cargar_preguntas()
+            ids: list | None = None, preguntas_ruta: Path = PREGUNTAS) -> dict:
+    """Ejecuta la evaluación completa en el estado fijo y devuelve (y opcionalmente guarda) el resultado.
+    preguntas_ruta: banco de preguntas (por defecto el principal); se rotula con conjunto_de()."""
+    banco, sha = cargar_preguntas(Path(preguntas_ruta))
+    conjunto = conjunto_de(preguntas_ruta)
     preguntas = [q for q in banco["preguntas"] if not ids or q["id"] in ids]
     with EstadoFijo(conservar_llm=modo == "real") as estado:
         corridas, principal_id = corridas_de(modo)
         resultados = asyncio.run(_evaluar(estado, preguntas, corridas, principal_id))
         descripcion = estado.describir()
     out = dict(modo=modo, generado=datetime.now(GT).isoformat(timespec="seconds"), experimento=EXPERIMENTO,
-               preguntas=str(PREGUNTAS.relative_to(ROOT).as_posix()), preguntas_sha256=sha, n=len(preguntas),
+               conjunto=conjunto, preguntas=_relativa(preguntas_ruta), preguntas_sha256=sha, n=len(preguntas),
                estado=descripcion, commit=_commit(),
                aviso=("Modelos SIMULADOS deterministas (no son los LLM de OpenRouter): validan el arnés, el "
                       "respaldo y la calificación." if modo == "simulado" else
@@ -706,17 +743,19 @@ def _registrar(mlflow, out: dict, uri: str, artefactos) -> dict:
         exp_id = exp.experiment_id
     mlflow.set_experiment(experiment_id=exp_id)
     corridas = []
+    conjunto = out.get("conjunto") or "principal"
     for c in out["corridas"]:
-        nombre = f"{out['modo']} · {c['modelo']}"
+        nombre = f"{out['modo']} · {c['modelo']}" + ("" if conjunto == "principal" else f" · {conjunto}")
         with mlflow.start_run(run_name=nombre) as run:
             mlflow.set_tags({"modo": out["modo"], "rol": c["rol"], "tipo": "evaluación del asistente",
-                             "commit": out.get("commit") or "desconocido",
+                             "conjunto": conjunto, "commit": out.get("commit") or "desconocido",
                              "mlflow.note.content": out["aviso"]})
             mlflow.log_params({"modelo": c["modelo"], "modo": out["modo"], "preguntas_sha256": out["preguntas_sha256"],
-                               "n": c["n"], "jornada": out["estado"]["jornada"], "rol": c["rol"]})
+                               "n": c["n"], "jornada": out["estado"]["jornada"], "rol": c["rol"],
+                               "conjunto": conjunto})
             mlflow.log_metrics({k: float(v) for k, v in c["metricas"].items() if isinstance(v, (int, float))})
-            mlflow.log_dict(dict(modo=out["modo"], modelo=c["modelo"], rol=c["rol"], metricas=c["metricas"],
-                                 detalle=c["detalle"]), "evaluacion_detalle.json")
+            mlflow.log_dict(dict(modo=out["modo"], conjunto=conjunto, modelo=c["modelo"], rol=c["rol"],
+                                 metricas=c["metricas"], detalle=c["detalle"]), "evaluacion_detalle.json")
             corridas.append(dict(nombre=nombre, run_id=run.info.run_id))
     return dict(uri=uri, experimento=EXPERIMENTO, experiment_id=exp_id, corridas=corridas)
 
@@ -729,16 +768,24 @@ def main(argv=None) -> int:
     ap.add_argument("--sin-mlflow", action="store_true", help="no registra en MLflow")
     ap.add_argument("--salida", type=Path, help="JSON de evidencia (por defecto en entrenamiento/auditoria/)")
     ap.add_argument("--pregunta", action="append", dest="ids", help="evalúa solo estos id (repetible)")
+    ap.add_argument("--preguntas", type=Path, default=PREGUNTAS,
+                    help="banco de preguntas (por defecto entrenamiento/preguntas_llm.json; "
+                         "entrenamiento/preguntas_llm_control.json es el conjunto «control»)")
     a = ap.parse_args(argv)
     if a.modo == "real" and not os.getenv("OPENROUTER_API_KEY", "").strip():
         print("Modo real: falta OPENROUTER_API_KEY. No se llamó a ningún modelo. Expórtela en el entorno de esta "
               "terminal (.env solo lo aplica Docker Compose; este comando no lo lee) o use --modo simulado.",
               file=sys.stderr)
         return 2
-    out = evaluar(a.modo, None if a.sin_mlflow else a.mlflow, a.salida or EVIDENCIA[a.modo], a.ids)
+    if not a.preguntas.is_file():
+        print(f"No existe el banco de preguntas «{a.preguntas}».", file=sys.stderr)
+        return 2
+    conjunto = conjunto_de(a.preguntas)
+    out = evaluar(a.modo, None if a.sin_mlflow else a.mlflow, a.salida or evidencia(a.modo, conjunto), a.ids,
+                  a.preguntas)
     for c in out["corridas"]:
         m = c["metricas"]
-        print(f"{out['modo']} · {c['modelo']} ({c['rol']}): exactitud {m['exactitud']:.3f} · latencia media "
+        print(f"{out['modo']} · {c['modelo']} ({c['rol']}) [{out['conjunto']}]: exactitud {m['exactitud']:.3f} · latencia media "
               f"{m['latencia_media_ms']} ms · p95 {m['latencia_p95_ms']} ms · costo total {m['costo_total_usd']} US$")
         for k, v in m.items():
             if k.startswith("exactitud_"):

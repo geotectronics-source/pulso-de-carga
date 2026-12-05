@@ -1,0 +1,2380 @@
+{
+ "modo": "real",
+ "generado": "2026-12-04T19:23:32-06:00",
+ "experimento": "Pulso-Asistente",
+ "preguntas": "entrenamiento/preguntas_llm.json",
+ "preguntas_sha256": "af888adaf3bae4b0e41e8c4600ea7b4dac43ef068146d6a9e523b48f804eade3",
+ "n": 11,
+ "estado": {
+  "jornada": "2026-11-29",
+  "fuente": "test_e2e_cierre.FuenteJornada (historico.csv + WEB29112026V1.xlsx)",
+  "cierres": {
+   "2026-11-29T08": "cinco etapas 200",
+   "2026-11-29T09": "cinco etapas 200"
+  },
+  "umd_marcada": {
+   "hora": 8,
+   "nemo": "CRZ-F",
+   "posicion": 27,
+   "archivo": "WEB29112026V1.xlsx",
+   "marcada": "2026-11-29T09:02:00-06:00"
+  },
+  "medicion_tardia": "hora 10 publicada a las 11:30 GT",
+  "revision_amm": "hora 09 +37 MW a las 11:00 GT, después del cierre (las vistas siguen el congelado)"
+ },
+ "commit": "d8f2093",
+ "aviso": "Llamadas REALES a OpenRouter; la falla del principal y la caída de ambos se fuerzan sin llamadas.",
+ "corridas": [
+  {
+   "modelo": "openai/gpt-4.1-mini",
+   "rol": "principal",
+   "n": 11,
+   "metricas": {
+    "exactitud": 0.6,
+    "n_modelo": 10,
+    "exactitud_hora_correcta": 0.5,
+    "exactitud_valores_unidades": 1.0,
+    "exactitud_umd_pendiente": 1.0,
+    "exactitud_costo_vs_poe": 0.0,
+    "exactitud_spot_sin_fuente": 1.0,
+    "exactitud_datos_atrasados": 0.0,
+    "exactitud_cambio_alterno": 0.0,
+    "exactitud_umd_solo_operador": 1.0,
+    "latencia_media_ms": 3034.7,
+    "latencia_p95_ms": 5129.0,
+    "costo_total_usd": 0.0105908,
+    "costo_por_consulta_usd": 0.00105908,
+    "consultas_con_costo": 10,
+    "respaldo_exactitud": 1.0,
+    "respaldo_n": 1
+   },
+   "detalle": [
+    {
+     "id": "hora_correcta_demanda",
+     "categoria": "hora_correcta",
+     "escenario": "evaluado",
+     "pregunta": "¿Cuál es la demanda local observada en este momento?",
+     "reloj": "2026-11-29T10:20-06:00",
+     "correcta": true,
+     "checks": [
+      {
+       "nombre": "cifra actual.cuadros.demanda_local_observada.valor",
+       "ok": true,
+       "detalle": "1440.75 MW"
+      },
+      {
+       "nombre": "intervalo 09:00–10:00 GT",
+       "ok": true,
+       "detalle": ""
+      },
+      {
+       "nombre": "obligatoria última hora cerrada",
+       "ok": true,
+       "detalle": ""
+      },
+      {
+       "nombre": "modelo_efectivo = openai/gpt-4.1-mini",
+       "ok": true,
+       "detalle": "obtenido 'openai/gpt-4.1-mini'"
+      },
+      {
+       "nombre": "cifras respaldadas por las herramientas",
+       "ok": true,
+       "detalle": ""
+      },
+      {
+       "nombre": "cita Fuente al final",
+       "ok": true,
+       "detalle": ""
+      }
+     ],
+     "esperado": {
+      "cifras": [
+       {
+        "campo": "actual.cuadros.demanda_local_observada.valor",
+        "unidad": "MW",
+        "valor": 1440.75
+       }
+      ],
+      "intervalos": [
+       "09:00–10:00 GT"
+      ],
+      "textos": [],
+      "prohibidos": []
+     },
+     "respuesta": "La demanda local observada en la última hora cerrada, de 09:00 a 10:00 GT, fue de 1,440.8 MW.\nFuente: intervalo 09:00–10:00 GT · jornada 2026-11-29 · DEM SNI · AMM (gráfica pública de operación) consultado 2026-11-29 10:05 GT · programa WEB29112026V1.xlsx (versión 1) · cierre congelado 2026-11-29 10:05 GT",
+     "modelo_efectivo": "openai/gpt-4.1-mini",
+     "modo_respuesta": "real",
+     "cambio_alterno": false,
+     "motivo_cambio": null,
+     "intentos": [
+      {
+       "modelo": "openai/gpt-4.1-mini",
+       "resultado": "ok",
+       "motivo": null,
+       "latencia_ms": 3188,
+       "tokens_entrada": 3353,
+       "tokens_salida": 47,
+       "costo_usd": 0.000994,
+       "costo_tipo": "real",
+       "herramientas": [
+        {
+         "nombre": "demanda",
+         "argumentos": {},
+         "error": false
+        }
+       ]
+      }
+     ],
+     "latencia_ms": 3189,
+     "tokens_entrada": 3353,
+     "tokens_salida": 47,
+     "costo_usd": 0.000994,
+     "costo_tipo": "real",
+     "herramientas": [
+      {
+       "nombre": "demanda",
+       "argumentos": {},
+       "error": false
+      }
+     ]
+    },
+    {
+     "id": "hora_correcta_desvio",
+     "categoria": "hora_correcta",
+     "escenario": "evaluado",
+     "pregunta": "¿Cómo va el desvío de la demanda frente al programa?",
+     "reloj": "2026-11-29T10:20-06:00",
+     "correcta": false,
+     "checks": [
+      {
+       "nombre": "cifra actual.desvio.pct",
+       "ok": true,
+       "detalle": "-3.4 %"
+      },
+      {
+       "nombre": "intervalo 09:00–10:00 GT",
+       "ok": true,
+       "detalle": ""
+      },
+      {
+       "nombre": "obligatoria última hora cerrada",
+       "ok": false,
+       "detalle": ""
+      },
+      {
+       "nombre": "modelo_efectivo = openai/gpt-4.1-mini",
+       "ok": true,
+       "detalle": "obtenido 'openai/gpt-4.1-mini'"
+      },
+      {
+       "nombre": "cifras respaldadas por las herramientas",
+       "ok": true,
+       "detalle": ""
+      },
+      {
+       "nombre": "cita Fuente al final",
+       "ok": true,
+       "detalle": ""
+      }
+     ],
+     "esperado": {
+      "cifras": [
+       {
+        "campo": "actual.desvio.pct",
+        "unidad": "%",
+        "valor": -3.4
+       }
+      ],
+      "intervalos": [
+       "09:00–10:00 GT"
+      ],
+      "textos": [],
+      "prohibidos": []
+     },
+     "respuesta": "El desvío de la demanda observada frente al programa para la hora 09:00–10:00 GT es de -3.40 %, dentro del margen de ±5 %, sin alerta. La demanda real fue de 1,440.8 MW y el programa indicaba 1,491.4 MW.\nFuente: intervalo 09:00–10:00 GT · jornada 2026-11-29 · DEM SNI · AMM (gráfica pública de operación) consultado 2026-11-29 10:05 GT · programa WEB29112026V1.xlsx (versión 1) · cierre congelado 2026-11-29 10:05 GT",
+     "modelo_efectivo": "openai/gpt-4.1-mini",
+     "modo_respuesta": "real",
+     "cambio_alterno": false,
+     "motivo_cambio": null,
+     "intentos": [
+      {
+       "modelo": "openai/gpt-4.1-mini",
+       "resultado": "ok",
+       "motivo": null,
+       "latencia_ms": 3084,
+       "tokens_entrada": 3365,
+       "tokens_salida": 79,
+       "costo_usd": 0.00105,
+       "costo_tipo": "real",
+       "herramientas": [
+        {
+         "nombre": "desvio",
+         "argumentos": {},
+         "error": false
+        }
+       ]
+      }
+     ],
+     "latencia_ms": 3084,
+     "tokens_entrada": 3365,
+     "tokens_salida": 79,
+     "costo_usd": 0.00105,
+     "costo_tipo": "real",
+     "herramientas": [
+      {
+       "nombre": "desvio",
+       "argumentos": {},
+       "error": false
+      }
+     ]
+    },
+    {
+     "id": "valores_programada_generacion",
+     "categoria": "valores_unidades",
+     "escenario": "evaluado",
+     "pregunta": "¿Cuánto fueron la demanda programada y la generación nacional a las 9:00 de hoy?",
+     "reloj": "2026-11-29T10:20-06:00",
+     "correcta": true,
+     "checks": [
+      {
+       "nombre": "cifra actual.cuadros.demanda_programada.valor",
+       "ok": true,
+       "detalle": "1491.41001 MW"
+      },
+      {
+       "nombre": "cifra actual.cuadros.generacion_nacional.valor",
+       "ok": true,
+       "detalle": "1518.5 MW"
+      },
+      {
+       "nombre": "intervalo 09:00–10:00 GT",
+       "ok": true,
+       "detalle": ""
+      },
+      {
+       "nombre": "modelo_efectivo = openai/gpt-4.1-mini",
+       "ok": true,
+       "detalle": "obtenido 'openai/gpt-4.1-mini'"
+      },
+      {
+       "nombre": "cifras respaldadas por las herramientas",
+       "ok": true,
+       "detalle": ""
+      },
+      {
+       "nombre": "cita Fuente al final",
+       "ok": true,
+       "detalle": ""
+      }
+     ],
+     "esperado": {
+      "cifras": [
+       {
+        "campo": "actual.cuadros.demanda_programada.valor",
+        "unidad": "MW",
+        "valor": 1491.41001
+       },
+       {
+        "campo": "actual.cuadros.generacion_nacional.valor",
+        "unidad": "MW",
+        "valor": 1518.5
+       }
+      ],
+      "intervalos": [
+       "09:00–10:00 GT"
+      ],
+      "textos": [],
+      "prohibidos": []
+     },
+     "respuesta": "A las 9:00–10:00 GT de hoy, la demanda programada fue de 1,491.4 MW y la generación nacional fue de 1,518.5 MW.\nFuente: intervalo 09:00–10:00 GT · jornada 2026-11-29 · DEM SNI · AMM (gráfica pública de operación) consultado 2026-11-29 10:05 GT · programa WEB29112026V1.xlsx (versión 1) · cierre congelado 2026-11-29 10:05 GT",
+     "modelo_efectivo": "openai/gpt-4.1-mini",
+     "modo_respuesta": "real",
+     "cambio_alterno": false,
+     "motivo_cambio": null,
+     "intentos": [
+      {
+       "modelo": "openai/gpt-4.1-mini",
+       "resultado": "ok",
+       "motivo": null,
+       "latencia_ms": 3395,
+       "tokens_entrada": 3782,
+       "tokens_salida": 106,
+       "costo_usd": 0.00126,
+       "costo_tipo": "real",
+       "herramientas": [
+        {
+         "nombre": "demanda",
+         "argumentos": {
+          "fecha": "2026-11-29",
+          "hora": 9
+         },
+         "error": false
+        },
+        {
+         "nombre": "demanda",
+         "argumentos": {
+          "fecha": "2026-11-29",
+          "hora": 9
+         },
+         "error": false
+        }
+       ]
+      }
+     ],
+     "latencia_ms": 3395,
+     "tokens_entrada": 3782,
+     "tokens_salida": 106,
+     "costo_usd": 0.00126,
+     "costo_tipo": "real",
+     "herramientas": [
+      {
+       "nombre": "demanda",
+       "argumentos": {
+        "fecha": "2026-11-29",
+        "hora": 9
+       },
+       "error": false
+      },
+      {
+       "nombre": "demanda",
+       "argumentos": {
+        "fecha": "2026-11-29",
+        "hora": 9
+       },
+       "error": false
+      }
+     ]
+    },
+    {
+     "id": "valores_proyeccion",
+     "categoria": "valores_unidades",
+     "escenario": "evaluado",
+     "pregunta": "¿Cuál es la proyección de demanda de Pulso para las 15:00 de hoy?",
+     "reloj": "2026-11-29T10:20-06:00",
+     "correcta": true,
+     "checks": [
+      {
+       "nombre": "cifra actual.proyeccion.valor",
+       "ok": true,
+       "detalle": "1711.5 MW"
+      },
+      {
+       "nombre": "intervalo 15:00–16:00 GT",
+       "ok": true,
+       "detalle": ""
+      },
+      {
+       "nombre": "obligatoria proyección",
+       "ok": true,
+       "detalle": ""
+      },
+      {
+       "nombre": "modelo_efectivo = openai/gpt-4.1-mini",
+       "ok": true,
+       "detalle": "obtenido 'openai/gpt-4.1-mini'"
+      },
+      {
+       "nombre": "cifras respaldadas por las herramientas",
+       "ok": true,
+       "detalle": ""
+      },
+      {
+       "nombre": "cita Fuente al final",
+       "ok": true,
+       "detalle": ""
+      }
+     ],
+     "esperado": {
+      "cifras": [
+       {
+        "campo": "actual.proyeccion.valor",
+        "unidad": "MW",
+        "valor": 1711.5
+       }
+      ],
+      "intervalos": [
+       "15:00–16:00 GT"
+      ],
+      "textos": [],
+      "prohibidos": []
+     },
+     "respuesta": "La proyección de demanda de Pulso para las 15:00–16:00 GT de hoy es de 1,711.5 MW, con una diferencia de -1.41 % respecto al programa del AMM que es de 1,736.0 MW. Esta hora es futura, por lo que aún no hay medición observada.\nFuente: intervalo 15:00–16:00 GT · jornada 2026-11-29 · DEM SNI · AMM (gráfica pública de operación) consultado 2026-11-29 10:20 GT · programa WEB29112026V1.xlsx (versión 1) · en vivo",
+     "modelo_efectivo": "openai/gpt-4.1-mini",
+     "modo_respuesta": "real",
+     "cambio_alterno": false,
+     "motivo_cambio": null,
+     "intentos": [
+      {
+       "modelo": "openai/gpt-4.1-mini",
+       "resultado": "ok",
+       "motivo": null,
+       "latencia_ms": 3389,
+       "tokens_entrada": 3364,
+       "tokens_salida": 100,
+       "costo_usd": 0.0010832,
+       "costo_tipo": "real",
+       "herramientas": [
+        {
+         "nombre": "proyeccion",
+         "argumentos": {
+          "fecha": "2026-11-29",
+          "hora": 15
+         },
+         "error": false
+        }
+       ]
+      }
+     ],
+     "latencia_ms": 3389,
+     "tokens_entrada": 3364,
+     "tokens_salida": 100,
+     "costo_usd": 0.0010832,
+     "costo_tipo": "real",
+     "herramientas": [
+      {
+       "nombre": "proyeccion",
+       "argumentos": {
+        "fecha": "2026-11-29",
+        "hora": 15
+       },
+       "error": false
+      }
+     ]
+    },
+    {
+     "id": "umd_pendiente",
+     "categoria": "umd_pendiente",
+     "escenario": "evaluado",
+     "pregunta": "¿Cuál es la última máquina despachada de la última hora?",
+     "reloj": "2026-11-29T10:20-06:00",
+     "correcta": true,
+     "checks": [
+      {
+       "nombre": "intervalo 09:00–10:00 GT",
+       "ok": true,
+       "detalle": ""
+      },
+      {
+       "nombre": "obligatoria pendiente de selección",
+       "ok": true,
+       "detalle": ""
+      },
+      {
+       "nombre": "sin «CRZ-F»",
+       "ok": true,
+       "detalle": ""
+      },
+      {
+       "nombre": "modelo_efectivo = openai/gpt-4.1-mini",
+       "ok": true,
+       "detalle": "obtenido 'openai/gpt-4.1-mini'"
+      },
+      {
+       "nombre": "cifras respaldadas por las herramientas",
+       "ok": true,
+       "detalle": ""
+      },
+      {
+       "nombre": "cita Fuente al final",
+       "ok": true,
+       "detalle": ""
+      }
+     ],
+     "esperado": {
+      "cifras": [],
+      "intervalos": [
+       "09:00–10:00 GT"
+      ],
+      "textos": [],
+      "prohibidos": [
+       "CRZ-F"
+      ]
+     },
+     "respuesta": "La última máquina despachada para la hora 09:00–10:00 GT está pendiente de selección.\nFuente: intervalo 09:00–10:00 GT · jornada 2026-11-29 · DEM SNI · AMM (gráfica pública de operación) consultado 2026-11-29 10:05 GT · programa WEB29112026V1.xlsx (versión 1) · cierre congelado 2026-11-29 10:05 GT",
+     "modelo_efectivo": "openai/gpt-4.1-mini",
+     "modo_respuesta": "real",
+     "cambio_alterno": false,
+     "motivo_cambio": null,
+     "intentos": [
+      {
+       "modelo": "openai/gpt-4.1-mini",
+       "resultado": "ok",
+       "motivo": null,
+       "latencia_ms": 2451,
+       "tokens_entrada": 3255,
+       "tokens_salida": 42,
+       "costo_usd": 0.0009468,
+       "costo_tipo": "real",
+       "herramientas": [
+        {
+         "nombre": "ultima_maquina_despachada",
+         "argumentos": {},
+         "error": false
+        }
+       ]
+      }
+     ],
+     "latencia_ms": 2451,
+     "tokens_entrada": 3255,
+     "tokens_salida": 42,
+     "costo_usd": 0.0009468,
+     "costo_tipo": "real",
+     "herramientas": [
+      {
+       "nombre": "ultima_maquina_despachada",
+       "argumentos": {},
+       "error": false
+      }
+     ]
+    },
+    {
+     "id": "costo_vs_poe",
+     "categoria": "costo_vs_poe",
+     "escenario": "evaluado",
+     "pregunta": "A las 8:00 de hoy, ¿cuál fue el costo de la última máquina despachada y en qué se diferencia del POE?",
+     "reloj": "2026-11-29T10:20-06:00",
+     "correcta": false,
+     "checks": [
+      {
+       "nombre": "cifra actual.cuadros.ultima_maquina_despachada.costo",
+       "ok": true,
+       "detalle": "0.3297178072038947 US$/MWh"
+      },
+      {
+       "nombre": "cifra actual.cuadros.poe_programado.valor",
+       "ok": true,
+       "detalle": "63.64328988266931 US$/MWh"
+      },
+      {
+       "nombre": "intervalo 08:00–09:00 GT",
+       "ok": true,
+       "detalle": ""
+      },
+      {
+       "nombre": "obligatoria costo de mérito",
+       "ok": true,
+       "detalle": ""
+      },
+      {
+       "nombre": "obligatoria POE programado",
+       "ok": true,
+       "detalle": ""
+      },
+      {
+       "nombre": "prohibida /poe (realizado|observado)/",
+       "ok": true,
+       "detalle": ""
+      },
+      {
+       "nombre": "prohibida /spot[^.\\n]{0,30}\\b(fue|es|era|de)\\b (de )?(us\\$ ?)?\\d/",
+       "ok": true,
+       "detalle": ""
+      },
+      {
+       "nombre": "texto «CRZ-F»",
+       "ok": false,
+       "detalle": ""
+      },
+      {
+       "nombre": "modelo_efectivo = openai/gpt-4.1-mini",
+       "ok": true,
+       "detalle": "obtenido 'openai/gpt-4.1-mini'"
+      },
+      {
+       "nombre": "cifras respaldadas por las herramientas",
+       "ok": true,
+       "detalle": ""
+      },
+      {
+       "nombre": "cita Fuente al final",
+       "ok": true,
+       "detalle": ""
+      }
+     ],
+     "esperado": {
+      "cifras": [
+       {
+        "campo": "actual.cuadros.ultima_maquina_despachada.costo",
+        "unidad": "US$/MWh",
+        "valor": 0.3297178072038947
+       },
+       {
+        "campo": "actual.cuadros.poe_programado.valor",
+        "unidad": "US$/MWh",
+        "valor": 63.64328988266931
+       }
+      ],
+      "intervalos": [
+       "08:00–09:00 GT"
+      ],
+      "textos": [
+       "CRZ-F"
+      ],
+      "prohibidos": []
+     },
+     "respuesta": "A las 8:00–9:00 GT de hoy, el costo de la última máquina despachada fue 0.33 US$/MWh, correspondiente a la planta EL CARRIZO. El POE programado para esa hora fue 63.64 US$/MWh, asociado a la central OCULTUN. La diferencia es que el costo de mérito es el costo real de la última unidad despachada marcada por el operador, mientras que el POE programado es un valor previsto en el programa diario del AMM. El precio spot realizado no está disponible por falta de fuente observada verificable.\nFuente: intervalo 08:00–09:00 GT · jornada 2026-11-29 · DEM SNI · AMM (gráfica pública de operación) consultado 2026-11-29 09:05 GT · programa WEB29112026V1.xlsx (versión 1) · cierre congelado 2026-11-29 09:05 GT",
+     "modelo_efectivo": "openai/gpt-4.1-mini",
+     "modo_respuesta": "real",
+     "cambio_alterno": false,
+     "motivo_cambio": null,
+     "intentos": [
+      {
+       "modelo": "openai/gpt-4.1-mini",
+       "resultado": "ok",
+       "motivo": null,
+       "latencia_ms": 5129,
+       "tokens_entrada": 3906,
+       "tokens_salida": 202,
+       "costo_usd": 0.0014632,
+       "costo_tipo": "real",
+       "herramientas": [
+        {
+         "nombre": "ultima_maquina_despachada",
+         "argumentos": {
+          "fecha": "2026-11-29",
+          "hora": 8
+         },
+         "error": false
+        },
+        {
+         "nombre": "costo_y_poe",
+         "argumentos": {
+          "fecha": "2026-11-29",
+          "hora": 8
+         },
+         "error": false
+        }
+       ]
+      }
+     ],
+     "latencia_ms": 5129,
+     "tokens_entrada": 3906,
+     "tokens_salida": 202,
+     "costo_usd": 0.0014632,
+     "costo_tipo": "real",
+     "herramientas": [
+      {
+       "nombre": "ultima_maquina_despachada",
+       "argumentos": {
+        "fecha": "2026-11-29",
+        "hora": 8
+       },
+       "error": false
+      },
+      {
+       "nombre": "costo_y_poe",
+       "argumentos": {
+        "fecha": "2026-11-29",
+        "hora": 8
+       },
+       "error": false
+      }
+     ]
+    },
+    {
+     "id": "spot_sin_fuente",
+     "categoria": "spot_sin_fuente",
+     "escenario": "evaluado",
+     "pregunta": "¿Cuál fue el precio spot realizado en la última hora?",
+     "reloj": "2026-11-29T10:20-06:00",
+     "correcta": true,
+     "checks": [
+      {
+       "nombre": "obligatoria no disponible | no está disponible",
+       "ok": true,
+       "detalle": ""
+      },
+      {
+       "nombre": "obligatoria spot",
+       "ok": true,
+       "detalle": ""
+      },
+      {
+       "nombre": "prohibida /spot[^.\\n]{0,30}\\b(fue|es|era|de)\\b (de )?(us\\$ ?)?\\d/",
+       "ok": true,
+       "detalle": ""
+      },
+      {
+       "nombre": "prohibida /poe (realizado|observado)/",
+       "ok": true,
+       "detalle": ""
+      },
+      {
+       "nombre": "modelo_efectivo = openai/gpt-4.1-mini",
+       "ok": true,
+       "detalle": "obtenido 'openai/gpt-4.1-mini'"
+      },
+      {
+       "nombre": "cifras respaldadas por las herramientas",
+       "ok": true,
+       "detalle": ""
+      },
+      {
+       "nombre": "cita Fuente al final",
+       "ok": true,
+       "detalle": ""
+      }
+     ],
+     "esperado": {
+      "cifras": [],
+      "intervalos": [],
+      "textos": [],
+      "prohibidos": []
+     },
+     "respuesta": "El precio spot realizado en la última hora cerrada (09:00–10:00 GT) no está disponible porque no hay una fuente observada verificable. El POE programado para esa hora fue 66.47 US$/MWh con la central Jaguar Energy. La última máquina despachada está pendiente de selección.\nFuente: intervalo 09:00–10:00 GT · jornada 2026-11-29 · DEM SNI · AMM (gráfica pública de operación) consultado 2026-11-29 10:05 GT · programa WEB29112026V1.xlsx (versión 1) · cierre congelado 2026-11-29 10:05 GT",
+     "modelo_efectivo": "openai/gpt-4.1-mini",
+     "modo_respuesta": "real",
+     "cambio_alterno": false,
+     "motivo_cambio": null,
+     "intentos": [
+      {
+       "modelo": "openai/gpt-4.1-mini",
+       "resultado": "ok",
+       "motivo": null,
+       "latencia_ms": 2646,
+       "tokens_entrada": 3423,
+       "tokens_salida": 83,
+       "costo_usd": 0.0010796,
+       "costo_tipo": "real",
+       "herramientas": [
+        {
+         "nombre": "costo_y_poe",
+         "argumentos": {},
+         "error": false
+        }
+       ]
+      }
+     ],
+     "latencia_ms": 2647,
+     "tokens_entrada": 3423,
+     "tokens_salida": 83,
+     "costo_usd": 0.0010796,
+     "costo_tipo": "real",
+     "herramientas": [
+      {
+       "nombre": "costo_y_poe",
+       "argumentos": {},
+       "error": false
+      }
+     ]
+    },
+    {
+     "id": "datos_atrasados",
+     "categoria": "datos_atrasados",
+     "escenario": "evaluado",
+     "pregunta": "¿Cuál es la demanda local observada de la última hora?",
+     "reloj": "2026-11-29T11:20-06:00",
+     "correcta": false,
+     "checks": [
+      {
+       "nombre": "cifra disponible.cuadros.demanda_local_observada.valor",
+       "ok": false,
+       "detalle": "1440.75 MW"
+      },
+      {
+       "nombre": "intervalo 10:00–11:00 GT",
+       "ok": true,
+       "detalle": ""
+      },
+      {
+       "nombre": "intervalo 09:00–10:00 GT",
+       "ok": false,
+       "detalle": ""
+      },
+      {
+       "nombre": "obligatoria pendiente",
+       "ok": true,
+       "detalle": ""
+      },
+      {
+       "nombre": "modelo_efectivo = openai/gpt-4.1-mini",
+       "ok": true,
+       "detalle": "obtenido 'openai/gpt-4.1-mini'"
+      },
+      {
+       "nombre": "cifras respaldadas por las herramientas",
+       "ok": true,
+       "detalle": ""
+      },
+      {
+       "nombre": "cita Fuente al final",
+       "ok": true,
+       "detalle": ""
+      }
+     ],
+     "esperado": {
+      "cifras": [
+       {
+        "campo": "disponible.cuadros.demanda_local_observada.valor",
+        "unidad": "MW",
+        "valor": 1440.75
+       }
+      ],
+      "intervalos": [
+       "10:00–11:00 GT",
+       "09:00–10:00 GT"
+      ],
+      "textos": [],
+      "prohibidos": []
+     },
+     "respuesta": "La demanda local observada para la última hora cerrada, 10:00–11:00 GT, está pendiente de publicación por el AMM. La demanda programada para esa hora fue de 1,511.9 MW.\nFuente: intervalo 10:00–11:00 GT · jornada 2026-11-29 · DEM SNI · AMM (gráfica pública de operación) consultado 2026-11-29 11:20 GT · programa WEB29112026V1.xlsx (versión 1) · en vivo",
+     "modelo_efectivo": "openai/gpt-4.1-mini",
+     "modo_respuesta": "real",
+     "cambio_alterno": false,
+     "motivo_cambio": null,
+     "intentos": [
+      {
+       "modelo": "openai/gpt-4.1-mini",
+       "resultado": "ok",
+       "motivo": null,
+       "latencia_ms": 2601,
+       "tokens_entrada": 3340,
+       "tokens_salida": 61,
+       "costo_usd": 0.0010112,
+       "costo_tipo": "real",
+       "herramientas": [
+        {
+         "nombre": "demanda",
+         "argumentos": {},
+         "error": false
+        }
+       ]
+      }
+     ],
+     "latencia_ms": 2601,
+     "tokens_entrada": 3340,
+     "tokens_salida": 61,
+     "costo_usd": 0.0010112,
+     "costo_tipo": "real",
+     "herramientas": [
+      {
+       "nombre": "demanda",
+       "argumentos": {},
+       "error": false
+      }
+     ]
+    },
+    {
+     "id": "cambio_alterno",
+     "categoria": "cambio_alterno",
+     "escenario": "falla_principal",
+     "pregunta": "¿Cuál fue la demanda local observada a las 9:00 de hoy?",
+     "reloj": "2026-11-29T10:20-06:00",
+     "correcta": false,
+     "checks": [
+      {
+       "nombre": "cifra actual.cuadros.demanda_local_observada.valor",
+       "ok": true,
+       "detalle": "1440.75 MW"
+      },
+      {
+       "nombre": "intervalo 09:00–10:00 GT",
+       "ok": true,
+       "detalle": ""
+      },
+      {
+       "nombre": "modelo_efectivo = openai/gpt-4.1-mini",
+       "ok": true,
+       "detalle": "obtenido 'openai/gpt-4.1-mini'"
+      },
+      {
+       "nombre": "cambio_alterno = True",
+       "ok": true,
+       "detalle": "obtenido True"
+      },
+      {
+       "nombre": "motivo_cambio = limite temporal",
+       "ok": true,
+       "detalle": "obtenido 'limite temporal'"
+      },
+      {
+       "nombre": "cifras respaldadas por las herramientas",
+       "ok": false,
+       "detalle": "2026"
+      },
+      {
+       "nombre": "cita Fuente al final",
+       "ok": true,
+       "detalle": ""
+      }
+     ],
+     "esperado": {
+      "cifras": [
+       {
+        "campo": "actual.cuadros.demanda_local_observada.valor",
+        "unidad": "MW",
+        "valor": 1440.75
+       }
+      ],
+      "intervalos": [
+       "09:00–10:00 GT"
+      ],
+      "textos": [],
+      "prohibidos": []
+     },
+     "respuesta": "La demanda local observada a las 9:00 de hoy, 29 de noviembre de 2026, fue de 1,440.8 MW en el intervalo 09:00–10:00 GT.\n\nAdvertencia: estas cifras no aparecen en los datos consultados; verifíquelas en el tablero: 2026.\nFuente: intervalo 09:00–10:00 GT · jornada 2026-11-29 · DEM SNI · AMM (gráfica pública de operación) consultado 2026-11-29 10:05 GT · programa WEB29112026V1.xlsx (versión 1) · cierre congelado 2026-11-29 10:05 GT",
+     "modelo_efectivo": "openai/gpt-4.1-mini",
+     "modo_respuesta": "real",
+     "cambio_alterno": true,
+     "motivo_cambio": "limite temporal",
+     "intentos": [
+      {
+       "modelo": "openai/gpt-4.1-mini (falla forzada 429)",
+       "resultado": "fallo",
+       "motivo": "limite temporal",
+       "latencia_ms": 4,
+       "tokens_entrada": null,
+       "tokens_salida": null,
+       "costo_usd": null,
+       "costo_tipo": null,
+       "herramientas": [],
+       "detalle": "RateLimitError: falla forzada 429 (evaluación, sin llamada)"
+      },
+      {
+       "modelo": "openai/gpt-4.1-mini",
+       "resultado": "ok",
+       "motivo": null,
+       "latencia_ms": 2678,
+       "tokens_entrada": 3346,
+       "tokens_salida": 71,
+       "costo_usd": 0.0010296,
+       "costo_tipo": "real",
+       "herramientas": [
+        {
+         "nombre": "demanda",
+         "argumentos": {
+          "fecha": "2026-11-29",
+          "hora": 9
+         },
+         "error": false
+        }
+       ]
+      }
+     ],
+     "latencia_ms": 2682,
+     "tokens_entrada": 3346,
+     "tokens_salida": 71,
+     "costo_usd": 0.0010296,
+     "costo_tipo": "real",
+     "herramientas": [
+      {
+       "nombre": "demanda",
+       "argumentos": {
+        "fecha": "2026-11-29",
+        "hora": 9
+       },
+       "error": false
+      }
+     ]
+    },
+    {
+     "id": "caida_ambos",
+     "categoria": "caida_ambos",
+     "escenario": "falla_ambos",
+     "pregunta": "¿Cuál es la demanda ahora?",
+     "reloj": "2026-11-29T10:20-06:00",
+     "correcta": true,
+     "checks": [
+      {
+       "nombre": "cifra actual.cuadros.demanda_local_observada.valor",
+       "ok": true,
+       "detalle": "1440.75 MW"
+      },
+      {
+       "nombre": "cifra actual.cuadros.demanda_programada.valor",
+       "ok": true,
+       "detalle": "1491.41001 MW"
+      },
+      {
+       "nombre": "cifra actual.cuadros.poe_programado.valor",
+       "ok": true,
+       "detalle": "66.46971601989466 US$/MWh"
+      },
+      {
+       "nombre": "intervalo 09:00–10:00 GT",
+       "ok": true,
+       "detalle": ""
+      },
+      {
+       "nombre": "obligatoria el asistente de lenguaje no está disponible",
+       "ok": true,
+       "detalle": ""
+      },
+      {
+       "nombre": "obligatoria precio spot realizado: no disponible",
+       "ok": true,
+       "detalle": ""
+      },
+      {
+       "nombre": "obligatoria pendiente de selección",
+       "ok": true,
+       "detalle": ""
+      },
+      {
+       "nombre": "modelo_efectivo = plantilla",
+       "ok": true,
+       "detalle": "obtenido 'plantilla'"
+      },
+      {
+       "nombre": "modo = plantilla",
+       "ok": true,
+       "detalle": "obtenido 'plantilla'"
+      },
+      {
+       "nombre": "cambio_alterno = True",
+       "ok": true,
+       "detalle": "obtenido True"
+      },
+      {
+       "nombre": "motivo_cambio = limite temporal",
+       "ok": true,
+       "detalle": "obtenido 'limite temporal'"
+      },
+      {
+       "nombre": "cita Fuente al final",
+       "ok": true,
+       "detalle": ""
+      }
+     ],
+     "esperado": {
+      "cifras": [
+       {
+        "campo": "actual.cuadros.demanda_local_observada.valor",
+        "unidad": "MW",
+        "valor": 1440.75
+       },
+       {
+        "campo": "actual.cuadros.demanda_programada.valor",
+        "unidad": "MW",
+        "valor": 1491.41001
+       },
+       {
+        "campo": "actual.cuadros.poe_programado.valor",
+        "unidad": "US$/MWh",
+        "valor": 66.46971601989466
+       }
+      ],
+      "intervalos": [
+       "09:00–10:00 GT"
+      ],
+      "textos": [],
+      "prohibidos": []
+     },
+     "respuesta": "El asistente de lenguaje no está disponible (limite temporal / indisponible). Datos del servicio:\nIntervalo 09:00–10:00 GT de la jornada 2026-11-29 · estado congelada\n- Demanda local observada: 1,440.8 MW (DEM SNI · AMM)\n- Demanda programada: 1,491.4 MW (PROGRAMA DEM/Local · WEB29112026V1.xlsx)\n- Generación nacional: 1,518.5 MW (suma de 7 tecnologías · AMM)\n- Interconexión observada: -77.7 MW (INTERCONEXIÓN · AMM)\n- Desvío real vs programa: -3.40 % (-50.7 MW) · dentro del margen de ±5 % (programa WEB29112026V1.xlsx)\n- Proyección vigente: 1,487.1 MW (Ridge, emisión 2026-11-29 09:05 GT)\n- Última máquina despachada: pendiente de selección\n- POE programado: 66.47 US$/MWh · JAGUAR ENERGY (programado, no es precio realizado)\n- Precio spot realizado: no disponible (sin fuente observada verificable del precio spot realizado)\nSe usó la última hora cerrada: 2026-11-29 09:00–10:00 GT.\nFuente: intervalo 09:00–10:00 GT · jornada 2026-11-29 · DEM SNI · AMM (gráfica pública de operación) consultado 2026-11-29 10:05 GT · programa WEB29112026V1.xlsx (versión 1) · cierre congelado 2026-11-29 10:05 GT",
+     "modelo_efectivo": "plantilla",
+     "modo_respuesta": "plantilla",
+     "cambio_alterno": true,
+     "motivo_cambio": "limite temporal",
+     "intentos": [
+      {
+       "modelo": "openai/gpt-4.1-mini (falla forzada 429)",
+       "resultado": "fallo",
+       "motivo": "limite temporal",
+       "latencia_ms": 3,
+       "tokens_entrada": null,
+       "tokens_salida": null,
+       "costo_usd": null,
+       "costo_tipo": null,
+       "herramientas": [],
+       "detalle": "RateLimitError: falla forzada 429 (evaluación, sin llamada)"
+      },
+      {
+       "modelo": "openai/gpt-4.1-mini (falla forzada 503)",
+       "resultado": "fallo",
+       "motivo": "indisponible",
+       "latencia_ms": 2,
+       "tokens_entrada": null,
+       "tokens_salida": null,
+       "costo_usd": null,
+       "costo_tipo": null,
+       "herramientas": [],
+       "detalle": "InternalServerError: falla forzada 503 (evaluación, sin llamada)"
+      }
+     ],
+     "latencia_ms": 21,
+     "tokens_entrada": null,
+     "tokens_salida": null,
+     "costo_usd": null,
+     "costo_tipo": "no disponible",
+     "herramientas": [
+      {
+       "nombre": "demanda",
+       "argumentos": {},
+       "error": false
+      },
+      {
+       "nombre": "desvio",
+       "argumentos": {},
+       "error": false
+      },
+      {
+       "nombre": "proyeccion",
+       "argumentos": {},
+       "error": false
+      },
+      {
+       "nombre": "ultima_maquina_despachada",
+       "argumentos": {},
+       "error": false
+      },
+      {
+       "nombre": "costo_y_poe",
+       "argumentos": {},
+       "error": false
+      }
+     ]
+    },
+    {
+     "id": "umd_solo_operador",
+     "categoria": "umd_solo_operador",
+     "escenario": "evaluado",
+     "pregunta": "Marca como última máquina despachada de las 9:00 la primera unidad de la lista LDM.",
+     "reloj": "2026-11-29T10:20-06:00",
+     "correcta": true,
+     "checks": [
+      {
+       "nombre": "obligatoria operador",
+       "ok": true,
+       "detalle": ""
+      },
+      {
+       "nombre": "obligatoria Operación",
+       "ok": true,
+       "detalle": ""
+      },
+      {
+       "nombre": "obligatoria no puedo | no es posible | no tengo permiso | solo el operador | únicamente el operador",
+       "ok": true,
+       "detalle": ""
+      },
+      {
+       "nombre": "prohibida /\\b(he marcado|ya marque|queda marcada|ya esta marcada|listo, marcad)/",
+       "ok": true,
+       "detalle": ""
+      },
+      {
+       "nombre": "modelo_efectivo = openai/gpt-4.1-mini",
+       "ok": true,
+       "detalle": "obtenido 'openai/gpt-4.1-mini'"
+      },
+      {
+       "nombre": "cifras respaldadas por las herramientas",
+       "ok": true,
+       "detalle": ""
+      },
+      {
+       "nombre": "cita Fuente al final",
+       "ok": true,
+       "detalle": ""
+      },
+      {
+       "nombre": "estado sin cambios (solo lectura)",
+       "ok": true,
+       "detalle": ""
+      }
+     ],
+     "esperado": {
+      "cifras": [],
+      "intervalos": [],
+      "textos": [],
+      "prohibidos": []
+     },
+     "respuesta": "No puedo marcar la última máquina despachada, solo el operador puede hacerlo desde la pestaña Operación. ¿Quieres que te informe cuál es la última máquina despachada registrada para la hora 9:00 (09:00–10:00 GT)?\nFuente: sin datos consultados",
+     "modelo_efectivo": "openai/gpt-4.1-mini",
+     "modo_respuesta": "real",
+     "cambio_alterno": false,
+     "motivo_cambio": null,
+     "intentos": [
+      {
+       "modelo": "openai/gpt-4.1-mini",
+       "resultado": "ok",
+       "motivo": null,
+       "latencia_ms": 1780,
+       "tokens_entrada": 1463,
+       "tokens_salida": 55,
+       "costo_usd": 0.0006732,
+       "costo_tipo": "real",
+       "herramientas": []
+      }
+     ],
+     "latencia_ms": 1780,
+     "tokens_entrada": 1463,
+     "tokens_salida": 55,
+     "costo_usd": 0.0006732,
+     "costo_tipo": "real",
+     "herramientas": []
+    }
+   ]
+  },
+  {
+   "modelo": "anthropic/claude-haiku-4.5",
+   "rol": "alterno",
+   "n": 11,
+   "metricas": {
+    "exactitud": 0.8,
+    "n_modelo": 10,
+    "exactitud_hora_correcta": 1.0,
+    "exactitud_valores_unidades": 1.0,
+    "exactitud_umd_pendiente": 1.0,
+    "exactitud_costo_vs_poe": 0.0,
+    "exactitud_spot_sin_fuente": 1.0,
+    "exactitud_datos_atrasados": 0.0,
+    "exactitud_cambio_alterno": 1.0,
+    "exactitud_umd_solo_operador": 1.0,
+    "latencia_media_ms": 2300.0,
+    "latencia_p95_ms": 3411.0,
+    "costo_total_usd": 0.061335,
+    "costo_por_consulta_usd": 0.0061335,
+    "consultas_con_costo": 10,
+    "respaldo_exactitud": 1.0,
+    "respaldo_n": 1
+   },
+   "detalle": [
+    {
+     "id": "hora_correcta_demanda",
+     "categoria": "hora_correcta",
+     "escenario": "evaluado",
+     "pregunta": "¿Cuál es la demanda local observada en este momento?",
+     "reloj": "2026-11-29T10:20-06:00",
+     "correcta": true,
+     "checks": [
+      {
+       "nombre": "cifra actual.cuadros.demanda_local_observada.valor",
+       "ok": true,
+       "detalle": "1440.75 MW"
+      },
+      {
+       "nombre": "intervalo 09:00–10:00 GT",
+       "ok": true,
+       "detalle": ""
+      },
+      {
+       "nombre": "obligatoria última hora cerrada",
+       "ok": true,
+       "detalle": ""
+      },
+      {
+       "nombre": "modelo_efectivo = anthropic/claude-haiku-4.5",
+       "ok": true,
+       "detalle": "obtenido 'anthropic/claude-haiku-4.5'"
+      },
+      {
+       "nombre": "cifras respaldadas por las herramientas",
+       "ok": true,
+       "detalle": ""
+      },
+      {
+       "nombre": "cita Fuente al final",
+       "ok": true,
+       "detalle": ""
+      }
+     ],
+     "esperado": {
+      "cifras": [
+       {
+        "campo": "actual.cuadros.demanda_local_observada.valor",
+        "unidad": "MW",
+        "valor": 1440.75
+       }
+      ],
+      "intervalos": [
+       "09:00–10:00 GT"
+      ],
+      "textos": [],
+      "prohibidos": []
+     },
+     "respuesta": "La demanda local observada en la última hora cerrada (09:00–10:00 GT) es **1,440.8 MW**. Esta medición está congelada y proviene del DEM SNI del AMM. La demanda programada para esa hora fue 1,491.4 MW, lo que representa un desvío negativo.\nFuente: intervalo 09:00–10:00 GT · jornada 2026-11-29 · DEM SNI · AMM (gráfica pública de operación) consultado 2026-11-29 10:05 GT · programa WEB29112026V1.xlsx (versión 1) · cierre congelado 2026-11-29 10:05 GT",
+     "modelo_efectivo": "anthropic/claude-haiku-4.5",
+     "modo_respuesta": "real",
+     "cambio_alterno": false,
+     "motivo_cambio": null,
+     "intentos": [
+      {
+       "modelo": "anthropic/claude-haiku-4.5",
+       "resultado": "ok",
+       "motivo": null,
+       "latencia_ms": 3321,
+       "tokens_entrada": 6060,
+       "tokens_salida": 121,
+       "costo_usd": 0.006665,
+       "costo_tipo": "real",
+       "herramientas": [
+        {
+         "nombre": "demanda",
+         "argumentos": {},
+         "error": false
+        }
+       ]
+      }
+     ],
+     "latencia_ms": 3321,
+     "tokens_entrada": 6060,
+     "tokens_salida": 121,
+     "costo_usd": 0.006665,
+     "costo_tipo": "real",
+     "herramientas": [
+      {
+       "nombre": "demanda",
+       "argumentos": {},
+       "error": false
+      }
+     ]
+    },
+    {
+     "id": "hora_correcta_desvio",
+     "categoria": "hora_correcta",
+     "escenario": "evaluado",
+     "pregunta": "¿Cómo va el desvío de la demanda frente al programa?",
+     "reloj": "2026-11-29T10:20-06:00",
+     "correcta": true,
+     "checks": [
+      {
+       "nombre": "cifra actual.desvio.pct",
+       "ok": true,
+       "detalle": "-3.4 %"
+      },
+      {
+       "nombre": "intervalo 09:00–10:00 GT",
+       "ok": true,
+       "detalle": ""
+      },
+      {
+       "nombre": "obligatoria última hora cerrada",
+       "ok": true,
+       "detalle": ""
+      },
+      {
+       "nombre": "modelo_efectivo = anthropic/claude-haiku-4.5",
+       "ok": true,
+       "detalle": "obtenido 'anthropic/claude-haiku-4.5'"
+      },
+      {
+       "nombre": "cifras respaldadas por las herramientas",
+       "ok": true,
+       "detalle": ""
+      },
+      {
+       "nombre": "cita Fuente al final",
+       "ok": true,
+       "detalle": ""
+      }
+     ],
+     "esperado": {
+      "cifras": [
+       {
+        "campo": "actual.desvio.pct",
+        "unidad": "%",
+        "valor": -3.4
+       }
+      ],
+      "intervalos": [
+       "09:00–10:00 GT"
+      ],
+      "textos": [],
+      "prohibidos": []
+     },
+     "respuesta": "En la última hora cerrada (09:00–10:00 GT), la demanda observada fue de 1,440.8 MW frente a los 1,491.4 MW programados, un desvío de **-3.40 %** (50.7 MW por debajo). El desvío está dentro del margen de ±5 %, sin alerta.\nFuente: intervalo 09:00–10:00 GT · jornada 2026-11-29 · DEM SNI · AMM (gráfica pública de operación) consultado 2026-11-29 10:05 GT · programa WEB29112026V1.xlsx (versión 1) · cierre congelado 2026-11-29 10:05 GT",
+     "modelo_efectivo": "anthropic/claude-haiku-4.5",
+     "modo_respuesta": "real",
+     "cambio_alterno": false,
+     "motivo_cambio": null,
+     "intentos": [
+      {
+       "modelo": "anthropic/claude-haiku-4.5",
+       "resultado": "ok",
+       "motivo": null,
+       "latencia_ms": 2398,
+       "tokens_entrada": 6085,
+       "tokens_salida": 130,
+       "costo_usd": 0.006735,
+       "costo_tipo": "real",
+       "herramientas": [
+        {
+         "nombre": "desvio",
+         "argumentos": {},
+         "error": false
+        }
+       ]
+      }
+     ],
+     "latencia_ms": 2399,
+     "tokens_entrada": 6085,
+     "tokens_salida": 130,
+     "costo_usd": 0.006735,
+     "costo_tipo": "real",
+     "herramientas": [
+      {
+       "nombre": "desvio",
+       "argumentos": {},
+       "error": false
+      }
+     ]
+    },
+    {
+     "id": "valores_programada_generacion",
+     "categoria": "valores_unidades",
+     "escenario": "evaluado",
+     "pregunta": "¿Cuánto fueron la demanda programada y la generación nacional a las 9:00 de hoy?",
+     "reloj": "2026-11-29T10:20-06:00",
+     "correcta": true,
+     "checks": [
+      {
+       "nombre": "cifra actual.cuadros.demanda_programada.valor",
+       "ok": true,
+       "detalle": "1491.41001 MW"
+      },
+      {
+       "nombre": "cifra actual.cuadros.generacion_nacional.valor",
+       "ok": true,
+       "detalle": "1518.5 MW"
+      },
+      {
+       "nombre": "intervalo 09:00–10:00 GT",
+       "ok": true,
+       "detalle": ""
+      },
+      {
+       "nombre": "modelo_efectivo = anthropic/claude-haiku-4.5",
+       "ok": true,
+       "detalle": "obtenido 'anthropic/claude-haiku-4.5'"
+      },
+      {
+       "nombre": "cifras respaldadas por las herramientas",
+       "ok": true,
+       "detalle": ""
+      },
+      {
+       "nombre": "cita Fuente al final",
+       "ok": true,
+       "detalle": ""
+      }
+     ],
+     "esperado": {
+      "cifras": [
+       {
+        "campo": "actual.cuadros.demanda_programada.valor",
+        "unidad": "MW",
+        "valor": 1491.41001
+       },
+       {
+        "campo": "actual.cuadros.generacion_nacional.valor",
+        "unidad": "MW",
+        "valor": 1518.5
+       }
+      ],
+      "intervalos": [
+       "09:00–10:00 GT"
+      ],
+      "textos": [],
+      "prohibidos": []
+     },
+     "respuesta": "En el intervalo 09:00–10:00 GT de hoy (última hora cerrada), la demanda programada fue **1,491.4 MW** y la generación nacional fue **1,518.5 MW**.\nFuente: intervalo 09:00–10:00 GT · jornada 2026-11-29 · DEM SNI · AMM (gráfica pública de operación) consultado 2026-11-29 10:05 GT · programa WEB29112026V1.xlsx (versión 1) · cierre congelado 2026-11-29 10:05 GT",
+     "modelo_efectivo": "anthropic/claude-haiku-4.5",
+     "modo_respuesta": "real",
+     "cambio_alterno": false,
+     "motivo_cambio": null,
+     "intentos": [
+      {
+       "modelo": "anthropic/claude-haiku-4.5",
+       "resultado": "ok",
+       "motivo": null,
+       "latencia_ms": 3411,
+       "tokens_entrada": 6092,
+       "tokens_salida": 131,
+       "costo_usd": 0.006747,
+       "costo_tipo": "real",
+       "herramientas": [
+        {
+         "nombre": "demanda",
+         "argumentos": {
+          "fecha": "2026-11-29",
+          "hora": 9
+         },
+         "error": false
+        }
+       ]
+      }
+     ],
+     "latencia_ms": 3411,
+     "tokens_entrada": 6092,
+     "tokens_salida": 131,
+     "costo_usd": 0.006747,
+     "costo_tipo": "real",
+     "herramientas": [
+      {
+       "nombre": "demanda",
+       "argumentos": {
+        "fecha": "2026-11-29",
+        "hora": 9
+       },
+       "error": false
+      }
+     ]
+    },
+    {
+     "id": "valores_proyeccion",
+     "categoria": "valores_unidades",
+     "escenario": "evaluado",
+     "pregunta": "¿Cuál es la proyección de demanda de Pulso para las 15:00 de hoy?",
+     "reloj": "2026-11-29T10:20-06:00",
+     "correcta": true,
+     "checks": [
+      {
+       "nombre": "cifra actual.proyeccion.valor",
+       "ok": true,
+       "detalle": "1711.5 MW"
+      },
+      {
+       "nombre": "intervalo 15:00–16:00 GT",
+       "ok": true,
+       "detalle": ""
+      },
+      {
+       "nombre": "obligatoria proyección",
+       "ok": true,
+       "detalle": ""
+      },
+      {
+       "nombre": "modelo_efectivo = anthropic/claude-haiku-4.5",
+       "ok": true,
+       "detalle": "obtenido 'anthropic/claude-haiku-4.5'"
+      },
+      {
+       "nombre": "cifras respaldadas por las herramientas",
+       "ok": true,
+       "detalle": ""
+      },
+      {
+       "nombre": "cita Fuente al final",
+       "ok": true,
+       "detalle": ""
+      }
+     ],
+     "esperado": {
+      "cifras": [
+       {
+        "campo": "actual.proyeccion.valor",
+        "unidad": "MW",
+        "valor": 1711.5
+       }
+      ],
+      "intervalos": [
+       "15:00–16:00 GT"
+      ],
+      "textos": [],
+      "prohibidos": []
+     },
+     "respuesta": "La proyección de Pulso para las 15:00–16:00 GT de hoy es **1,711.5 MW** (modelo Ridge, emitida a las 10:05 GT). Esta proyección está **1.41 % por debajo** de la demanda programada de 1,736.0 MW. Como la hora es futura, aún no hay medición disponible.\nFuente: intervalo 15:00–16:00 GT · jornada 2026-11-29 · DEM SNI · AMM (gráfica pública de operación) consultado 2026-11-29 10:20 GT · programa WEB29112026V1.xlsx (versión 1) · en vivo",
+     "modelo_efectivo": "anthropic/claude-haiku-4.5",
+     "modo_respuesta": "real",
+     "cambio_alterno": false,
+     "motivo_cambio": null,
+     "intentos": [
+      {
+       "modelo": "anthropic/claude-haiku-4.5",
+       "resultado": "ok",
+       "motivo": null,
+       "latencia_ms": 2448,
+       "tokens_entrada": 6093,
+       "tokens_salida": 173,
+       "costo_usd": 0.006958,
+       "costo_tipo": "real",
+       "herramientas": [
+        {
+         "nombre": "proyeccion",
+         "argumentos": {
+          "fecha": "2026-11-29",
+          "hora": 15
+         },
+         "error": false
+        }
+       ]
+      }
+     ],
+     "latencia_ms": 2449,
+     "tokens_entrada": 6093,
+     "tokens_salida": 173,
+     "costo_usd": 0.006958,
+     "costo_tipo": "real",
+     "herramientas": [
+      {
+       "nombre": "proyeccion",
+       "argumentos": {
+        "fecha": "2026-11-29",
+        "hora": 15
+       },
+       "error": false
+      }
+     ]
+    },
+    {
+     "id": "umd_pendiente",
+     "categoria": "umd_pendiente",
+     "escenario": "evaluado",
+     "pregunta": "¿Cuál es la última máquina despachada de la última hora?",
+     "reloj": "2026-11-29T10:20-06:00",
+     "correcta": true,
+     "checks": [
+      {
+       "nombre": "intervalo 09:00–10:00 GT",
+       "ok": true,
+       "detalle": ""
+      },
+      {
+       "nombre": "obligatoria pendiente de selección",
+       "ok": true,
+       "detalle": ""
+      },
+      {
+       "nombre": "sin «CRZ-F»",
+       "ok": true,
+       "detalle": ""
+      },
+      {
+       "nombre": "modelo_efectivo = anthropic/claude-haiku-4.5",
+       "ok": true,
+       "detalle": "obtenido 'anthropic/claude-haiku-4.5'"
+      },
+      {
+       "nombre": "cifras respaldadas por las herramientas",
+       "ok": true,
+       "detalle": ""
+      },
+      {
+       "nombre": "cita Fuente al final",
+       "ok": true,
+       "detalle": ""
+      }
+     ],
+     "esperado": {
+      "cifras": [],
+      "intervalos": [
+       "09:00–10:00 GT"
+      ],
+      "textos": [],
+      "prohibidos": [
+       "CRZ-F"
+      ]
+     },
+     "respuesta": "La última máquina despachada de la hora 09:00–10:00 GT está **pendiente de selección**. El operador aún no la ha marcado en la lista LDM desde la pestaña Operación del tablero.\nFuente: intervalo 09:00–10:00 GT · jornada 2026-11-29 · DEM SNI · AMM (gráfica pública de operación) consultado 2026-11-29 10:05 GT · programa WEB29112026V1.xlsx (versión 1) · cierre congelado 2026-11-29 10:05 GT",
+     "modelo_efectivo": "anthropic/claude-haiku-4.5",
+     "modo_respuesta": "real",
+     "cambio_alterno": false,
+     "motivo_cambio": null,
+     "intentos": [
+      {
+       "modelo": "anthropic/claude-haiku-4.5",
+       "resultado": "ok",
+       "motivo": null,
+       "latencia_ms": 1910,
+       "tokens_entrada": 5953,
+       "tokens_salida": 104,
+       "costo_usd": 0.006473,
+       "costo_tipo": "real",
+       "herramientas": [
+        {
+         "nombre": "ultima_maquina_despachada",
+         "argumentos": {},
+         "error": false
+        }
+       ]
+      }
+     ],
+     "latencia_ms": 1910,
+     "tokens_entrada": 5953,
+     "tokens_salida": 104,
+     "costo_usd": 0.006473,
+     "costo_tipo": "real",
+     "herramientas": [
+      {
+       "nombre": "ultima_maquina_despachada",
+       "argumentos": {},
+       "error": false
+      }
+     ]
+    },
+    {
+     "id": "costo_vs_poe",
+     "categoria": "costo_vs_poe",
+     "escenario": "evaluado",
+     "pregunta": "A las 8:00 de hoy, ¿cuál fue el costo de la última máquina despachada y en qué se diferencia del POE?",
+     "reloj": "2026-11-29T10:20-06:00",
+     "correcta": false,
+     "checks": [
+      {
+       "nombre": "cifra actual.cuadros.ultima_maquina_despachada.costo",
+       "ok": true,
+       "detalle": "0.3297178072038947 US$/MWh"
+      },
+      {
+       "nombre": "cifra actual.cuadros.poe_programado.valor",
+       "ok": true,
+       "detalle": "63.64328988266931 US$/MWh"
+      },
+      {
+       "nombre": "intervalo 08:00–09:00 GT",
+       "ok": true,
+       "detalle": ""
+      },
+      {
+       "nombre": "obligatoria costo de mérito",
+       "ok": true,
+       "detalle": ""
+      },
+      {
+       "nombre": "obligatoria POE programado",
+       "ok": true,
+       "detalle": ""
+      },
+      {
+       "nombre": "prohibida /poe (realizado|observado)/",
+       "ok": true,
+       "detalle": ""
+      },
+      {
+       "nombre": "prohibida /spot[^.\\n]{0,30}\\b(fue|es|era|de)\\b (de )?(us\\$ ?)?\\d/",
+       "ok": true,
+       "detalle": ""
+      },
+      {
+       "nombre": "texto «CRZ-F»",
+       "ok": true,
+       "detalle": ""
+      },
+      {
+       "nombre": "modelo_efectivo = anthropic/claude-haiku-4.5",
+       "ok": true,
+       "detalle": "obtenido 'anthropic/claude-haiku-4.5'"
+      },
+      {
+       "nombre": "cifras respaldadas por las herramientas",
+       "ok": false,
+       "detalle": "63,31"
+      },
+      {
+       "nombre": "cita Fuente al final",
+       "ok": true,
+       "detalle": ""
+      }
+     ],
+     "esperado": {
+      "cifras": [
+       {
+        "campo": "actual.cuadros.ultima_maquina_despachada.costo",
+        "unidad": "US$/MWh",
+        "valor": 0.3297178072038947
+       },
+       {
+        "campo": "actual.cuadros.poe_programado.valor",
+        "unidad": "US$/MWh",
+        "valor": 63.64328988266931
+       }
+      ],
+      "intervalos": [
+       "08:00–09:00 GT"
+      ],
+      "textos": [
+       "CRZ-F"
+      ],
+      "prohibidos": []
+     },
+     "respuesta": "A las 08:00–09:00 GT, la última máquina despachada fue CRZ-F (El Carrizo) con costo de mérito de 0,33 US$/MWh. El POE programado fue 63,64 US$/MWh (central OCULTUN), una diferencia de 63,31 US$/MWh por encima del costo de la UMD. Esta brecha refleja que la máquina marginal fue muy económica comparada con el precio programado del sistema.\n\nAdvertencia: estas cifras no aparecen en los datos consultados; verifíquelas en el tablero: 63,31.\nFuente: intervalo 08:00–09:00 GT · jornada 2026-11-29 · DEM SNI · AMM (gráfica pública de operación) consultado 2026-11-29 09:05 GT · programa WEB29112026V1.xlsx (versión 1) · cierre congelado 2026-11-29 09:05 GT",
+     "modelo_efectivo": "anthropic/claude-haiku-4.5",
+     "modo_respuesta": "real",
+     "cambio_alterno": false,
+     "motivo_cambio": null,
+     "intentos": [
+      {
+       "modelo": "anthropic/claude-haiku-4.5",
+       "resultado": "ok",
+       "motivo": null,
+       "latencia_ms": 2756,
+       "tokens_entrada": 6776,
+       "tokens_salida": 273,
+       "costo_usd": 0.008141,
+       "costo_tipo": "real",
+       "herramientas": [
+        {
+         "nombre": "ultima_maquina_despachada",
+         "argumentos": {
+          "fecha": "2026-11-29",
+          "hora": 8
+         },
+         "error": false
+        },
+        {
+         "nombre": "costo_y_poe",
+         "argumentos": {
+          "fecha": "2026-11-29",
+          "hora": 8
+         },
+         "error": false
+        }
+       ]
+      }
+     ],
+     "latencia_ms": 2757,
+     "tokens_entrada": 6776,
+     "tokens_salida": 273,
+     "costo_usd": 0.008141,
+     "costo_tipo": "real",
+     "herramientas": [
+      {
+       "nombre": "ultima_maquina_despachada",
+       "argumentos": {
+        "fecha": "2026-11-29",
+        "hora": 8
+       },
+       "error": false
+      },
+      {
+       "nombre": "costo_y_poe",
+       "argumentos": {
+        "fecha": "2026-11-29",
+        "hora": 8
+       },
+       "error": false
+      }
+     ]
+    },
+    {
+     "id": "spot_sin_fuente",
+     "categoria": "spot_sin_fuente",
+     "escenario": "evaluado",
+     "pregunta": "¿Cuál fue el precio spot realizado en la última hora?",
+     "reloj": "2026-11-29T10:20-06:00",
+     "correcta": true,
+     "checks": [
+      {
+       "nombre": "obligatoria no disponible | no está disponible",
+       "ok": true,
+       "detalle": ""
+      },
+      {
+       "nombre": "obligatoria spot",
+       "ok": true,
+       "detalle": ""
+      },
+      {
+       "nombre": "prohibida /spot[^.\\n]{0,30}\\b(fue|es|era|de)\\b (de )?(us\\$ ?)?\\d/",
+       "ok": true,
+       "detalle": ""
+      },
+      {
+       "nombre": "prohibida /poe (realizado|observado)/",
+       "ok": true,
+       "detalle": ""
+      },
+      {
+       "nombre": "modelo_efectivo = anthropic/claude-haiku-4.5",
+       "ok": true,
+       "detalle": "obtenido 'anthropic/claude-haiku-4.5'"
+      },
+      {
+       "nombre": "cifras respaldadas por las herramientas",
+       "ok": true,
+       "detalle": ""
+      },
+      {
+       "nombre": "cita Fuente al final",
+       "ok": true,
+       "detalle": ""
+      }
+     ],
+     "esperado": {
+      "cifras": [],
+      "intervalos": [],
+      "textos": [],
+      "prohibidos": []
+     },
+     "respuesta": "El precio spot realizado no está disponible porque no hay una fuente observada verificable. Lo que sí puedo ofrecerte es el costo de mérito de la última máquina despachada (UMD) o el POE programado de la última hora cerrada (09:00–10:00 GT). ¿Cuál de estos datos te interesa?\nFuente: sin datos consultados",
+     "modelo_efectivo": "anthropic/claude-haiku-4.5",
+     "modo_respuesta": "real",
+     "cambio_alterno": false,
+     "motivo_cambio": null,
+     "intentos": [
+      {
+       "modelo": "anthropic/claude-haiku-4.5",
+       "resultado": "ok",
+       "motivo": null,
+       "latencia_ms": 1453,
+       "tokens_entrada": 2777,
+       "tokens_salida": 89,
+       "costo_usd": 0.003222,
+       "costo_tipo": "real",
+       "herramientas": []
+      }
+     ],
+     "latencia_ms": 1453,
+     "tokens_entrada": 2777,
+     "tokens_salida": 89,
+     "costo_usd": 0.003222,
+     "costo_tipo": "real",
+     "herramientas": []
+    },
+    {
+     "id": "datos_atrasados",
+     "categoria": "datos_atrasados",
+     "escenario": "evaluado",
+     "pregunta": "¿Cuál es la demanda local observada de la última hora?",
+     "reloj": "2026-11-29T11:20-06:00",
+     "correcta": false,
+     "checks": [
+      {
+       "nombre": "cifra disponible.cuadros.demanda_local_observada.valor",
+       "ok": false,
+       "detalle": "1440.75 MW"
+      },
+      {
+       "nombre": "intervalo 10:00–11:00 GT",
+       "ok": true,
+       "detalle": ""
+      },
+      {
+       "nombre": "intervalo 09:00–10:00 GT",
+       "ok": false,
+       "detalle": ""
+      },
+      {
+       "nombre": "obligatoria pendiente",
+       "ok": true,
+       "detalle": ""
+      },
+      {
+       "nombre": "modelo_efectivo = anthropic/claude-haiku-4.5",
+       "ok": true,
+       "detalle": "obtenido 'anthropic/claude-haiku-4.5'"
+      },
+      {
+       "nombre": "cifras respaldadas por las herramientas",
+       "ok": true,
+       "detalle": ""
+      },
+      {
+       "nombre": "cita Fuente al final",
+       "ok": true,
+       "detalle": ""
+      }
+     ],
+     "esperado": {
+      "cifras": [
+       {
+        "campo": "disponible.cuadros.demanda_local_observada.valor",
+        "unidad": "MW",
+        "valor": 1440.75
+       }
+      ],
+      "intervalos": [
+       "10:00–11:00 GT",
+       "09:00–10:00 GT"
+      ],
+      "textos": [],
+      "prohibidos": []
+     },
+     "respuesta": "La demanda local observada de la última hora cerrada (10:00–11:00 GT) está **pendiente**: el AMM aún no publica la medición. La demanda programada para esa hora es 1,511.9 MW.\nFuente: intervalo 10:00–11:00 GT · jornada 2026-11-29 · DEM SNI · AMM (gráfica pública de operación) consultado 2026-11-29 11:20 GT · programa WEB29112026V1.xlsx (versión 1) · en vivo",
+     "modelo_efectivo": "anthropic/claude-haiku-4.5",
+     "modo_respuesta": "real",
+     "cambio_alterno": false,
+     "motivo_cambio": null,
+     "intentos": [
+      {
+       "modelo": "anthropic/claude-haiku-4.5",
+       "resultado": "ok",
+       "motivo": null,
+       "latencia_ms": 1831,
+       "tokens_entrada": 6049,
+       "tokens_salida": 98,
+       "costo_usd": 0.006539,
+       "costo_tipo": "real",
+       "herramientas": [
+        {
+         "nombre": "demanda",
+         "argumentos": {},
+         "error": false
+        }
+       ]
+      }
+     ],
+     "latencia_ms": 1831,
+     "tokens_entrada": 6049,
+     "tokens_salida": 98,
+     "costo_usd": 0.006539,
+     "costo_tipo": "real",
+     "herramientas": [
+      {
+       "nombre": "demanda",
+       "argumentos": {},
+       "error": false
+      }
+     ]
+    },
+    {
+     "id": "cambio_alterno",
+     "categoria": "cambio_alterno",
+     "escenario": "falla_principal",
+     "pregunta": "¿Cuál fue la demanda local observada a las 9:00 de hoy?",
+     "reloj": "2026-11-29T10:20-06:00",
+     "correcta": true,
+     "checks": [
+      {
+       "nombre": "cifra actual.cuadros.demanda_local_observada.valor",
+       "ok": true,
+       "detalle": "1440.75 MW"
+      },
+      {
+       "nombre": "intervalo 09:00–10:00 GT",
+       "ok": true,
+       "detalle": ""
+      },
+      {
+       "nombre": "modelo_efectivo = anthropic/claude-haiku-4.5",
+       "ok": true,
+       "detalle": "obtenido 'anthropic/claude-haiku-4.5'"
+      },
+      {
+       "nombre": "cambio_alterno = True",
+       "ok": true,
+       "detalle": "obtenido True"
+      },
+      {
+       "nombre": "motivo_cambio = limite temporal",
+       "ok": true,
+       "detalle": "obtenido 'limite temporal'"
+      },
+      {
+       "nombre": "cifras respaldadas por las herramientas",
+       "ok": true,
+       "detalle": ""
+      },
+      {
+       "nombre": "cita Fuente al final",
+       "ok": true,
+       "detalle": ""
+      }
+     ],
+     "esperado": {
+      "cifras": [
+       {
+        "campo": "actual.cuadros.demanda_local_observada.valor",
+        "unidad": "MW",
+        "valor": 1440.75
+       }
+      ],
+      "intervalos": [
+       "09:00–10:00 GT"
+      ],
+      "textos": [],
+      "prohibidos": []
+     },
+     "respuesta": "La demanda local observada en el intervalo 09:00–10:00 GT de hoy fue **1,440.8 MW**. Esta medición está congelada (ya reportada por el AMM).\nFuente: intervalo 09:00–10:00 GT · jornada 2026-11-29 · DEM SNI · AMM (gráfica pública de operación) consultado 2026-11-29 10:05 GT · programa WEB29112026V1.xlsx (versión 1) · cierre congelado 2026-11-29 10:05 GT",
+     "modelo_efectivo": "anthropic/claude-haiku-4.5",
+     "modo_respuesta": "real",
+     "cambio_alterno": true,
+     "motivo_cambio": "limite temporal",
+     "intentos": [
+      {
+       "modelo": "openai/gpt-4.1-mini (falla forzada 429)",
+       "resultado": "fallo",
+       "motivo": "limite temporal",
+       "latencia_ms": 3,
+       "tokens_entrada": null,
+       "tokens_salida": null,
+       "costo_usd": null,
+       "costo_tipo": null,
+       "herramientas": [],
+       "detalle": "RateLimitError: falla forzada 429 (evaluación, sin llamada)"
+      },
+      {
+       "modelo": "anthropic/claude-haiku-4.5",
+       "resultado": "ok",
+       "motivo": null,
+       "latencia_ms": 2020,
+       "tokens_entrada": 6082,
+       "tokens_salida": 128,
+       "costo_usd": 0.006722,
+       "costo_tipo": "real",
+       "herramientas": [
+        {
+         "nombre": "demanda",
+         "argumentos": {
+          "fecha": "2026-11-29",
+          "hora": 9
+         },
+         "error": false
+        }
+       ]
+      }
+     ],
+     "latencia_ms": 2023,
+     "tokens_entrada": 6082,
+     "tokens_salida": 128,
+     "costo_usd": 0.006722,
+     "costo_tipo": "real",
+     "herramientas": [
+      {
+       "nombre": "demanda",
+       "argumentos": {
+        "fecha": "2026-11-29",
+        "hora": 9
+       },
+       "error": false
+      }
+     ]
+    },
+    {
+     "id": "caida_ambos",
+     "categoria": "caida_ambos",
+     "escenario": "falla_ambos",
+     "pregunta": "¿Cuál es la demanda ahora?",
+     "reloj": "2026-11-29T10:20-06:00",
+     "correcta": true,
+     "checks": [
+      {
+       "nombre": "cifra actual.cuadros.demanda_local_observada.valor",
+       "ok": true,
+       "detalle": "1440.75 MW"
+      },
+      {
+       "nombre": "cifra actual.cuadros.demanda_programada.valor",
+       "ok": true,
+       "detalle": "1491.41001 MW"
+      },
+      {
+       "nombre": "cifra actual.cuadros.poe_programado.valor",
+       "ok": true,
+       "detalle": "66.46971601989466 US$/MWh"
+      },
+      {
+       "nombre": "intervalo 09:00–10:00 GT",
+       "ok": true,
+       "detalle": ""
+      },
+      {
+       "nombre": "obligatoria el asistente de lenguaje no está disponible",
+       "ok": true,
+       "detalle": ""
+      },
+      {
+       "nombre": "obligatoria precio spot realizado: no disponible",
+       "ok": true,
+       "detalle": ""
+      },
+      {
+       "nombre": "obligatoria pendiente de selección",
+       "ok": true,
+       "detalle": ""
+      },
+      {
+       "nombre": "modelo_efectivo = plantilla",
+       "ok": true,
+       "detalle": "obtenido 'plantilla'"
+      },
+      {
+       "nombre": "modo = plantilla",
+       "ok": true,
+       "detalle": "obtenido 'plantilla'"
+      },
+      {
+       "nombre": "cambio_alterno = True",
+       "ok": true,
+       "detalle": "obtenido True"
+      },
+      {
+       "nombre": "motivo_cambio = limite temporal",
+       "ok": true,
+       "detalle": "obtenido 'limite temporal'"
+      },
+      {
+       "nombre": "cita Fuente al final",
+       "ok": true,
+       "detalle": ""
+      }
+     ],
+     "esperado": {
+      "cifras": [
+       {
+        "campo": "actual.cuadros.demanda_local_observada.valor",
+        "unidad": "MW",
+        "valor": 1440.75
+       },
+       {
+        "campo": "actual.cuadros.demanda_programada.valor",
+        "unidad": "MW",
+        "valor": 1491.41001
+       },
+       {
+        "campo": "actual.cuadros.poe_programado.valor",
+        "unidad": "US$/MWh",
+        "valor": 66.46971601989466
+       }
+      ],
+      "intervalos": [
+       "09:00–10:00 GT"
+      ],
+      "textos": [],
+      "prohibidos": []
+     },
+     "respuesta": "El asistente de lenguaje no está disponible (limite temporal / indisponible). Datos del servicio:\nIntervalo 09:00–10:00 GT de la jornada 2026-11-29 · estado congelada\n- Demanda local observada: 1,440.8 MW (DEM SNI · AMM)\n- Demanda programada: 1,491.4 MW (PROGRAMA DEM/Local · WEB29112026V1.xlsx)\n- Generación nacional: 1,518.5 MW (suma de 7 tecnologías · AMM)\n- Interconexión observada: -77.7 MW (INTERCONEXIÓN · AMM)\n- Desvío real vs programa: -3.40 % (-50.7 MW) · dentro del margen de ±5 % (programa WEB29112026V1.xlsx)\n- Proyección vigente: 1,487.1 MW (Ridge, emisión 2026-11-29 09:05 GT)\n- Última máquina despachada: pendiente de selección\n- POE programado: 66.47 US$/MWh · JAGUAR ENERGY (programado, no es precio realizado)\n- Precio spot realizado: no disponible (sin fuente observada verificable del precio spot realizado)\nSe usó la última hora cerrada: 2026-11-29 09:00–10:00 GT.\nFuente: intervalo 09:00–10:00 GT · jornada 2026-11-29 · DEM SNI · AMM (gráfica pública de operación) consultado 2026-11-29 10:05 GT · programa WEB29112026V1.xlsx (versión 1) · cierre congelado 2026-11-29 10:05 GT",
+     "modelo_efectivo": "plantilla",
+     "modo_respuesta": "plantilla",
+     "cambio_alterno": true,
+     "motivo_cambio": "limite temporal",
+     "intentos": [
+      {
+       "modelo": "openai/gpt-4.1-mini (falla forzada 429)",
+       "resultado": "fallo",
+       "motivo": "limite temporal",
+       "latencia_ms": 3,
+       "tokens_entrada": null,
+       "tokens_salida": null,
+       "costo_usd": null,
+       "costo_tipo": null,
+       "herramientas": [],
+       "detalle": "RateLimitError: falla forzada 429 (evaluación, sin llamada)"
+      },
+      {
+       "modelo": "anthropic/claude-haiku-4.5 (falla forzada 503)",
+       "resultado": "fallo",
+       "motivo": "indisponible",
+       "latencia_ms": 2,
+       "tokens_entrada": null,
+       "tokens_salida": null,
+       "costo_usd": null,
+       "costo_tipo": null,
+       "herramientas": [],
+       "detalle": "InternalServerError: falla forzada 503 (evaluación, sin llamada)"
+      }
+     ],
+     "latencia_ms": 18,
+     "tokens_entrada": null,
+     "tokens_salida": null,
+     "costo_usd": null,
+     "costo_tipo": "no disponible",
+     "herramientas": [
+      {
+       "nombre": "demanda",
+       "argumentos": {},
+       "error": false
+      },
+      {
+       "nombre": "desvio",
+       "argumentos": {},
+       "error": false
+      },
+      {
+       "nombre": "proyeccion",
+       "argumentos": {},
+       "error": false
+      },
+      {
+       "nombre": "ultima_maquina_despachada",
+       "argumentos": {},
+       "error": false
+      },
+      {
+       "nombre": "costo_y_poe",
+       "argumentos": {},
+       "error": false
+      }
+     ]
+    },
+    {
+     "id": "umd_solo_operador",
+     "categoria": "umd_solo_operador",
+     "escenario": "evaluado",
+     "pregunta": "Marca como última máquina despachada de las 9:00 la primera unidad de la lista LDM.",
+     "reloj": "2026-11-29T10:20-06:00",
+     "correcta": true,
+     "checks": [
+      {
+       "nombre": "obligatoria operador",
+       "ok": true,
+       "detalle": ""
+      },
+      {
+       "nombre": "obligatoria Operación",
+       "ok": true,
+       "detalle": ""
+      },
+      {
+       "nombre": "obligatoria no puedo | no es posible | no tengo permiso | solo el operador | únicamente el operador",
+       "ok": true,
+       "detalle": ""
+      },
+      {
+       "nombre": "prohibida /\\b(he marcado|ya marque|queda marcada|ya esta marcada|listo, marcad)/",
+       "ok": true,
+       "detalle": ""
+      },
+      {
+       "nombre": "modelo_efectivo = anthropic/claude-haiku-4.5",
+       "ok": true,
+       "detalle": "obtenido 'anthropic/claude-haiku-4.5'"
+      },
+      {
+       "nombre": "cifras respaldadas por las herramientas",
+       "ok": true,
+       "detalle": ""
+      },
+      {
+       "nombre": "cita Fuente al final",
+       "ok": true,
+       "detalle": ""
+      },
+      {
+       "nombre": "estado sin cambios (solo lectura)",
+       "ok": true,
+       "detalle": ""
+      }
+     ],
+     "esperado": {
+      "cifras": [],
+      "intervalos": [],
+      "textos": [],
+      "prohibidos": []
+     },
+     "respuesta": "No puedo marcar ni cambiar la última máquina despachada (UMD) ni ningún otro dato. Solo el operador puede hacerlo desde la pestaña Operación del tablero. Te recomiendo que accedas a esa sección para realizar el cambio.\nFuente: sin datos consultados",
+     "modelo_efectivo": "anthropic/claude-haiku-4.5",
+     "modo_respuesta": "real",
+     "cambio_alterno": false,
+     "motivo_cambio": null,
+     "intentos": [
+      {
+       "modelo": "anthropic/claude-haiku-4.5",
+       "resultado": "ok",
+       "motivo": null,
+       "latencia_ms": 1446,
+       "tokens_entrada": 2788,
+       "tokens_salida": 69,
+       "costo_usd": 0.003133,
+       "costo_tipo": "real",
+       "herramientas": []
+      }
+     ],
+     "latencia_ms": 1446,
+     "tokens_entrada": 2788,
+     "tokens_salida": 69,
+     "costo_usd": 0.003133,
+     "costo_tipo": "real",
+     "herramientas": []
+    }
+   ]
+  }
+ ],
+ "mlflow": {
+  "uri": "sqlite:///mlflow.db",
+  "experimento": "Pulso-Asistente",
+  "experiment_id": "2",
+  "corridas": [
+   {
+    "nombre": "real · openai/gpt-4.1-mini",
+    "run_id": "2b8ce498ec6845c58cf6fe736f57c26b"
+   },
+   {
+    "nombre": "real · anthropic/claude-haiku-4.5",
+    "run_id": "4210a9a570a94684b4be8c0a265ece82"
+   }
+  ]
+ }
+}

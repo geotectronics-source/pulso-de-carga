@@ -6,8 +6,15 @@ const signed = n => (n > 0 ? "+" : "") + n.toFixed(2) + " %";
 const pct = (real, plan) => (real-plan)/plan*100;
 const exceeded = (real, plan) => Math.abs(real-plan)*100-plan*5 > 1e-7;
 let data = window.DEMO, cut = 0, timer = null, activeSource = "live", requestSerial = 0;
+const archiveDay = () => activeSource.startsWith("archivo:") ? activeSource.slice(8) : null;
+const elem = (tag, cls, text) => {const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;};
+const fail = message => Object.assign(Error(message), {pulso:true});
+const hhmm = stamp => String(stamp||"").slice(11,16);
+// Cierre horario de una lectura de hoy (el de 23:00 del día anterior no está en data.cierres).
+const closeOf = r => r&&r!==data.previous&&r.program_ref==="cierre"?data.cierres?.[r.hour]:null;
+const programName = h => data.source!=="amm"?"Programa original":data.cierres?.[h]?"Programa al cierre":"Programa vigente";
 
-function chart(program, observed, issued) {
+function chart(program, observed, issued, pending) {
   const left=64, right=1028, top=34, bottom=241;
   const all=[...program,...observed,...issued].filter(Number.isFinite);
   if(!all.length){byId("plot").textContent="Pendiente de datos para esta jornada.";return;}
@@ -25,7 +32,7 @@ function chart(program, observed, issued) {
   [0,3,6,9,12,15,18,21,23].forEach(h=>{svg+='<text x="'+x(h)+'" y="265" fill="#55716e" font-size="12" text-anchor="middle">'+hour(h)+'</text>';});
   if(cut<24) {
     let anchor=cut>19?"end":"start";
-    svg+='<path d="M '+boundary+' '+top+' V '+bottom+'" stroke="#b79869" stroke-dasharray="4 4"/><text x="'+(boundary+(cut>19?-4:4))+'" y="23" text-anchor="'+anchor+'" fill="#835319" font-size="12">Emisión '+hour(cut)+'</text>';
+    svg+='<path d="M '+boundary+' '+top+' V '+bottom+'" stroke="#b79869" stroke-dasharray="4 4"/><text x="'+(boundary+(cut>19?-4:4))+'" y="23" text-anchor="'+anchor+'" fill="#835319" font-size="12">'+(pending?'Corte '+hour(cut)+' · proyección pendiente':'Emisión '+hour(cut))+'</text>';
   }
   function line(values,start,color,dash,label){
     if(!values.length)return "";
@@ -34,32 +41,67 @@ function chart(program, observed, issued) {
       if(!Number.isFinite(v)){previous=false;return;}
       path+=(previous?" L":" M")+x(i+start)+" "+y(v);
       previous=true;
-      dots+='<circle cx="'+x(i+start)+'" cy="'+y(v)+'" r="3" fill="'+color+'"><title>'+label+' · '+hour(start+i)+' · '+fmt(v)+' MW</title></circle>';
+      dots+='<circle cx="'+x(i+start)+'" cy="'+y(v)+'" r="3" fill="'+color+'"><title>'+(typeof label==="function"?label(start+i):label)+' · '+hour(start+i)+' · '+fmt(v)+' MW</title></circle>';
     });
     const seg='<path fill="none" stroke="'+color+'" stroke-width="3" stroke-linejoin="round" stroke-dasharray="'+dash+'" d="'+path+'"/>'+dots;
     return seg;
   }
-  svg+=line(program,0,"#687d90","6 5","Programada")+line(observed,0,"#007e69","","Real")+line(issued,cut,"#b95a13","","Pronóstico");
+  svg+=line(program,0,"#687d90","6 5",programName)+line(observed,0,"#007e69","","Real")+line(issued,cut,"#b95a13",pending?"2 4":"",pending?"Última emisión válida":"Pronóstico");
   byId("plot").innerHTML=svg+"</svg>";
 }
 
+// Lecturas hasta el corte (next.js knownReadings): en una jornada archivada, también las horas congeladas después del último guardado.
+function known(){
+  return knownReadings(data,cut,!!archiveDay());
+}
+function issueStamp(proj){return proj.issue?localLabel(proj.issue.issued)+" GT":intervalStamp(data.date,proj.cut);}
+function renderAlerts(readings,proj,amm){
+  const hasClose=data.cierres!=null, observed=[], open=[], ahead=[];
+  readings.forEach(r=>{
+    const d=deviation(r);
+    if(!d?.alert)return;
+    if(!amm){
+      const state=data.simulated?"WhatsApp simulado":(data.notices||[]).filter(n=>n.hour===r.hour).map(n=>n.status+" ("+n.total+")").join(", ");
+      observed.push([hour(r.hour)+" · "+d.text,"Real "+fmt(r.actual)+" MW · Programa "+fmt(r.program)+" MW"+(state?" · "+state:"")]);
+    }else if(d.closed){
+      const c=closeOf(r);
+      observed.push([hour(r.hour)+" · "+d.text+" · alerta observada","Real "+fmt(r.actual)+" MW · Programa al cierre "+fmt(r.program)+" MW"+(r.program_file?" ("+r.program_file+")":"")+(c?" · "+closeState(c):"")]);
+    }else open.push([hour(r.hour)+" · "+d.text+" · sin cierre","Real "+fmt(r.actual)+" MW · Programa vigente "+fmt(r.program)+" MW · "+(hasClose?"Aún no hay reporte ni WhatsApp de esta hora.":"Esta respuesta no trae el estado del cierre horario.")]);
+  });
+  proj.values.forEach((v,i)=>{
+    const h=cut+i, plan=data.program[h];
+    if(Number.isFinite(v)&&plan>0&&exceeded(v,plan))ahead.push([hour(h)+" · Ridge "+pctText(v,plan)+" %","Pronóstico "+fmt(v)+" MW · "+programName(h)+" "+fmt(plan)+" MW"]);
+  });
+  const out=[];
+  const group=(title,items,cls)=>{
+    if(!items.length)return;
+    out.push(elem("p","alertGroup",title));
+    for(const [head,text] of items){const n=elem("div","notice"+(cls?" "+cls:""));n.append(elem("b",null,head),text);out.push(n);}
+  };
+  group(amm?"Alertas observadas · reporte del cierre":"Avisos observados",observed.reverse());
+  group(hasClose?"Horas sin cierre · frente al programa vigente":"Desvíos sin estado de cierre",open.reverse(),"open");
+  group("Aviso anticipado · emisión "+(proj.cut==null?"":issueStamp(proj))+(proj.pending?" (última válida)":""),ahead,"ahead");
+  if(!out.length)out.push(elem("p",null,amm&&!readings.some(r=>Number.isFinite(r?.actual)&&r.program>0)&&!proj.values.length?"Pendiente de cierres publicados.":"Sin desviaciones mayores al 5 % en las horas cerradas ni avisos anticipados para las horas siguientes."));
+  byId("alerts").replaceChildren(...out);
+}
 function render(){
-  const live=activeSource==="live";
+  const live=activeSource==="live", archived=!!archiveDay(), amm=data.source==="amm";
   const max=data.readings.length;
   cut=Math.max(0,Math.min(cut,max));
-  const readings=data.readings.slice(0,cut);
-  const last=readings.findLast(r=>Number.isFinite(r.actual))||data.previous||{};
-  const future=data.forecasts[cut], p=data.program;
+  const readings=known();
+  const last=readings.findLast(r=>Number.isFinite(r?.actual))||data.previous||{};
+  const proj=projection(data,cut), future=proj.values, p=data.program, c=closeOf(last), dev=deviation(last);
   const hourRef=last===data.previous||!Number.isInteger(last.hour)?("23:00 del día anterior"):hour(last.hour);
-  byId("day").textContent=new Intl.DateTimeFormat("es-GT",{weekday:"long",day:"numeric",month:"long",year:"numeric",timeZone:"UTC"}).format(new Date(data.date+"T12:00:00Z"))+" · "+(live?"DEM SNI · AMM":data.source==="historical"?"Reproducción de datos históricos":data.source==="synthetic"?"Datos sintéticos de demostración":data.simulated?"Reproducción por API":"Mediciones ingresadas por API");
-  byId("mode").textContent=live?(data.connection==="connected"?"Hoy · AMM":"Hoy · "+(data.queried?"Captura guardada":"Pendiente")):data.simulated?"Simulación":"Jornada ingresada";
-  byId("planLabel").textContent=live?"Programa vigente":"Programa original";
-  byId("devSub").textContent=live?"Real frente al programa vigente":"Real frente al programa original";
-  byId("cut").disabled=byId("slider").disabled=live;
-  byId("next").hidden=byId("play").hidden=live;
+  byId("day").textContent=new Intl.DateTimeFormat("es-GT",{weekday:"long",day:"numeric",month:"long",year:"numeric",timeZone:"UTC"}).format(new Date(data.date+"T12:00:00Z"))+" · "+(amm?"DEM SNI · AMM"+(archived?" · Jornada archivada (solo lectura)":""):data.source==="historical"?"Reproducción de datos históricos":data.source==="synthetic"?"Datos sintéticos de demostración":data.simulated?"Reproducción por API":"Mediciones ingresadas por API");
+  byId("mode").textContent=archived?"Jornada archivada":live?(data.connection==="connected"?"Hoy · AMM":"Hoy · "+(data.queried?"Captura guardada":"Pendiente")):data.simulated?"Simulación":"Jornada ingresada";
+  byId("planLabel").textContent=amm?(last.program_ref==="cierre"?"Programa al cierre":"Programa vigente"):"Programa original";
+  const file=amm?(c?[c.archivo,c.version!=null?"v"+c.version:""].filter(Boolean).join(" · "):last.program_file):"";
+  byId("devSub").textContent=!amm?"Real frente al programa original":last.program_ref==="cierre"?"Real frente al programa al cierre"+(c?(c.reportado?" · reporte "+hhmm(c.reporte_creado)+" GT":" · reporte pendiente"):""):"Real frente al programa vigente"+(Number.isFinite(last.actual)&&data.cierres!=null&&last!==data.previous?" · hora sin cierre":"");
+  byId("cut").disabled=byId("slider").disabled=false;
+  byId("next").hidden=byId("play").hidden=live||archived;
   byId("liveRefresh").hidden=!live;
-  byId("liveStatus").hidden=!live;
-  byId("cut").innerHTML=Array.from({length:max+1},(_,i)=>'<option value="'+i+'">'+hour(i)+(i===24?" · cierre":"")+'</option>').join("");
+  byId("liveStatus").hidden=!(live||archived);
+  byId("cut").innerHTML=Array.from({length:max+1},(_,i)=>'<option value="'+i+'">'+hour(i)+(amm?(live&&i===max?" · actual":"")+(data.forecasts[i]?.length?"":" · sin emisión"):i===24?" · cierre":"")+'</option>').join("");
   byId("cut").value=cut;
   byId("slider").max=max;
   byId("slider").value=cut;
@@ -69,30 +111,33 @@ function render(){
   byId("actual").innerHTML=fmt(last.actual)+" <em>MW</em>";
   byId("plan").innerHTML=fmt(last.program)+" <em>MW</em>";
   byId("pred").innerHTML=future.length?fmt(future[0])+" <em>MW</em>":"—";
-  byId("actualSub").textContent=byId("planSub").textContent="Intervalo de las "+hourRef;
-  if(live&&!Number.isFinite(last.actual))byId("actualSub").textContent="DEM SNI pendiente de publicación.";
-  byId("alertHeading").textContent=live?"Desvíos frente al programa vigente":"Avisos de desviación";
-  byId("predSub").textContent=cut===24?"Jornada cerrada":"Para la hora "+hour(cut);
-  byId("dev").textContent=Number.isFinite(last.actual)&&last.program>0?signed(pct(last.actual,last.program)):"—";
-  byId("dev").className=Number.isFinite(last.actual)&&last.program>0&&exceeded(last.actual,last.program)?"warn":"";
+  byId("pred").className=proj.pending&&future.length?"stale":"";
+  byId("actualSub").textContent="Intervalo de las "+hourRef+(c?" · DEM SNI congelado "+hhmm(c.congelado)+" GT":"");
+  byId("planSub").textContent="Intervalo de las "+hourRef+(file?" · "+file:"")+(c?.revisado&&c.vigente?" · vigente ahora "+fmt(c.vigente.local)+" MW"+(c.vigente.archivo&&c.vigente.archivo!==c.archivo?" ("+c.vigente.archivo+")":""):"");
+  if(amm&&!Number.isFinite(last.actual))byId("actualSub").textContent="DEM SNI pendiente de publicación.";
+  byId("alertHeading").textContent=amm?"Alertas y avisos frente al programa":"Avisos de desviación";
+  byId("predSub").textContent=cut===24?"Jornada cerrada":"Para la hora "+hour(cut)+(proj.cut==null?" · proyección pendiente; sin emisión válida anterior en esta jornada":proj.pending?" · proyección pendiente; última emisión válida "+issueStamp(proj)+" (corte "+hour(proj.cut)+")":amm&&proj.issue?" · emisión "+localLabel(proj.issue.issued).slice(11)+" GT":"");
+  byId("dev").textContent=dev?dev.text:"—";
+  byId("dev").className=dev?.alert?(dev.closed||!amm?"warn":"warnOpen"):"";
+  if(dev?.alert&&amm&&!dev.closed)byId("devSub").textContent+=" · supera 5 %, sin alerta enviada";
   byId("weatherSub").textContent="Última hora cerrada · "+hourRef;
   if(data.climate_note) byId("weatherSub").textContent+=". "+data.climate_note;
   byId("weather").innerHTML=[["Temperatura",last.temperature,"°C"],["Nubosidad",last.cloud,"%"],["Radiación",last.radiation,"W/m²"],["Viento",last.wind,"m/s"]].map(([k,v,u])=>'<div><small>'+k+'</small><b>'+fmt(v)+' '+u+'</b></div>').join("");
-  const alerts=readings.filter(r=>Number.isFinite(r.actual)&&r.program>0&&exceeded(r.actual,r.program)).reverse();
-  byId("alerts").innerHTML=alerts.map(r=>{
-    const state=live?"Comparación con programa vigente":data.simulated?"WhatsApp simulado":(data.notices||[]).filter(n=>n.hour===r.hour).map(n=>n.status+" ("+n.total+")").join(", ");
-    return '<div class="notice"><b>'+hour(r.hour)+' · '+signed(pct(r.actual,r.program))+'</b>Real '+fmt(r.actual)+' MW · Programa '+fmt(r.program)+' MW · '+state+'</div>';
-  }).join("")||(live&&!readings.some(r=>Number.isFinite(r.actual)&&r.program>0)?"<p>Pendiente de cierres publicados.</p>":'<p>Sin desviaciones mayores al 5 % en las horas cerradas de esta jornada.</p>');
-  chart(p,readings.map(r=>r.actual),future);
+  renderAlerts(readings,proj,amm);
+  chart(p,readings.map(r=>r?.actual),future,proj.pending);
   renderNext();
   byId("exportXlsx").disabled=!future.length;
-  byId("exportXlsx").title=future.length?"Descargar la proyección seleccionada":"Jornada cerrada. Selecciona un corte anterior.";
-  byId("rows").innerHTML=p.map((v,h)=>{
-    const r=readings[h], issued=h<=cut&&h<data.forecasts.length?data.forecasts[h][0]:null;
+  byId("exportXlsx").title=!future.length?(cut===24?"Jornada cerrada. Selecciona un corte anterior.":"Proyección pendiente: no hay una emisión válida hasta este corte."):proj.pending?"Descargar la última emisión válida (corte "+hour(proj.cut)+"); la del corte "+hour(cut)+" está pendiente.":"Descargar la proyección del corte "+hour(cut)+(proj.issue?" · emisión "+localLabel(proj.issue.issued)+" GT":"");
+  byId("refNote").textContent=amm?"Las horas cerradas usan el programa congelado en su cierre (el mismo del reporte y del WhatsApp) y su desvío es el del reporte; las horas sin cierre usan el programa vigente.":"Los desvíos se miden contra el programa original de la jornada.";
+  byId("rows").replaceChildren(...p.map((v,h)=>{
+    const r=readings[h], issued=h<=cut&&h<data.forecasts.length?data.forecasts[h][0]:null, d=deviation(r), ch=data.cierres?.[h];
     const horizonValue=h>=cut?future[h-cut]:null;
-    const cells=[intervalStamp(data.date,h),fmt(v),horizonValue!=null?fmt(horizonValue):"—",r?fmt(r.actual):"—",issued!=null?fmt(issued):"—",r&&Number.isFinite(r.actual)&&v>0?signed(pct(r.actual,v)):"—",r && Number.isFinite(r.actual) && issued!=null?fmt(Math.abs(r.actual-issued)):"—"];
-    return "<tr>"+cells.map(c=>"<td>"+c+"</td>").join("")+"</tr>";
-  }).join("");
+    const ref=!amm?"Original":ch?["Al cierre",ch.archivo,ch.version!=null?"v"+ch.version:"",d?(d.alert?"alerta observada":"sin alerta"):""].filter(Boolean).join(" · "):d&&data.cierres!=null?"Vigente · sin cierre":"Vigente";
+    const cells=[intervalStamp(data.date,h),fmt(v),ref,horizonValue!=null?fmt(horizonValue):"—",r?fmt(r.actual):"—",issued!=null?fmt(issued):"—",d?d.text:"—",r && Number.isFinite(r.actual) && issued!=null?fmt(Math.abs(r.actual-issued)):"—"];
+    const tr=elem("tr");
+    tr.append(...cells.map((t,i)=>elem("td",i===6&&d?.alert?(d.closed||!amm?"warn":"warnOpen"):null,t)));
+    return tr;
+  }));
 }
 function stop(){clearInterval(timer);timer=null;byId("play").textContent="▶ Reproducir";}
 function selectCut(n){stop();cut=Number(n);render();}
@@ -106,8 +151,11 @@ byId("play").onclick=()=>{
   timer=setInterval(()=>{cut++;render();if(cut>=data.readings.length)stop();},1100);
 };
 document.querySelector(".nav").onclick=()=>{byId("registro").open=true;};
+byId("rows").closest("table").tHead.rows[0].replaceChildren(...["Objetivo (GT)","Programa (MW)","Referencia del programa","Proyección del corte (MW)","Real (MW)","Pronóstico a 1 h (MW)","Desvío real","Error absoluto (MW)"].map(t=>elem("th",null,t)));
+byId("registro").querySelector("p").after(Object.assign(elem("p"),{id:"refNote"}));
 async function refresh(source,force=false){
   if(source==="live")return refreshLive(force);
+  if(source.startsWith("archivo:"))return force?refreshArchive(source.slice(8)):undefined;
   const epoch=++requestSerial;
   const following=cut===data.readings.length;
   if(source==="demo"){data=window.DEMO;if(force)cut=0;render();return;}
@@ -118,7 +166,14 @@ async function refresh(source,force=false){
   data=updated;if(force||following)cut=data.readings.length;render();
   byId("status").textContent="Jornada conectada · Actualización cada 15 segundos.";
 }
-byId("source").onchange=async e=>{stop();activeSource=e.target.value;byId("status").textContent="";try{await refresh(activeSource,true);}catch{byId("status").textContent="Error de conexión. Se conserva la última lectura disponible.";}};
+byId("source").onchange=async e=>{
+  stop();const before=activeSource;activeSource=e.target.value;byId("status").textContent="";
+  try{await refresh(activeSource,true);}
+  catch(err){
+    if(archiveDay()&&activeSource===e.target.value){activeSource=before;e.target.value=before;}
+    byId("status").textContent=err?.pulso?err.message:"Error de conexión. Se conserva la última lectura disponible.";
+  }
+};
 const apiRoot=location.protocol==="file:"?"http://127.0.0.1:8000":"";
 const gtDay=()=>new Intl.DateTimeFormat("sv-SE",{timeZone:"America/Guatemala"}).format(new Date());
 let pendingLive=null, lastLive=0;
@@ -131,8 +186,11 @@ function localLive(day){
     queried:op?.queried,scada_at:op?.scada_at||op?.queried};
 }
 function showLive(value,message){
-  data=value;cut=value.readings.length;render();
-  byId("liveStatus").textContent=message+(value.scada_at?" · Medición consultada "+localLabel(value.scada_at)+" GT":"");
+  // Sigue el corte actual salvo que el usuario haya elegido un corte anterior de la misma jornada.
+  const follow=data.source!==value.source||data.date!==value.date||cut>=data.readings.length;
+  data=value;cut=follow?value.readings.length:Math.min(cut,value.readings.length);render();
+  const measured=value.readings.some(r=>Number.isFinite(r.actual));
+  byId("liveStatus").textContent=message+(measured&&value.scada_at?" · Medición consultada "+localLabel(value.scada_at)+" GT":"")+(value.connection!=="connected"&&value.queried?" · Consulta guardada "+localLabel(value.queried)+" GT":"");
 }
 async function refreshLive(force=false){
   const day=gtDay();
@@ -142,38 +200,56 @@ async function refreshLive(force=false){
   if(!force&&data.date===day&&wasSlot===nowSlot&&Date.now()-lastLive<60000)return;
   const epoch=++requestSerial;
   pendingLive={day,epoch};lastLive=Date.now();
-  if(data.source!=="amm"||data.date!==day)showLive(localLive(day),"Consultando la jornada de hoy…");
+  if(data.source!=="amm"||data.date!==day||data.connection==="archived")showLive(localLive(day),"Consultando la jornada de hoy…");
   try{
     const res=await fetch(apiRoot+"/api/pronostico/"+day,{cache:"no-store",signal:AbortSignal.timeout(90000)});
-    if(!res.ok)throw Error();
-    const value=await res.json();
-    if(value.date!==day||value.source!=="amm")throw Error();
+    if(!res.ok)throw fail("El servicio respondió HTTP "+res.status);
+    const value=await res.json().catch(()=>{throw fail("Respuesta no válida del servicio");});
+    if(value.date!==day||value.source!=="amm")throw fail("La respuesta del servicio no corresponde a la jornada de hoy");
     if(epoch!==requestSerial||activeSource!=="live"||day!==gtDay())return;
     value.connection="connected";
     showLive(value,["Servicio conectado",...(value.warnings||[])].join(" · "));
     document.dispatchEvent(new CustomEvent("pulso-live-connected",{detail:day}));
-  }catch{
+  }catch(err){
     if(epoch!==requestSerial||activeSource!=="live"||day!==gtDay())return;
-    showLive({...data,connection:"offline"},data.queried?"Sin conexión al servicio. Captura guardada de hoy":"Sin conexión al servicio de Pulso. Esperando datos de hoy");
+    const why=err?.name==="TimeoutError"?"El servicio no respondió en 90 s":err?.pulso?err.message:"Sin conexión al servicio de Pulso";
+    showLive({...data,connection:"offline"},why+(data.queried?". Se muestra la captura guardada de hoy":". Esperando datos de hoy"));
   }finally{if(pendingLive?.epoch===epoch)pendingLive=null;}
+}
+async function refreshArchive(day){
+  const epoch=++requestSerial;
+  byId("status").textContent="Consultando la jornada archivada del "+day+"…";
+  let res;
+  try{res=await fetch(apiRoot+"/api/pronostico/"+day,{cache:"no-store",signal:AbortSignal.timeout(30000)});}
+  catch(err){throw fail(err?.name==="TimeoutError"?"La jornada archivada no respondió en 30 s.":"Sin conexión al servicio de Pulso.");}
+  if(!res.ok)throw fail(res.status===404?"No hay pronóstico guardado para el "+day+".":"El servicio respondió HTTP "+res.status+" para la jornada archivada.");
+  const value=await res.json().catch(()=>null);
+  if(!value||value.date!==day||value.source!=="amm")throw fail("La respuesta del servicio no corresponde a la jornada "+day+".");
+  if(epoch!==requestSerial||archiveDay()!==day)return;
+  data={...value,connection:"archived"};cut=data.readings.length;render();
+  byId("status").textContent="";
+  byId("liveStatus").textContent="Jornada archivada · solo lectura · guardada "+(value.queried?localLabel(value.queried)+" GT":"sin hora")+(value.frozen_hours?.length?" · "+value.frozen_hours.length+" horas con cierre":"");
+}
+async function getJson(url){
+  try{const res=await fetch(url,{cache:"no-store"});return res.ok&&res.headers.get("content-type")?.includes("application/json")?await res.json():null;}catch{return null;}
 }
 async function listDays(){
   if(location.protocol==="file:")return;
-  try{
-    const res=await fetch("/api/days",{cache:"no-store"});
-    if(!res.ok||!res.headers.get("content-type")?.includes("application/json"))return;
-    const days=await res.json();
-    byId("source").replaceChildren(new Option("Hoy · AMM","live"),new Option("Demostración","demo"),...days.map(d=>new Option(d,d)));
-    byId("source").value=activeSource;
-    byId("sourceLabel").hidden=false;
-  } catch{}
+  const [days,live]=await Promise.all([getJson("/api/days"),getJson("/api/pronostico/dias")]);
+  if(!Array.isArray(days)&&!Array.isArray(live))return;
+  const options=[new Option("Hoy · AMM","live"),new Option("Demostración","demo")];
+  const past=(Array.isArray(live)?live:[]).filter(d=>d.archived);
+  if(past.length){const g=document.createElement("optgroup");g.label="Jornadas archivadas · AMM";g.append(...past.map(d=>new Option(d.date+" · archivada","archivo:"+d.date)));options.push(g);}
+  if(Array.isArray(days)&&days.length){const g=document.createElement("optgroup");g.label="Jornadas ingresadas por API";g.append(...days.map(d=>new Option(d,d)));options.push(g);}
+  byId("source").replaceChildren(...options);
+  byId("source").value=activeSource;
+  byId("sourceLabel").hidden=false;
 }
 byId("exportXlsx").onclick=downloadForecast;
 byId("edition").onchange=()=>{previousChoice="";renderNext();};
 byId("compareIssue").onchange=e=>{previousChoice=e.target.value;renderNext();};
 byId("planForm").onsubmit=submitNext;
 byId("liveRefresh").onclick=()=>refreshLive(true);
-document.addEventListener("visibilitychange",()=>{if(!document.hidden&&activeSource==="live")refreshLive(true);});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&activeSource==="live"&&!byId("panel").hidden)refreshLive(true);});
 refreshLive(true);listDays();
-setInterval(async()=>{if(activeSource==="live"){if(!byId("panel").hidden)await refreshLive();return;}if(activeSource==="demo")return;try{await refresh(activeSource);}catch{byId("status").textContent="Conexión interrumpida. Se muestra la última lectura recibida.";}},15000);
-
+setInterval(async()=>{if(activeSource==="live"){if(!byId("panel").hidden)await refreshLive();return;}if(activeSource==="demo"||archiveDay())return;try{await refresh(activeSource);}catch{byId("status").textContent="Conexión interrumpida. Se muestra la última lectura recibida.";}},15000);

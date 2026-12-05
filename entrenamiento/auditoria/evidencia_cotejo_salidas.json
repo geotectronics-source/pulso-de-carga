@@ -1,0 +1,2467 @@
+{
+ "base": "http://127.0.0.1:8000",
+ "generado": "2026-12-04T21:58:38-06:00",
+ "dia": "2026-12-04",
+ "horas": [
+  7,
+  8,
+  9,
+  10,
+  11,
+  12,
+  13,
+  14,
+  15,
+  16,
+  17,
+  18,
+  19,
+  20
+ ],
+ "excel": {
+  "cut": 21,
+  "edicion": "2026-12-04T21:10:09-06:00",
+  "bytes": 7377,
+  "js": "servidor"
+ },
+ "salidas_forma_anterior": [],
+ "fuentes": {
+  "oper": {
+   "url": "/api/operacion/2026-12-04",
+   "ok": true
+  },
+  "reporte": {
+   "url": "/api/reportes/2026-12-04",
+   "ok": true
+  },
+  "pron": {
+   "url": "/api/pronostico/2026-12-04",
+   "ok": true
+  },
+  "excel": {
+   "url": "export.js (servidor) sobre /api/pronostico/2026-12-04",
+   "ok": true
+  },
+  "cierre 2026-12-04T07": {
+   "url": "/api/cierre/2026-12-04T07",
+   "ok": true
+  },
+  "consulta 2026-12-04T07": {
+   "url": "/api/consulta/hora?hora=2026-12-04T07",
+   "ok": true
+  },
+  "cierre 2026-12-04T08": {
+   "url": "/api/cierre/2026-12-04T08",
+   "ok": true
+  },
+  "consulta 2026-12-04T08": {
+   "url": "/api/consulta/hora?hora=2026-12-04T08",
+   "ok": true
+  },
+  "cierre 2026-12-04T09": {
+   "url": "/api/cierre/2026-12-04T09",
+   "ok": true
+  },
+  "consulta 2026-12-04T09": {
+   "url": "/api/consulta/hora?hora=2026-12-04T09",
+   "ok": true
+  },
+  "cierre 2026-12-04T10": {
+   "url": "/api/cierre/2026-12-04T10",
+   "ok": true
+  },
+  "consulta 2026-12-04T10": {
+   "url": "/api/consulta/hora?hora=2026-12-04T10",
+   "ok": true
+  },
+  "cierre 2026-12-04T11": {
+   "url": "/api/cierre/2026-12-04T11",
+   "ok": true
+  },
+  "consulta 2026-12-04T11": {
+   "url": "/api/consulta/hora?hora=2026-12-04T11",
+   "ok": true
+  },
+  "cierre 2026-12-04T12": {
+   "url": "/api/cierre/2026-12-04T12",
+   "ok": true
+  },
+  "consulta 2026-12-04T12": {
+   "url": "/api/consulta/hora?hora=2026-12-04T12",
+   "ok": true
+  },
+  "cierre 2026-12-04T13": {
+   "url": "/api/cierre/2026-12-04T13",
+   "ok": true
+  },
+  "consulta 2026-12-04T13": {
+   "url": "/api/consulta/hora?hora=2026-12-04T13",
+   "ok": true
+  },
+  "cierre 2026-12-04T14": {
+   "url": "/api/cierre/2026-12-04T14",
+   "ok": true
+  },
+  "consulta 2026-12-04T14": {
+   "url": "/api/consulta/hora?hora=2026-12-04T14",
+   "ok": true
+  },
+  "cierre 2026-12-04T15": {
+   "url": "/api/cierre/2026-12-04T15",
+   "ok": true
+  },
+  "consulta 2026-12-04T15": {
+   "url": "/api/consulta/hora?hora=2026-12-04T15",
+   "ok": true
+  },
+  "cierre 2026-12-04T16": {
+   "url": "/api/cierre/2026-12-04T16",
+   "ok": true
+  },
+  "consulta 2026-12-04T16": {
+   "url": "/api/consulta/hora?hora=2026-12-04T16",
+   "ok": true
+  },
+  "cierre 2026-12-04T17": {
+   "url": "/api/cierre/2026-12-04T17",
+   "ok": true
+  },
+  "consulta 2026-12-04T17": {
+   "url": "/api/consulta/hora?hora=2026-12-04T17",
+   "ok": true
+  },
+  "cierre 2026-12-04T18": {
+   "url": "/api/cierre/2026-12-04T18",
+   "ok": true
+  },
+  "consulta 2026-12-04T18": {
+   "url": "/api/consulta/hora?hora=2026-12-04T18",
+   "ok": true
+  },
+  "cierre 2026-12-04T19": {
+   "url": "/api/cierre/2026-12-04T19",
+   "ok": true
+  },
+  "consulta 2026-12-04T19": {
+   "url": "/api/consulta/hora?hora=2026-12-04T19",
+   "ok": true
+  },
+  "cierre 2026-12-04T20": {
+   "url": "/api/cierre/2026-12-04T20",
+   "ok": true
+  },
+  "consulta 2026-12-04T20": {
+   "url": "/api/consulta/hora?hora=2026-12-04T20",
+   "ok": true
+  }
+ },
+ "por_hora": {
+  "07": {
+   "intervalo": "2026-12-04 07:00–08:00",
+   "estado": "congelada 09:01:48",
+   "vigente": 1809.4400100000003,
+   "vigente_archivo": "WEB04122026.xlsx",
+   "faltan": [],
+   "valores": {
+    "intervalo": {
+     "pron": "2026-12-04 07:00–08:00",
+     "oper": "2026-12-04 07:00–08:00",
+     "excel": "2026-12-04 07:00–08:00",
+     "cierre": "2026-12-04 07:00–08:00",
+     "reporte": "2026-12-04 07:00–08:00",
+     "consulta": "2026-12-04 07:00–08:00"
+    },
+    "dem_sni": {
+     "pron": 1836.70371,
+     "oper": 1836.70371,
+     "excel": 1836.70371,
+     "cierre": 1836.70371,
+     "reporte": 1836.70371,
+     "consulta": 1836.70371
+    },
+    "dem_sni·texto": {
+     "pron": "1,836.7",
+     "oper": "1,836.7",
+     "reporte": "1,836.7",
+     "consulta": "1,836.7"
+    },
+    "programa": {
+     "pron": 1809.4400100000003,
+     "oper": 1809.4400100000003,
+     "excel": 1809.4400100000003,
+     "cierre": 1809.4400100000003,
+     "reporte": 1809.4400100000003,
+     "consulta": 1809.4400100000003
+    },
+    "programa·texto": {
+     "pron": "1,809.4",
+     "oper": "1,809.4",
+     "reporte": "1,809.4",
+     "consulta": "1,809.4"
+    },
+    "referencia": {
+     "pron": "Programa al cierre",
+     "oper": "Programa al cierre",
+     "excel": "Programa al cierre",
+     "cierre": "Programa al cierre",
+     "reporte": "Programa al cierre",
+     "consulta": "Programa al cierre"
+    },
+    "archivo": {
+     "pron": "WEB04122026.xlsx",
+     "oper": "WEB04122026.xlsx",
+     "excel": "WEB04122026.xlsx",
+     "cierre": "WEB04122026.xlsx",
+     "reporte": "WEB04122026.xlsx",
+     "consulta": "WEB04122026.xlsx"
+    },
+    "version": {
+     "pron": 0,
+     "oper": 0,
+     "excel": 0,
+     "cierre": 0,
+     "reporte": 0,
+     "consulta": 0
+    },
+    "desvio_pct": {
+     "pron": 1.51,
+     "oper": 1.51,
+     "cierre": 1.51,
+     "reporte": 1.51,
+     "consulta": 1.51
+    },
+    "desvio·texto": {
+     "pron": "+1.51",
+     "oper": "+1.51",
+     "excel": "+1.51",
+     "cierre": "+1.51",
+     "reporte": "+1.51",
+     "consulta": "+1.51"
+    },
+    "alerta": {
+     "pron": false,
+     "oper": false,
+     "excel": false,
+     "cierre": false,
+     "reporte": false,
+     "consulta": false
+    },
+    "generacion": {
+     "oper": 1748.08806,
+     "cierre": 1748.08806,
+     "reporte": 1748.08806,
+     "consulta": 1748.08806
+    },
+    "generacion·texto": {
+     "oper": "1,748.1",
+     "reporte": "1,748.1",
+     "consulta": "1,748.1"
+    },
+    "interconexion": {
+     "oper": 88.61565,
+     "cierre": 88.61565,
+     "reporte": 88.61565,
+     "consulta": 88.61565
+    },
+    "interconexion·texto": {
+     "oper": "88.6",
+     "reporte": "88.6",
+     "consulta": "88.6"
+    },
+    "ser_i": {
+     "oper": 70.976,
+     "cierre": 70.976,
+     "reporte": 70.976,
+     "consulta": 70.976
+    },
+    "ser_i·texto": {
+     "oper": "71.0",
+     "reporte": "71.0",
+     "consulta": "71.0"
+    },
+    "mex_i": {
+     "oper": -180.0,
+     "cierre": -180.0,
+     "reporte": -180.0,
+     "consulta": -180.0
+    },
+    "mex_i·texto": {
+     "oper": "-180.0",
+     "reporte": "-180.0",
+     "consulta": "-180.0"
+    },
+    "umd_cierre": {
+     "pron": null,
+     "oper": null,
+     "cierre": null,
+     "reporte": null
+    },
+    "umd_mostrada": {
+     "oper": null,
+     "consulta": null
+    },
+    "poe": {
+     "oper": 166.9585653481299,
+     "cierre": 166.9585653481299,
+     "reporte": 166.9585653481299,
+     "consulta": 166.9585653481299
+    },
+    "poe_central": {
+     "oper": "LAS PALMAS 5",
+     "cierre": "LAS PALMAS 5",
+     "reporte": "LAS PALMAS 5",
+     "consulta": "LAS PALMAS 5"
+    },
+    "poe·texto": {
+     "oper": "166.96 · LAS PALMAS 5",
+     "reporte": "166.96 · LAS PALMAS 5",
+     "consulta": "166.96 · LAS PALMAS 5"
+    }
+   },
+   "diferencias": []
+  },
+  "08": {
+   "intervalo": "2026-12-04 08:00–09:00",
+   "estado": "congelada 09:49:56",
+   "vigente": 1865.9300199999998,
+   "vigente_archivo": "WEB04122026.xlsx",
+   "faltan": [],
+   "valores": {
+    "intervalo": {
+     "pron": "2026-12-04 08:00–09:00",
+     "oper": "2026-12-04 08:00–09:00",
+     "excel": "2026-12-04 08:00–09:00",
+     "cierre": "2026-12-04 08:00–09:00",
+     "reporte": "2026-12-04 08:00–09:00",
+     "consulta": "2026-12-04 08:00–09:00"
+    },
+    "dem_sni": {
+     "pron": 1876.66085,
+     "oper": 1876.66085,
+     "excel": 1876.66085,
+     "cierre": 1876.66085,
+     "reporte": 1876.66085,
+     "consulta": 1876.66085
+    },
+    "dem_sni·texto": {
+     "pron": "1,876.7",
+     "oper": "1,876.7",
+     "reporte": "1,876.7",
+     "consulta": "1,876.7"
+    },
+    "programa": {
+     "pron": 1865.9300199999998,
+     "oper": 1865.9300199999998,
+     "excel": 1865.9300199999998,
+     "cierre": 1865.9300199999998,
+     "reporte": 1865.9300199999998,
+     "consulta": 1865.9300199999998
+    },
+    "programa·texto": {
+     "pron": "1,865.9",
+     "oper": "1,865.9",
+     "reporte": "1,865.9",
+     "consulta": "1,865.9"
+    },
+    "referencia": {
+     "pron": "Programa al cierre",
+     "oper": "Programa al cierre",
+     "excel": "Programa al cierre",
+     "cierre": "Programa al cierre",
+     "reporte": "Programa al cierre",
+     "consulta": "Programa al cierre"
+    },
+    "archivo": {
+     "pron": "WEB04122026.xlsx",
+     "oper": "WEB04122026.xlsx",
+     "excel": "WEB04122026.xlsx",
+     "cierre": "WEB04122026.xlsx",
+     "reporte": "WEB04122026.xlsx",
+     "consulta": "WEB04122026.xlsx"
+    },
+    "version": {
+     "pron": 0,
+     "oper": 0,
+     "excel": 0,
+     "cierre": 0,
+     "reporte": 0,
+     "consulta": 0
+    },
+    "desvio_pct": {
+     "pron": 0.58,
+     "oper": 0.58,
+     "cierre": 0.58,
+     "reporte": 0.58,
+     "consulta": 0.58
+    },
+    "desvio·texto": {
+     "pron": "+0.58",
+     "oper": "+0.58",
+     "excel": "+0.58",
+     "cierre": "+0.58",
+     "reporte": "+0.58",
+     "consulta": "+0.58"
+    },
+    "alerta": {
+     "pron": false,
+     "oper": false,
+     "excel": false,
+     "cierre": false,
+     "reporte": false,
+     "consulta": false
+    },
+    "generacion": {
+     "oper": 1845.0731199999998,
+     "cierre": 1845.0731199999998,
+     "reporte": 1845.0731199999998,
+     "consulta": 1845.0731199999998
+    },
+    "generacion·texto": {
+     "oper": "1,845.1",
+     "reporte": "1,845.1",
+     "consulta": "1,845.1"
+    },
+    "interconexion": {
+     "oper": 31.58773,
+     "cierre": 31.58773,
+     "reporte": 31.58773,
+     "consulta": 31.58773
+    },
+    "interconexion·texto": {
+     "oper": "31.6",
+     "reporte": "31.6",
+     "consulta": "31.6"
+    },
+    "ser_i": {
+     "oper": 81.518,
+     "cierre": 81.518,
+     "reporte": 81.518,
+     "consulta": 81.518
+    },
+    "ser_i·texto": {
+     "oper": "81.5",
+     "reporte": "81.5",
+     "consulta": "81.5"
+    },
+    "mex_i": {
+     "oper": -120.0,
+     "cierre": -120.0,
+     "reporte": -120.0,
+     "consulta": -120.0
+    },
+    "mex_i·texto": {
+     "oper": "-120.0",
+     "reporte": "-120.0",
+     "consulta": "-120.0"
+    },
+    "umd_cierre": {
+     "pron": null,
+     "oper": null,
+     "cierre": null,
+     "reporte": null
+    },
+    "umd_mostrada": {
+     "oper": null,
+     "consulta": null
+    },
+    "poe": {
+     "oper": 166.9585653481299,
+     "cierre": 166.9585653481299,
+     "reporte": 166.9585653481299,
+     "consulta": 166.9585653481299
+    },
+    "poe_central": {
+     "oper": "LAS PALMAS 5",
+     "cierre": "LAS PALMAS 5",
+     "reporte": "LAS PALMAS 5",
+     "consulta": "LAS PALMAS 5"
+    },
+    "poe·texto": {
+     "oper": "166.96 · LAS PALMAS 5",
+     "reporte": "166.96 · LAS PALMAS 5",
+     "consulta": "166.96 · LAS PALMAS 5"
+    }
+   },
+   "diferencias": []
+  },
+  "09": {
+   "intervalo": "2026-12-04 09:00–10:00",
+   "estado": "congelada 10:10:12",
+   "vigente": 1848.2700200000004,
+   "vigente_archivo": "WEB04122026.xlsx",
+   "faltan": [],
+   "valores": {
+    "intervalo": {
+     "pron": "2026-12-04 09:00–10:00",
+     "oper": "2026-12-04 09:00–10:00",
+     "excel": "2026-12-04 09:00–10:00",
+     "cierre": "2026-12-04 09:00–10:00",
+     "reporte": "2026-12-04 09:00–10:00",
+     "consulta": "2026-12-04 09:00–10:00"
+    },
+    "dem_sni": {
+     "pron": 1905.39935,
+     "oper": 1905.39935,
+     "excel": 1905.39935,
+     "cierre": 1905.39935,
+     "reporte": 1905.39935,
+     "consulta": 1905.39935
+    },
+    "dem_sni·texto": {
+     "pron": "1,905.4",
+     "oper": "1,905.4",
+     "reporte": "1,905.4",
+     "consulta": "1,905.4"
+    },
+    "programa": {
+     "pron": 1848.2700200000004,
+     "oper": 1848.2700200000004,
+     "excel": 1848.2700200000004,
+     "cierre": 1848.2700200000004,
+     "reporte": 1848.2700200000004,
+     "consulta": 1848.2700200000004
+    },
+    "programa·texto": {
+     "pron": "1,848.3",
+     "oper": "1,848.3",
+     "reporte": "1,848.3",
+     "consulta": "1,848.3"
+    },
+    "referencia": {
+     "pron": "Programa al cierre",
+     "oper": "Programa al cierre",
+     "excel": "Programa al cierre",
+     "cierre": "Programa al cierre",
+     "reporte": "Programa al cierre",
+     "consulta": "Programa al cierre"
+    },
+    "archivo": {
+     "pron": "WEB04122026.xlsx",
+     "oper": "WEB04122026.xlsx",
+     "excel": "WEB04122026.xlsx",
+     "cierre": "WEB04122026.xlsx",
+     "reporte": "WEB04122026.xlsx",
+     "consulta": "WEB04122026.xlsx"
+    },
+    "version": {
+     "pron": 0,
+     "oper": 0,
+     "excel": 0,
+     "cierre": 0,
+     "reporte": 0,
+     "consulta": 0
+    },
+    "desvio_pct": {
+     "pron": 3.09,
+     "oper": 3.09,
+     "cierre": 3.09,
+     "reporte": 3.09,
+     "consulta": 3.09
+    },
+    "desvio·texto": {
+     "pron": "+3.09",
+     "oper": "+3.09",
+     "excel": "+3.09",
+     "cierre": "+3.09",
+     "reporte": "+3.09",
+     "consulta": "+3.09"
+    },
+    "alerta": {
+     "pron": false,
+     "oper": false,
+     "excel": false,
+     "cierre": false,
+     "reporte": false,
+     "consulta": false
+    },
+    "generacion": {
+     "oper": 1847.09379,
+     "cierre": 1847.09379,
+     "reporte": 1847.09379,
+     "consulta": 1847.09379
+    },
+    "generacion·texto": {
+     "oper": "1,847.1",
+     "reporte": "1,847.1",
+     "consulta": "1,847.1"
+    },
+    "interconexion": {
+     "oper": 58.30556,
+     "cierre": 58.30556,
+     "reporte": 58.30556,
+     "consulta": 58.30556
+    },
+    "interconexion·texto": {
+     "oper": "58.3",
+     "reporte": "58.3",
+     "consulta": "58.3"
+    },
+    "ser_i": {
+     "oper": 76.418,
+     "cierre": 76.418,
+     "reporte": 76.418,
+     "consulta": 76.418
+    },
+    "ser_i·texto": {
+     "oper": "76.4",
+     "reporte": "76.4",
+     "consulta": "76.4"
+    },
+    "mex_i": {
+     "oper": -120.0,
+     "cierre": -120.0,
+     "reporte": -120.0,
+     "consulta": -120.0
+    },
+    "mex_i·texto": {
+     "oper": "-120.0",
+     "reporte": "-120.0",
+     "consulta": "-120.0"
+    },
+    "umd_cierre": {
+     "pron": null,
+     "oper": null,
+     "cierre": null,
+     "reporte": null
+    },
+    "umd_mostrada": {
+     "oper": null,
+     "consulta": null
+    },
+    "poe": {
+     "oper": 166.9585653481299,
+     "cierre": 166.9585653481299,
+     "reporte": 166.9585653481299,
+     "consulta": 166.9585653481299
+    },
+    "poe_central": {
+     "oper": "LAS PALMAS 5",
+     "cierre": "LAS PALMAS 5",
+     "reporte": "LAS PALMAS 5",
+     "consulta": "LAS PALMAS 5"
+    },
+    "poe·texto": {
+     "oper": "166.96 · LAS PALMAS 5",
+     "reporte": "166.96 · LAS PALMAS 5",
+     "consulta": "166.96 · LAS PALMAS 5"
+    }
+   },
+   "diferencias": []
+  },
+  "10": {
+   "intervalo": "2026-12-04 10:00–11:00",
+   "estado": "congelada 11:10:12",
+   "vigente": 1882.5699899999995,
+   "vigente_archivo": "WEB04122026.xlsx",
+   "faltan": [],
+   "valores": {
+    "intervalo": {
+     "pron": "2026-12-04 10:00–11:00",
+     "oper": "2026-12-04 10:00–11:00",
+     "excel": "2026-12-04 10:00–11:00",
+     "cierre": "2026-12-04 10:00–11:00",
+     "reporte": "2026-12-04 10:00–11:00",
+     "consulta": "2026-12-04 10:00–11:00"
+    },
+    "dem_sni": {
+     "pron": 1892.37711,
+     "oper": 1892.37711,
+     "excel": 1892.37711,
+     "cierre": 1892.37711,
+     "reporte": 1892.37711,
+     "consulta": 1892.37711
+    },
+    "dem_sni·texto": {
+     "pron": "1,892.4",
+     "oper": "1,892.4",
+     "reporte": "1,892.4",
+     "consulta": "1,892.4"
+    },
+    "programa": {
+     "pron": 1882.5699899999995,
+     "oper": 1882.5699899999995,
+     "excel": 1882.5699899999995,
+     "cierre": 1882.5699899999995,
+     "reporte": 1882.5699899999995,
+     "consulta": 1882.5699899999995
+    },
+    "programa·texto": {
+     "pron": "1,882.6",
+     "oper": "1,882.6",
+     "reporte": "1,882.6",
+     "consulta": "1,882.6"
+    },
+    "referencia": {
+     "pron": "Programa al cierre",
+     "oper": "Programa al cierre",
+     "excel": "Programa al cierre",
+     "cierre": "Programa al cierre",
+     "reporte": "Programa al cierre",
+     "consulta": "Programa al cierre"
+    },
+    "archivo": {
+     "pron": "WEB04122026.xlsx",
+     "oper": "WEB04122026.xlsx",
+     "excel": "WEB04122026.xlsx",
+     "cierre": "WEB04122026.xlsx",
+     "reporte": "WEB04122026.xlsx",
+     "consulta": "WEB04122026.xlsx"
+    },
+    "version": {
+     "pron": 0,
+     "oper": 0,
+     "excel": 0,
+     "cierre": 0,
+     "reporte": 0,
+     "consulta": 0
+    },
+    "desvio_pct": {
+     "pron": 0.52,
+     "oper": 0.52,
+     "cierre": 0.52,
+     "reporte": 0.52,
+     "consulta": 0.52
+    },
+    "desvio·texto": {
+     "pron": "+0.52",
+     "oper": "+0.52",
+     "excel": "+0.52",
+     "cierre": "+0.52",
+     "reporte": "+0.52",
+     "consulta": "+0.52"
+    },
+    "alerta": {
+     "pron": false,
+     "oper": false,
+     "excel": false,
+     "cierre": false,
+     "reporte": false,
+     "consulta": false
+    },
+    "generacion": {
+     "oper": 1961.12529,
+     "cierre": 1961.12529,
+     "reporte": 1961.12529,
+     "consulta": 1961.12529
+    },
+    "generacion·texto": {
+     "oper": "1,961.1",
+     "reporte": "1,961.1",
+     "consulta": "1,961.1"
+    },
+    "interconexion": {
+     "oper": 58.11,
+     "cierre": 58.11,
+     "reporte": 58.11,
+     "consulta": 58.11
+    },
+    "interconexion·texto": {
+     "oper": "58.1",
+     "reporte": "58.1",
+     "consulta": "58.1"
+    },
+    "ser_i": {
+     "oper": 64.619,
+     "cierre": 64.619,
+     "reporte": 64.619,
+     "consulta": 64.619
+    },
+    "ser_i·texto": {
+     "oper": "64.6",
+     "reporte": "64.6",
+     "consulta": "64.6"
+    },
+    "mex_i": {
+     "oper": -121.0,
+     "cierre": -121.0,
+     "reporte": -121.0,
+     "consulta": -121.0
+    },
+    "mex_i·texto": {
+     "oper": "-121.0",
+     "reporte": "-121.0",
+     "consulta": "-121.0"
+    },
+    "umd_cierre": {
+     "pron": null,
+     "oper": null,
+     "cierre": null,
+     "reporte": null
+    },
+    "umd_mostrada": {
+     "oper": null,
+     "consulta": null
+    },
+    "poe": {
+     "oper": 164.63211708057426,
+     "cierre": 164.63211708057426,
+     "reporte": 164.63211708057426,
+     "consulta": 164.63211708057426
+    },
+    "poe_central": {
+     "oper": "ARIZONA",
+     "cierre": "ARIZONA",
+     "reporte": "ARIZONA",
+     "consulta": "ARIZONA"
+    },
+    "poe·texto": {
+     "oper": "164.63 · ARIZONA",
+     "reporte": "164.63 · ARIZONA",
+     "consulta": "164.63 · ARIZONA"
+    }
+   },
+   "diferencias": []
+  },
+  "11": {
+   "intervalo": "2026-12-04 11:00–12:00",
+   "estado": "congelada 12:10:10",
+   "vigente": 1935.9424899999997,
+   "vigente_archivo": "WEB04122026.xlsx",
+   "faltan": [],
+   "valores": {
+    "intervalo": {
+     "pron": "2026-12-04 11:00–12:00",
+     "oper": "2026-12-04 11:00–12:00",
+     "excel": "2026-12-04 11:00–12:00",
+     "cierre": "2026-12-04 11:00–12:00",
+     "reporte": "2026-12-04 11:00–12:00",
+     "consulta": "2026-12-04 11:00–12:00"
+    },
+    "dem_sni": {
+     "pron": 1954.96886,
+     "oper": 1954.96886,
+     "excel": 1954.96886,
+     "cierre": 1954.96886,
+     "reporte": 1954.96886,
+     "consulta": 1954.96886
+    },
+    "dem_sni·texto": {
+     "pron": "1,955.0",
+     "oper": "1,955.0",
+     "reporte": "1,955.0",
+     "consulta": "1,955.0"
+    },
+    "programa": {
+     "pron": 1935.9424899999997,
+     "oper": 1935.9424899999997,
+     "excel": 1935.9424899999997,
+     "cierre": 1935.9424899999997,
+     "reporte": 1935.9424899999997,
+     "consulta": 1935.9424899999997
+    },
+    "programa·texto": {
+     "pron": "1,935.9",
+     "oper": "1,935.9",
+     "reporte": "1,935.9",
+     "consulta": "1,935.9"
+    },
+    "referencia": {
+     "pron": "Programa al cierre",
+     "oper": "Programa al cierre",
+     "excel": "Programa al cierre",
+     "cierre": "Programa al cierre",
+     "reporte": "Programa al cierre",
+     "consulta": "Programa al cierre"
+    },
+    "archivo": {
+     "pron": "WEB04122026.xlsx",
+     "oper": "WEB04122026.xlsx",
+     "excel": "WEB04122026.xlsx",
+     "cierre": "WEB04122026.xlsx",
+     "reporte": "WEB04122026.xlsx",
+     "consulta": "WEB04122026.xlsx"
+    },
+    "version": {
+     "pron": 0,
+     "oper": 0,
+     "excel": 0,
+     "cierre": 0,
+     "reporte": 0,
+     "consulta": 0
+    },
+    "desvio_pct": {
+     "pron": 0.98,
+     "oper": 0.98,
+     "cierre": 0.98,
+     "reporte": 0.98,
+     "consulta": 0.98
+    },
+    "desvio·texto": {
+     "pron": "+0.98",
+     "oper": "+0.98",
+     "excel": "+0.98",
+     "cierre": "+0.98",
+     "reporte": "+0.98",
+     "consulta": "+0.98"
+    },
+    "alerta": {
+     "pron": false,
+     "oper": false,
+     "excel": false,
+     "cierre": false,
+     "reporte": false,
+     "consulta": false
+    },
+    "generacion": {
+     "oper": 2003.21958,
+     "cierre": 2003.21958,
+     "reporte": 2003.21958,
+     "consulta": 2003.21958
+    },
+    "generacion·texto": {
+     "oper": "2,003.2",
+     "reporte": "2,003.2",
+     "consulta": "2,003.2"
+    },
+    "interconexion": {
+     "oper": 76.381,
+     "cierre": 76.381,
+     "reporte": 76.381,
+     "consulta": 76.381
+    },
+    "interconexion·texto": {
+     "oper": "76.4",
+     "reporte": "76.4",
+     "consulta": "76.4"
+    },
+    "ser_i": {
+     "oper": 64.619,
+     "cierre": 64.619,
+     "reporte": 64.619,
+     "consulta": 64.619
+    },
+    "ser_i·texto": {
+     "oper": "64.6",
+     "reporte": "64.6",
+     "consulta": "64.6"
+    },
+    "mex_i": {
+     "oper": -141.0,
+     "cierre": -141.0,
+     "reporte": -141.0,
+     "consulta": -141.0
+    },
+    "mex_i·texto": {
+     "oper": "-141.0",
+     "reporte": "-141.0",
+     "consulta": "-141.0"
+    },
+    "umd_cierre": {
+     "pron": null,
+     "oper": null,
+     "cierre": null,
+     "reporte": null
+    },
+    "umd_mostrada": {
+     "oper": null,
+     "consulta": null
+    },
+    "poe": {
+     "oper": 164.63211708057426,
+     "cierre": 164.63211708057426,
+     "reporte": 164.63211708057426,
+     "consulta": 164.63211708057426
+    },
+    "poe_central": {
+     "oper": "ARIZONA",
+     "cierre": "ARIZONA",
+     "reporte": "ARIZONA",
+     "consulta": "ARIZONA"
+    },
+    "poe·texto": {
+     "oper": "164.63 · ARIZONA",
+     "reporte": "164.63 · ARIZONA",
+     "consulta": "164.63 · ARIZONA"
+    }
+   },
+   "diferencias": []
+  },
+  "12": {
+   "intervalo": "2026-12-04 12:00–13:00",
+   "estado": "congelada 13:10:12",
+   "vigente": 1943.5499875,
+   "vigente_archivo": "WEB04122026.xlsx",
+   "faltan": [],
+   "valores": {
+    "intervalo": {
+     "pron": "2026-12-04 12:00–13:00",
+     "oper": "2026-12-04 12:00–13:00",
+     "excel": "2026-12-04 12:00–13:00",
+     "cierre": "2026-12-04 12:00–13:00",
+     "reporte": "2026-12-04 12:00–13:00",
+     "consulta": "2026-12-04 12:00–13:00"
+    },
+    "dem_sni": {
+     "pron": 1987.88518,
+     "oper": 1987.88518,
+     "excel": 1987.88518,
+     "cierre": 1987.88518,
+     "reporte": 1987.88518,
+     "consulta": 1987.88518
+    },
+    "dem_sni·texto": {
+     "pron": "1,987.9",
+     "oper": "1,987.9",
+     "reporte": "1,987.9",
+     "consulta": "1,987.9"
+    },
+    "programa": {
+     "pron": 1943.5499875,
+     "oper": 1943.5499875,
+     "excel": 1943.5499875,
+     "cierre": 1943.5499875,
+     "reporte": 1943.5499875,
+     "consulta": 1943.5499875
+    },
+    "programa·texto": {
+     "pron": "1,943.5",
+     "oper": "1,943.5",
+     "reporte": "1,943.5",
+     "consulta": "1,943.5"
+    },
+    "referencia": {
+     "pron": "Programa al cierre",
+     "oper": "Programa al cierre",
+     "excel": "Programa al cierre",
+     "cierre": "Programa al cierre",
+     "reporte": "Programa al cierre",
+     "consulta": "Programa al cierre"
+    },
+    "archivo": {
+     "pron": "WEB04122026.xlsx",
+     "oper": "WEB04122026.xlsx",
+     "excel": "WEB04122026.xlsx",
+     "cierre": "WEB04122026.xlsx",
+     "reporte": "WEB04122026.xlsx",
+     "consulta": "WEB04122026.xlsx"
+    },
+    "version": {
+     "pron": 0,
+     "oper": 0,
+     "excel": 0,
+     "cierre": 0,
+     "reporte": 0,
+     "consulta": 0
+    },
+    "desvio_pct": {
+     "pron": 2.28,
+     "oper": 2.28,
+     "cierre": 2.28,
+     "reporte": 2.28,
+     "consulta": 2.28
+    },
+    "desvio·texto": {
+     "pron": "+2.28",
+     "oper": "+2.28",
+     "excel": "+2.28",
+     "cierre": "+2.28",
+     "reporte": "+2.28",
+     "consulta": "+2.28"
+    },
+    "alerta": {
+     "pron": false,
+     "oper": false,
+     "excel": false,
+     "cierre": false,
+     "reporte": false,
+     "consulta": false
+    },
+    "generacion": {
+     "oper": 2021.37028,
+     "cierre": 2021.37028,
+     "reporte": 2021.37028,
+     "consulta": 2021.37028
+    },
+    "generacion·texto": {
+     "oper": "2,021.4",
+     "reporte": "2,021.4",
+     "consulta": "2,021.4"
+    },
+    "interconexion": {
+     "oper": 114.8109,
+     "cierre": 114.8109,
+     "reporte": 114.8109,
+     "consulta": 114.8109
+    },
+    "interconexion·texto": {
+     "oper": "114.8",
+     "reporte": "114.8",
+     "consulta": "114.8"
+    },
+    "ser_i": {
+     "oper": 64.619,
+     "cierre": 64.619,
+     "reporte": 64.619,
+     "consulta": 64.619
+    },
+    "ser_i·texto": {
+     "oper": "64.6",
+     "reporte": "64.6",
+     "consulta": "64.6"
+    },
+    "mex_i": {
+     "oper": -141.0,
+     "cierre": -141.0,
+     "reporte": -141.0,
+     "consulta": -141.0
+    },
+    "mex_i·texto": {
+     "oper": "-141.0",
+     "reporte": "-141.0",
+     "consulta": "-141.0"
+    },
+    "umd_cierre": {
+     "pron": null,
+     "oper": null,
+     "cierre": null,
+     "reporte": null
+    },
+    "umd_mostrada": {
+     "oper": null,
+     "consulta": null
+    },
+    "poe": {
+     "oper": 164.63211708057426,
+     "cierre": 164.63211708057426,
+     "reporte": 164.63211708057426,
+     "consulta": 164.63211708057426
+    },
+    "poe_central": {
+     "oper": "ARIZONA",
+     "cierre": "ARIZONA",
+     "reporte": "ARIZONA",
+     "consulta": "ARIZONA"
+    },
+    "poe·texto": {
+     "oper": "164.63 · ARIZONA",
+     "reporte": "164.63 · ARIZONA",
+     "consulta": "164.63 · ARIZONA"
+    }
+   },
+   "diferencias": []
+  },
+  "13": {
+   "intervalo": "2026-12-04 13:00–14:00",
+   "estado": "congelada 14:10:12",
+   "vigente": 1938.1999999999996,
+   "vigente_archivo": "WEB04122026.xlsx",
+   "faltan": [],
+   "valores": {
+    "intervalo": {
+     "pron": "2026-12-04 13:00–14:00",
+     "oper": "2026-12-04 13:00–14:00",
+     "excel": "2026-12-04 13:00–14:00",
+     "cierre": "2026-12-04 13:00–14:00",
+     "reporte": "2026-12-04 13:00–14:00",
+     "consulta": "2026-12-04 13:00–14:00"
+    },
+    "dem_sni": {
+     "pron": 2041.68,
+     "oper": 2041.68,
+     "excel": 2041.68,
+     "cierre": 2041.68,
+     "reporte": 2041.68,
+     "consulta": 2041.68
+    },
+    "dem_sni·texto": {
+     "pron": "2,041.7",
+     "oper": "2,041.7",
+     "reporte": "2,041.7",
+     "consulta": "2,041.7"
+    },
+    "programa": {
+     "pron": 1938.1999999999996,
+     "oper": 1938.1999999999996,
+     "excel": 1938.1999999999996,
+     "cierre": 1938.1999999999996,
+     "reporte": 1938.1999999999996,
+     "consulta": 1938.1999999999996
+    },
+    "programa·texto": {
+     "pron": "1,938.2",
+     "oper": "1,938.2",
+     "reporte": "1,938.2",
+     "consulta": "1,938.2"
+    },
+    "referencia": {
+     "pron": "Programa al cierre",
+     "oper": "Programa al cierre",
+     "excel": "Programa al cierre",
+     "cierre": "Programa al cierre",
+     "reporte": "Programa al cierre",
+     "consulta": "Programa al cierre"
+    },
+    "archivo": {
+     "pron": "WEB04122026.xlsx",
+     "oper": "WEB04122026.xlsx",
+     "excel": "WEB04122026.xlsx",
+     "cierre": "WEB04122026.xlsx",
+     "reporte": "WEB04122026.xlsx",
+     "consulta": "WEB04122026.xlsx"
+    },
+    "version": {
+     "pron": 0,
+     "oper": 0,
+     "excel": 0,
+     "cierre": 0,
+     "reporte": 0,
+     "consulta": 0
+    },
+    "desvio_pct": {
+     "pron": 5.34,
+     "oper": 5.34,
+     "cierre": 5.34,
+     "reporte": 5.34,
+     "consulta": 5.34
+    },
+    "desvio·texto": {
+     "pron": "+5.34",
+     "oper": "+5.34",
+     "excel": "+5.34",
+     "cierre": "+5.34",
+     "reporte": "+5.34",
+     "consulta": "+5.34"
+    },
+    "alerta": {
+     "pron": true,
+     "oper": true,
+     "excel": true,
+     "cierre": true,
+     "reporte": true,
+     "consulta": true
+    },
+    "generacion": {
+     "oper": 1959.48,
+     "cierre": 1959.48,
+     "reporte": 1959.48,
+     "consulta": 1959.48
+    },
+    "generacion·texto": {
+     "oper": "1,959.5",
+     "reporte": "1,959.5",
+     "consulta": "1,959.5"
+    },
+    "interconexion": {
+     "oper": 82.2,
+     "cierre": 82.2,
+     "reporte": 82.2,
+     "consulta": 82.2
+    },
+    "interconexion·texto": {
+     "oper": "82.2",
+     "reporte": "82.2",
+     "consulta": "82.2"
+    },
+    "ser_i": {
+     "oper": 69.496,
+     "cierre": 69.496,
+     "reporte": 69.496,
+     "consulta": 69.496
+    },
+    "ser_i·texto": {
+     "oper": "69.5",
+     "reporte": "69.5",
+     "consulta": "69.5"
+    },
+    "mex_i": {
+     "oper": -166.0,
+     "cierre": -166.0,
+     "reporte": -166.0,
+     "consulta": -166.0
+    },
+    "mex_i·texto": {
+     "oper": "-166.0",
+     "reporte": "-166.0",
+     "consulta": "-166.0"
+    },
+    "umd_cierre": {
+     "pron": null,
+     "oper": null,
+     "cierre": null,
+     "reporte": null
+    },
+    "umd_mostrada": {
+     "oper": null,
+     "consulta": null
+    },
+    "poe": {
+     "oper": 166.9585653481299,
+     "cierre": 166.9585653481299,
+     "reporte": 166.9585653481299,
+     "consulta": 166.9585653481299
+    },
+    "poe_central": {
+     "oper": "LAS PALMAS 5",
+     "cierre": "LAS PALMAS 5",
+     "reporte": "LAS PALMAS 5",
+     "consulta": "LAS PALMAS 5"
+    },
+    "poe·texto": {
+     "oper": "166.96 · LAS PALMAS 5",
+     "reporte": "166.96 · LAS PALMAS 5",
+     "consulta": "166.96 · LAS PALMAS 5"
+    }
+   },
+   "diferencias": []
+  },
+  "14": {
+   "intervalo": "2026-12-04 14:00–15:00",
+   "estado": "congelada 15:10:11",
+   "vigente": 2023.5300299999997,
+   "vigente_archivo": "WEB04122026.xlsx",
+   "faltan": [],
+   "valores": {
+    "intervalo": {
+     "pron": "2026-12-04 14:00–15:00",
+     "oper": "2026-12-04 14:00–15:00",
+     "excel": "2026-12-04 14:00–15:00",
+     "cierre": "2026-12-04 14:00–15:00",
+     "reporte": "2026-12-04 14:00–15:00",
+     "consulta": "2026-12-04 14:00–15:00"
+    },
+    "dem_sni": {
+     "pron": 2107.69401,
+     "oper": 2107.69401,
+     "excel": 2107.69401,
+     "cierre": 2107.69401,
+     "reporte": 2107.69401,
+     "consulta": 2107.69401
+    },
+    "dem_sni·texto": {
+     "pron": "2,107.7",
+     "oper": "2,107.7",
+     "reporte": "2,107.7",
+     "consulta": "2,107.7"
+    },
+    "programa": {
+     "pron": 2023.5300299999997,
+     "oper": 2023.5300299999997,
+     "excel": 2023.5300299999997,
+     "cierre": 2023.5300299999997,
+     "reporte": 2023.5300299999997,
+     "consulta": 2023.5300299999997
+    },
+    "programa·texto": {
+     "pron": "2,023.5",
+     "oper": "2,023.5",
+     "reporte": "2,023.5",
+     "consulta": "2,023.5"
+    },
+    "referencia": {
+     "pron": "Programa al cierre",
+     "oper": "Programa al cierre",
+     "excel": "Programa al cierre",
+     "cierre": "Programa al cierre",
+     "reporte": "Programa al cierre",
+     "consulta": "Programa al cierre"
+    },
+    "archivo": {
+     "pron": "WEB04122026.xlsx",
+     "oper": "WEB04122026.xlsx",
+     "excel": "WEB04122026.xlsx",
+     "cierre": "WEB04122026.xlsx",
+     "reporte": "WEB04122026.xlsx",
+     "consulta": "WEB04122026.xlsx"
+    },
+    "version": {
+     "pron": 0,
+     "oper": 0,
+     "excel": 0,
+     "cierre": 0,
+     "reporte": 0,
+     "consulta": 0
+    },
+    "desvio_pct": {
+     "pron": 4.16,
+     "oper": 4.16,
+     "cierre": 4.16,
+     "reporte": 4.16,
+     "consulta": 4.16
+    },
+    "desvio·texto": {
+     "pron": "+4.16",
+     "oper": "+4.16",
+     "excel": "+4.16",
+     "cierre": "+4.16",
+     "reporte": "+4.16",
+     "consulta": "+4.16"
+    },
+    "alerta": {
+     "pron": false,
+     "oper": false,
+     "excel": false,
+     "cierre": false,
+     "reporte": false,
+     "consulta": false
+    },
+    "generacion": {
+     "oper": 2079.06813,
+     "cierre": 2079.06813,
+     "reporte": 2079.06813,
+     "consulta": 2079.06813
+    },
+    "generacion·texto": {
+     "oper": "2,079.1",
+     "reporte": "2,079.1",
+     "consulta": "2,079.1"
+    },
+    "interconexion": {
+     "oper": 28.62588,
+     "cierre": 28.62588,
+     "reporte": 28.62588,
+     "consulta": 28.62588
+    },
+    "interconexion·texto": {
+     "oper": "28.6",
+     "reporte": "28.6",
+     "consulta": "28.6"
+    },
+    "ser_i": {
+     "oper": 96.04,
+     "cierre": 96.04,
+     "reporte": 96.04,
+     "consulta": 96.04
+    },
+    "ser_i·texto": {
+     "oper": "96.0",
+     "reporte": "96.0",
+     "consulta": "96.0"
+    },
+    "mex_i": {
+     "oper": -129.0,
+     "cierre": -129.0,
+     "reporte": -129.0,
+     "consulta": -129.0
+    },
+    "mex_i·texto": {
+     "oper": "-129.0",
+     "reporte": "-129.0",
+     "consulta": "-129.0"
+    },
+    "umd_cierre": {
+     "pron": null,
+     "oper": null,
+     "cierre": null,
+     "reporte": null
+    },
+    "umd_mostrada": {
+     "oper": null,
+     "consulta": null
+    },
+    "poe": {
+     "oper": 166.9585653481299,
+     "cierre": 166.9585653481299,
+     "reporte": 166.9585653481299,
+     "consulta": 166.9585653481299
+    },
+    "poe_central": {
+     "oper": "LAS PALMAS 5",
+     "cierre": "LAS PALMAS 5",
+     "reporte": "LAS PALMAS 5",
+     "consulta": "LAS PALMAS 5"
+    },
+    "poe·texto": {
+     "oper": "166.96 · LAS PALMAS 5",
+     "reporte": "166.96 · LAS PALMAS 5",
+     "consulta": "166.96 · LAS PALMAS 5"
+    }
+   },
+   "diferencias": []
+  },
+  "15": {
+   "intervalo": "2026-12-04 15:00–16:00",
+   "estado": "congelada 16:10:12",
+   "vigente": 2134.79005,
+   "vigente_archivo": "WEB04122026.xlsx",
+   "faltan": [],
+   "valores": {
+    "intervalo": {
+     "pron": "2026-12-04 15:00–16:00",
+     "oper": "2026-12-04 15:00–16:00",
+     "excel": "2026-12-04 15:00–16:00",
+     "cierre": "2026-12-04 15:00–16:00",
+     "reporte": "2026-12-04 15:00–16:00",
+     "consulta": "2026-12-04 15:00–16:00"
+    },
+    "dem_sni": {
+     "pron": 2204.1273,
+     "oper": 2204.1273,
+     "excel": 2204.1273,
+     "cierre": 2204.1273,
+     "reporte": 2204.1273,
+     "consulta": 2204.1273
+    },
+    "dem_sni·texto": {
+     "pron": "2,204.1",
+     "oper": "2,204.1",
+     "reporte": "2,204.1",
+     "consulta": "2,204.1"
+    },
+    "programa": {
+     "pron": 2134.79005,
+     "oper": 2134.79005,
+     "excel": 2134.79005,
+     "cierre": 2134.79005,
+     "reporte": 2134.79005,
+     "consulta": 2134.79005
+    },
+    "programa·texto": {
+     "pron": "2,134.8",
+     "oper": "2,134.8",
+     "reporte": "2,134.8",
+     "consulta": "2,134.8"
+    },
+    "referencia": {
+     "pron": "Programa al cierre",
+     "oper": "Programa al cierre",
+     "excel": "Programa al cierre",
+     "cierre": "Programa al cierre",
+     "reporte": "Programa al cierre",
+     "consulta": "Programa al cierre"
+    },
+    "archivo": {
+     "pron": "WEB04122026.xlsx",
+     "oper": "WEB04122026.xlsx",
+     "excel": "WEB04122026.xlsx",
+     "cierre": "WEB04122026.xlsx",
+     "reporte": "WEB04122026.xlsx",
+     "consulta": "WEB04122026.xlsx"
+    },
+    "version": {
+     "pron": 0,
+     "oper": 0,
+     "excel": 0,
+     "cierre": 0,
+     "reporte": 0,
+     "consulta": 0
+    },
+    "desvio_pct": {
+     "pron": 3.25,
+     "oper": 3.25,
+     "cierre": 3.25,
+     "reporte": 3.25,
+     "consulta": 3.25
+    },
+    "desvio·texto": {
+     "pron": "+3.25",
+     "oper": "+3.25",
+     "excel": "+3.25",
+     "cierre": "+3.25",
+     "reporte": "+3.25",
+     "consulta": "+3.25"
+    },
+    "alerta": {
+     "pron": false,
+     "oper": false,
+     "excel": false,
+     "cierre": false,
+     "reporte": false,
+     "consulta": false
+    },
+    "generacion": {
+     "oper": 2117.1663399999998,
+     "cierre": 2117.1663399999998,
+     "reporte": 2117.1663399999998,
+     "consulta": 2117.1663399999998
+    },
+    "generacion·texto": {
+     "oper": "2,117.2",
+     "reporte": "2,117.2",
+     "consulta": "2,117.2"
+    },
+    "interconexion": {
+     "oper": 86.96096,
+     "cierre": 86.96096,
+     "reporte": 86.96096,
+     "consulta": 86.96096
+    },
+    "interconexion·texto": {
+     "oper": "87.0",
+     "reporte": "87.0",
+     "consulta": "87.0"
+    },
+    "ser_i": {
+     "oper": 94.536,
+     "cierre": 94.536,
+     "reporte": 94.536,
+     "consulta": 94.536
+    },
+    "ser_i·texto": {
+     "oper": "94.5",
+     "reporte": "94.5",
+     "consulta": "94.5"
+    },
+    "mex_i": {
+     "oper": -135.0,
+     "cierre": -135.0,
+     "reporte": -135.0,
+     "consulta": -135.0
+    },
+    "mex_i·texto": {
+     "oper": "-135.0",
+     "reporte": "-135.0",
+     "consulta": "-135.0"
+    },
+    "umd_cierre": {
+     "pron": null,
+     "oper": null,
+     "cierre": null,
+     "reporte": null
+    },
+    "umd_mostrada": {
+     "oper": null,
+     "consulta": null
+    },
+    "poe": {
+     "oper": 166.9585653481299,
+     "cierre": 166.9585653481299,
+     "reporte": 166.9585653481299,
+     "consulta": 166.9585653481299
+    },
+    "poe_central": {
+     "oper": "LAS PALMAS 4",
+     "cierre": "LAS PALMAS 4",
+     "reporte": "LAS PALMAS 4",
+     "consulta": "LAS PALMAS 4"
+    },
+    "poe·texto": {
+     "oper": "166.96 · LAS PALMAS 4",
+     "reporte": "166.96 · LAS PALMAS 4",
+     "consulta": "166.96 · LAS PALMAS 4"
+    }
+   },
+   "diferencias": []
+  },
+  "16": {
+   "intervalo": "2026-12-04 16:00–17:00",
+   "estado": "congelada 17:10:12",
+   "vigente": 2165.1700200000005,
+   "vigente_archivo": "WEB04122026.xlsx",
+   "faltan": [],
+   "valores": {
+    "intervalo": {
+     "pron": "2026-12-04 16:00–17:00",
+     "oper": "2026-12-04 16:00–17:00",
+     "excel": "2026-12-04 16:00–17:00",
+     "cierre": "2026-12-04 16:00–17:00",
+     "reporte": "2026-12-04 16:00–17:00",
+     "consulta": "2026-12-04 16:00–17:00"
+    },
+    "dem_sni": {
+     "pron": 2188.2161,
+     "oper": 2188.2161,
+     "excel": 2188.2161,
+     "cierre": 2188.2161,
+     "reporte": 2188.2161,
+     "consulta": 2188.2161
+    },
+    "dem_sni·texto": {
+     "pron": "2,188.2",
+     "oper": "2,188.2",
+     "reporte": "2,188.2",
+     "consulta": "2,188.2"
+    },
+    "programa": {
+     "pron": 2165.1700200000005,
+     "oper": 2165.1700200000005,
+     "excel": 2165.1700200000005,
+     "cierre": 2165.1700200000005,
+     "reporte": 2165.1700200000005,
+     "consulta": 2165.1700200000005
+    },
+    "programa·texto": {
+     "pron": "2,165.2",
+     "oper": "2,165.2",
+     "reporte": "2,165.2",
+     "consulta": "2,165.2"
+    },
+    "referencia": {
+     "pron": "Programa al cierre",
+     "oper": "Programa al cierre",
+     "excel": "Programa al cierre",
+     "cierre": "Programa al cierre",
+     "reporte": "Programa al cierre",
+     "consulta": "Programa al cierre"
+    },
+    "archivo": {
+     "pron": "WEB04122026.xlsx",
+     "oper": "WEB04122026.xlsx",
+     "excel": "WEB04122026.xlsx",
+     "cierre": "WEB04122026.xlsx",
+     "reporte": "WEB04122026.xlsx",
+     "consulta": "WEB04122026.xlsx"
+    },
+    "version": {
+     "pron": 0,
+     "oper": 0,
+     "excel": 0,
+     "cierre": 0,
+     "reporte": 0,
+     "consulta": 0
+    },
+    "desvio_pct": {
+     "pron": 1.06,
+     "oper": 1.06,
+     "cierre": 1.06,
+     "reporte": 1.06,
+     "consulta": 1.06
+    },
+    "desvio·texto": {
+     "pron": "+1.06",
+     "oper": "+1.06",
+     "excel": "+1.06",
+     "cierre": "+1.06",
+     "reporte": "+1.06",
+     "consulta": "+1.06"
+    },
+    "alerta": {
+     "pron": false,
+     "oper": false,
+     "excel": false,
+     "cierre": false,
+     "reporte": false,
+     "consulta": false
+    },
+    "generacion": {
+     "oper": 2099.83456,
+     "cierre": 2099.83456,
+     "reporte": 2099.83456,
+     "consulta": 2099.83456
+    },
+    "generacion·texto": {
+     "oper": "2,099.8",
+     "reporte": "2,099.8",
+     "consulta": "2,099.8"
+    },
+    "interconexion": {
+     "oper": 88.38154,
+     "cierre": 88.38154,
+     "reporte": 88.38154,
+     "consulta": 88.38154
+    },
+    "interconexion·texto": {
+     "oper": "88.4",
+     "reporte": "88.4",
+     "consulta": "88.4"
+    },
+    "ser_i": {
+     "oper": 89.53,
+     "cierre": 89.53,
+     "reporte": 89.53,
+     "consulta": 89.53
+    },
+    "ser_i·texto": {
+     "oper": "89.5",
+     "reporte": "89.5",
+     "consulta": "89.5"
+    },
+    "mex_i": {
+     "oper": -180.0,
+     "cierre": -180.0,
+     "reporte": -180.0,
+     "consulta": -180.0
+    },
+    "mex_i·texto": {
+     "oper": "-180.0",
+     "reporte": "-180.0",
+     "consulta": "-180.0"
+    },
+    "umd_cierre": {
+     "pron": null,
+     "oper": null,
+     "cierre": null,
+     "reporte": null
+    },
+    "umd_mostrada": {
+     "oper": null,
+     "consulta": null
+    },
+    "poe": {
+     "oper": 166.9585653481299,
+     "cierre": 166.9585653481299,
+     "reporte": 166.9585653481299,
+     "consulta": 166.9585653481299
+    },
+    "poe_central": {
+     "oper": "LAS PALMAS 5",
+     "cierre": "LAS PALMAS 5",
+     "reporte": "LAS PALMAS 5",
+     "consulta": "LAS PALMAS 5"
+    },
+    "poe·texto": {
+     "oper": "166.96 · LAS PALMAS 5",
+     "reporte": "166.96 · LAS PALMAS 5",
+     "consulta": "166.96 · LAS PALMAS 5"
+    }
+   },
+   "diferencias": []
+  },
+  "17": {
+   "intervalo": "2026-12-04 17:00–18:00",
+   "estado": "congelada 18:10:13",
+   "vigente": 2330.53001,
+   "vigente_archivo": "WEB04122026.xlsx",
+   "faltan": [],
+   "valores": {
+    "intervalo": {
+     "pron": "2026-12-04 17:00–18:00",
+     "oper": "2026-12-04 17:00–18:00",
+     "excel": "2026-12-04 17:00–18:00",
+     "cierre": "2026-12-04 17:00–18:00",
+     "reporte": "2026-12-04 17:00–18:00",
+     "consulta": "2026-12-04 17:00–18:00"
+    },
+    "dem_sni": {
+     "pron": 2321.09558,
+     "oper": 2321.09558,
+     "excel": 2321.09558,
+     "cierre": 2321.09558,
+     "reporte": 2321.09558,
+     "consulta": 2321.09558
+    },
+    "dem_sni·texto": {
+     "pron": "2,321.1",
+     "oper": "2,321.1",
+     "reporte": "2,321.1",
+     "consulta": "2,321.1"
+    },
+    "programa": {
+     "pron": 2330.53001,
+     "oper": 2330.53001,
+     "excel": 2330.53001,
+     "cierre": 2330.53001,
+     "reporte": 2330.53001,
+     "consulta": 2330.53001
+    },
+    "programa·texto": {
+     "pron": "2,330.5",
+     "oper": "2,330.5",
+     "reporte": "2,330.5",
+     "consulta": "2,330.5"
+    },
+    "referencia": {
+     "pron": "Programa al cierre",
+     "oper": "Programa al cierre",
+     "excel": "Programa al cierre",
+     "cierre": "Programa al cierre",
+     "reporte": "Programa al cierre",
+     "consulta": "Programa al cierre"
+    },
+    "archivo": {
+     "pron": "WEB04122026.xlsx",
+     "oper": "WEB04122026.xlsx",
+     "excel": "WEB04122026.xlsx",
+     "cierre": "WEB04122026.xlsx",
+     "reporte": "WEB04122026.xlsx",
+     "consulta": "WEB04122026.xlsx"
+    },
+    "version": {
+     "pron": 0,
+     "oper": 0,
+     "excel": 0,
+     "cierre": 0,
+     "reporte": 0,
+     "consulta": 0
+    },
+    "desvio_pct": {
+     "pron": -0.4,
+     "oper": -0.4,
+     "cierre": -0.4,
+     "reporte": -0.4,
+     "consulta": -0.4
+    },
+    "desvio·texto": {
+     "pron": "-0.40",
+     "oper": "-0.40",
+     "excel": "-0.40",
+     "cierre": "-0.40",
+     "reporte": "-0.40",
+     "consulta": "-0.40"
+    },
+    "alerta": {
+     "pron": false,
+     "oper": false,
+     "excel": false,
+     "cierre": false,
+     "reporte": false,
+     "consulta": false
+    },
+    "generacion": {
+     "oper": 2230.45658,
+     "cierre": 2230.45658,
+     "reporte": 2230.45658,
+     "consulta": 2230.45658
+    },
+    "generacion·texto": {
+     "oper": "2,230.5",
+     "reporte": "2,230.5",
+     "consulta": "2,230.5"
+    },
+    "interconexion": {
+     "oper": 90.639,
+     "cierre": 90.639,
+     "reporte": 90.639,
+     "consulta": 90.639
+    },
+    "interconexion·texto": {
+     "oper": "90.6",
+     "reporte": "90.6",
+     "consulta": "90.6"
+    },
+    "ser_i": {
+     "oper": 65.541,
+     "cierre": 65.541,
+     "reporte": 65.541,
+     "consulta": 65.541
+    },
+    "ser_i·texto": {
+     "oper": "65.5",
+     "reporte": "65.5",
+     "consulta": "65.5"
+    },
+    "mex_i": {
+     "oper": -120.0,
+     "cierre": -120.0,
+     "reporte": -120.0,
+     "consulta": -120.0
+    },
+    "mex_i·texto": {
+     "oper": "-120.0",
+     "reporte": "-120.0",
+     "consulta": "-120.0"
+    },
+    "umd_cierre": {
+     "pron": null,
+     "oper": null,
+     "cierre": null,
+     "reporte": null
+    },
+    "umd_mostrada": {
+     "oper": null,
+     "consulta": null
+    },
+    "poe": {
+     "oper": 272.66829064114063,
+     "cierre": 272.66829064114063,
+     "reporte": 272.66829064114063,
+     "consulta": 272.66829064114063
+    },
+    "poe_central": {
+     "oper": "TDL U3, U4, U9",
+     "cierre": "TDL U3, U4, U9",
+     "reporte": "TDL U3, U4, U9",
+     "consulta": "TDL U3, U4, U9"
+    },
+    "poe·texto": {
+     "oper": "272.67 · TDL U3, U4, U9",
+     "reporte": "272.67 · TDL U3, U4, U9",
+     "consulta": "272.67 · TDL U3, U4, U9"
+    }
+   },
+   "diferencias": []
+  },
+  "18": {
+   "intervalo": "2026-12-04 18:00–19:00",
+   "estado": "congelada 19:10:12",
+   "vigente": 2340.4275099999995,
+   "vigente_archivo": "WEB04122026.xlsx",
+   "faltan": [],
+   "valores": {
+    "intervalo": {
+     "pron": "2026-12-04 18:00–19:00",
+     "oper": "2026-12-04 18:00–19:00",
+     "excel": "2026-12-04 18:00–19:00",
+     "cierre": "2026-12-04 18:00–19:00",
+     "reporte": "2026-12-04 18:00–19:00",
+     "consulta": "2026-12-04 18:00–19:00"
+    },
+    "dem_sni": {
+     "pron": 2333.41759,
+     "oper": 2333.41759,
+     "excel": 2333.41759,
+     "cierre": 2333.41759,
+     "reporte": 2333.41759,
+     "consulta": 2333.41759
+    },
+    "dem_sni·texto": {
+     "pron": "2,333.4",
+     "oper": "2,333.4",
+     "reporte": "2,333.4",
+     "consulta": "2,333.4"
+    },
+    "programa": {
+     "pron": 2340.4275099999995,
+     "oper": 2340.4275099999995,
+     "excel": 2340.4275099999995,
+     "cierre": 2340.4275099999995,
+     "reporte": 2340.4275099999995,
+     "consulta": 2340.4275099999995
+    },
+    "programa·texto": {
+     "pron": "2,340.4",
+     "oper": "2,340.4",
+     "reporte": "2,340.4",
+     "consulta": "2,340.4"
+    },
+    "referencia": {
+     "pron": "Programa al cierre",
+     "oper": "Programa al cierre",
+     "excel": "Programa al cierre",
+     "cierre": "Programa al cierre",
+     "reporte": "Programa al cierre",
+     "consulta": "Programa al cierre"
+    },
+    "archivo": {
+     "pron": "WEB04122026.xlsx",
+     "oper": "WEB04122026.xlsx",
+     "excel": "WEB04122026.xlsx",
+     "cierre": "WEB04122026.xlsx",
+     "reporte": "WEB04122026.xlsx",
+     "consulta": "WEB04122026.xlsx"
+    },
+    "version": {
+     "pron": 0,
+     "oper": 0,
+     "excel": 0,
+     "cierre": 0,
+     "reporte": 0,
+     "consulta": 0
+    },
+    "desvio_pct": {
+     "pron": -0.3,
+     "oper": -0.3,
+     "cierre": -0.3,
+     "reporte": -0.3,
+     "consulta": -0.3
+    },
+    "desvio·texto": {
+     "pron": "-0.30",
+     "oper": "-0.30",
+     "excel": "-0.30",
+     "cierre": "-0.30",
+     "reporte": "-0.30",
+     "consulta": "-0.30"
+    },
+    "alerta": {
+     "pron": false,
+     "oper": false,
+     "excel": false,
+     "cierre": false,
+     "reporte": false,
+     "consulta": false
+    },
+    "generacion": {
+     "oper": 2295.15421,
+     "cierre": 2295.15421,
+     "reporte": 2295.15421,
+     "consulta": 2295.15421
+    },
+    "generacion·texto": {
+     "oper": "2,295.2",
+     "reporte": "2,295.2",
+     "consulta": "2,295.2"
+    },
+    "interconexion": {
+     "oper": 121.71554,
+     "cierre": 121.71554,
+     "reporte": 121.71554,
+     "consulta": 121.71554
+    },
+    "interconexion·texto": {
+     "oper": "121.7",
+     "reporte": "121.7",
+     "consulta": "121.7"
+    },
+    "ser_i": {
+     "oper": 27.422,
+     "cierre": 27.422,
+     "reporte": 27.422,
+     "consulta": 27.422
+    },
+    "ser_i·texto": {
+     "oper": "27.4",
+     "reporte": "27.4",
+     "consulta": "27.4"
+    },
+    "mex_i": {
+     "oper": -135.0,
+     "cierre": -135.0,
+     "reporte": -135.0,
+     "consulta": -135.0
+    },
+    "mex_i·texto": {
+     "oper": "-135.0",
+     "reporte": "-135.0",
+     "consulta": "-135.0"
+    },
+    "umd_cierre": {
+     "pron": null,
+     "oper": null,
+     "cierre": null,
+     "reporte": null
+    },
+    "umd_mostrada": {
+     "oper": null,
+     "consulta": null
+    },
+    "poe": {
+     "oper": 182.05635294343767,
+     "cierre": 182.05635294343767,
+     "reporte": 182.05635294343767,
+     "consulta": 182.05635294343767
+    },
+    "poe_central": {
+     "oper": "TÉRMICA B3,B4",
+     "cierre": "TÉRMICA B3,B4",
+     "reporte": "TÉRMICA B3,B4",
+     "consulta": "TÉRMICA B3,B4"
+    },
+    "poe·texto": {
+     "oper": "182.06 · TÉRMICA B3,B4",
+     "reporte": "182.06 · TÉRMICA B3,B4",
+     "consulta": "182.06 · TÉRMICA B3,B4"
+    }
+   },
+   "diferencias": []
+  },
+  "19": {
+   "intervalo": "2026-12-04 19:00–20:00",
+   "estado": "congelada 20:10:12",
+   "vigente": 2260.0899999999997,
+   "vigente_archivo": "WEB04122026.xlsx",
+   "faltan": [],
+   "valores": {
+    "intervalo": {
+     "pron": "2026-12-04 19:00–20:00",
+     "oper": "2026-12-04 19:00–20:00",
+     "excel": "2026-12-04 19:00–20:00",
+     "cierre": "2026-12-04 19:00–20:00",
+     "reporte": "2026-12-04 19:00–20:00",
+     "consulta": "2026-12-04 19:00–20:00"
+    },
+    "dem_sni": {
+     "pron": 2323.33627,
+     "oper": 2323.33627,
+     "excel": 2323.33627,
+     "cierre": 2323.33627,
+     "reporte": 2323.33627,
+     "consulta": 2323.33627
+    },
+    "dem_sni·texto": {
+     "pron": "2,323.3",
+     "oper": "2,323.3",
+     "reporte": "2,323.3",
+     "consulta": "2,323.3"
+    },
+    "programa": {
+     "pron": 2260.0899999999997,
+     "oper": 2260.0899999999997,
+     "excel": 2260.0899999999997,
+     "cierre": 2260.0899999999997,
+     "reporte": 2260.0899999999997,
+     "consulta": 2260.0899999999997
+    },
+    "programa·texto": {
+     "pron": "2,260.1",
+     "oper": "2,260.1",
+     "reporte": "2,260.1",
+     "consulta": "2,260.1"
+    },
+    "referencia": {
+     "pron": "Programa al cierre",
+     "oper": "Programa al cierre",
+     "excel": "Programa al cierre",
+     "cierre": "Programa al cierre",
+     "reporte": "Programa al cierre",
+     "consulta": "Programa al cierre"
+    },
+    "archivo": {
+     "pron": "WEB04122026.xlsx",
+     "oper": "WEB04122026.xlsx",
+     "excel": "WEB04122026.xlsx",
+     "cierre": "WEB04122026.xlsx",
+     "reporte": "WEB04122026.xlsx",
+     "consulta": "WEB04122026.xlsx"
+    },
+    "version": {
+     "pron": 0,
+     "oper": 0,
+     "excel": 0,
+     "cierre": 0,
+     "reporte": 0,
+     "consulta": 0
+    },
+    "desvio_pct": {
+     "pron": 2.8,
+     "oper": 2.8,
+     "cierre": 2.8,
+     "reporte": 2.8,
+     "consulta": 2.8
+    },
+    "desvio·texto": {
+     "pron": "+2.80",
+     "oper": "+2.80",
+     "excel": "+2.80",
+     "cierre": "+2.80",
+     "reporte": "+2.80",
+     "consulta": "+2.80"
+    },
+    "alerta": {
+     "pron": false,
+     "oper": false,
+     "excel": false,
+     "cierre": false,
+     "reporte": false,
+     "consulta": false
+    },
+    "generacion": {
+     "oper": 2307.69695,
+     "cierre": 2307.69695,
+     "reporte": 2307.69695,
+     "consulta": 2307.69695
+    },
+    "generacion·texto": {
+     "oper": "2,307.7",
+     "reporte": "2,307.7",
+     "consulta": "2,307.7"
+    },
+    "interconexion": {
+     "oper": 122.53312,
+     "cierre": 122.53312,
+     "reporte": 122.53312,
+     "consulta": 122.53312
+    },
+    "interconexion·texto": {
+     "oper": "122.5",
+     "reporte": "122.5",
+     "consulta": "122.5"
+    },
+    "ser_i": {
+     "oper": 27.521,
+     "cierre": 27.521,
+     "reporte": 27.521,
+     "consulta": 27.521
+    },
+    "ser_i·texto": {
+     "oper": "27.5",
+     "reporte": "27.5",
+     "consulta": "27.5"
+    },
+    "mex_i": {
+     "oper": -134.0,
+     "cierre": -134.0,
+     "reporte": -134.0,
+     "consulta": -134.0
+    },
+    "mex_i·texto": {
+     "oper": "-134.0",
+     "reporte": "-134.0",
+     "consulta": "-134.0"
+    },
+    "umd_cierre": {
+     "pron": null,
+     "oper": null,
+     "cierre": null,
+     "reporte": null
+    },
+    "umd_mostrada": {
+     "oper": null,
+     "consulta": null
+    },
+    "poe": {
+     "oper": 167.10889753852823,
+     "cierre": 167.10889753852823,
+     "reporte": 167.10889753852823,
+     "consulta": 167.10889753852823
+    },
+    "poe_central": {
+     "oper": "LAS PALMAS 5",
+     "cierre": "LAS PALMAS 5",
+     "reporte": "LAS PALMAS 5",
+     "consulta": "LAS PALMAS 5"
+    },
+    "poe·texto": {
+     "oper": "167.11 · LAS PALMAS 5",
+     "reporte": "167.11 · LAS PALMAS 5",
+     "consulta": "167.11 · LAS PALMAS 5"
+    }
+   },
+   "diferencias": []
+  },
+  "20": {
+   "intervalo": "2026-12-04 20:00–21:00",
+   "estado": "congelada 21:10:12",
+   "vigente": 2147.207505,
+   "vigente_archivo": "WEB04122026.xlsx",
+   "faltan": [],
+   "valores": {
+    "intervalo": {
+     "pron": "2026-12-04 20:00–21:00",
+     "oper": "2026-12-04 20:00–21:00",
+     "excel": "2026-12-04 20:00–21:00",
+     "cierre": "2026-12-04 20:00–21:00",
+     "reporte": "2026-12-04 20:00–21:00",
+     "consulta": "2026-12-04 20:00–21:00"
+    },
+    "dem_sni": {
+     "pron": 2229.50888,
+     "oper": 2229.50888,
+     "excel": 2229.50888,
+     "cierre": 2229.50888,
+     "reporte": 2229.50888,
+     "consulta": 2229.50888
+    },
+    "dem_sni·texto": {
+     "pron": "2,229.5",
+     "oper": "2,229.5",
+     "reporte": "2,229.5",
+     "consulta": "2,229.5"
+    },
+    "programa": {
+     "pron": 2147.207505,
+     "oper": 2147.207505,
+     "excel": 2147.207505,
+     "cierre": 2147.207505,
+     "reporte": 2147.207505,
+     "consulta": 2147.207505
+    },
+    "programa·texto": {
+     "pron": "2,147.2",
+     "oper": "2,147.2",
+     "reporte": "2,147.2",
+     "consulta": "2,147.2"
+    },
+    "referencia": {
+     "pron": "Programa al cierre",
+     "oper": "Programa al cierre",
+     "excel": "Programa al cierre",
+     "cierre": "Programa al cierre",
+     "reporte": "Programa al cierre",
+     "consulta": "Programa al cierre"
+    },
+    "archivo": {
+     "pron": "WEB04122026.xlsx",
+     "oper": "WEB04122026.xlsx",
+     "excel": "WEB04122026.xlsx",
+     "cierre": "WEB04122026.xlsx",
+     "reporte": "WEB04122026.xlsx",
+     "consulta": "WEB04122026.xlsx"
+    },
+    "version": {
+     "pron": 0,
+     "oper": 0,
+     "excel": 0,
+     "cierre": 0,
+     "reporte": 0,
+     "consulta": 0
+    },
+    "desvio_pct": {
+     "pron": 3.83,
+     "oper": 3.83,
+     "cierre": 3.83,
+     "reporte": 3.83,
+     "consulta": 3.83
+    },
+    "desvio·texto": {
+     "pron": "+3.83",
+     "oper": "+3.83",
+     "excel": "+3.83",
+     "cierre": "+3.83",
+     "reporte": "+3.83",
+     "consulta": "+3.83"
+    },
+    "alerta": {
+     "pron": false,
+     "oper": false,
+     "excel": false,
+     "cierre": false,
+     "reporte": false,
+     "consulta": false
+    },
+    "generacion": {
+     "oper": 2163.34845,
+     "cierre": 2163.34845,
+     "reporte": 2163.34845,
+     "consulta": 2163.34845
+    },
+    "generacion·texto": {
+     "oper": "2,163.3",
+     "reporte": "2,163.3",
+     "consulta": "2,163.3"
+    },
+    "interconexion": {
+     "oper": 101.95819,
+     "cierre": 101.95819,
+     "reporte": 101.95819,
+     "consulta": 101.95819
+    },
+    "interconexion·texto": {
+     "oper": "102.0",
+     "reporte": "102.0",
+     "consulta": "102.0"
+    },
+    "ser_i": {
+     "oper": 27.945,
+     "cierre": 27.945,
+     "reporte": 27.945,
+     "consulta": 27.945
+    },
+    "ser_i·texto": {
+     "oper": "27.9",
+     "reporte": "27.9",
+     "consulta": "27.9"
+    },
+    "mex_i": {
+     "oper": -127.0,
+     "cierre": -127.0,
+     "reporte": -127.0,
+     "consulta": -127.0
+    },
+    "mex_i·texto": {
+     "oper": "-127.0",
+     "reporte": "-127.0",
+     "consulta": "-127.0"
+    },
+    "umd_cierre": {
+     "pron": null,
+     "oper": null,
+     "cierre": null,
+     "reporte": null
+    },
+    "umd_mostrada": {
+     "oper": null,
+     "consulta": null
+    },
+    "poe": {
+     "oper": 167.10889753852823,
+     "cierre": 167.10889753852823,
+     "reporte": 167.10889753852823,
+     "consulta": 167.10889753852823
+    },
+    "poe_central": {
+     "oper": "LAS PALMAS 5",
+     "cierre": "LAS PALMAS 5",
+     "reporte": "LAS PALMAS 5",
+     "consulta": "LAS PALMAS 5"
+    },
+    "poe·texto": {
+     "oper": "167.11 · LAS PALMAS 5",
+     "reporte": "167.11 · LAS PALMAS 5",
+     "consulta": "167.11 · LAS PALMAS 5"
+    }
+   },
+   "diferencias": []
+  }
+ },
+ "total_diferencias": 0,
+ "por_clase": {},
+ "clases": {
+  "texto": "el mismo valor guardado se lee distinto (redondeo del formato JS frente a Python)",
+  "código anterior": "salida servida por el código anterior: no usa o no trae el programa/estado del cierre",
+  "etiqueta": "la salida etiqueta mal el programa de referencia",
+  "revisar": "valores distintos: revisar",
+  "falta": "falta una salida obligatoria para una hora cerrada"
+ },
+ "avisos": [],
+ "codigo_salida": 0
+}

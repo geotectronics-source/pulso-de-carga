@@ -72,7 +72,7 @@ from datetime import date, datetime, time as dtime, timedelta
 from pathlib import Path
 from threading import Lock
 
-from fastapi import APIRouter, BackgroundTasks, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from fastapi.responses import FileResponse
 
 import amm_fuentes as af
@@ -823,7 +823,15 @@ def conciliacion(fecha: date):
     return dict(fecha=str(fecha), definicion="diferencia = posdespacho − DEM SNI observado (MW)", versiones=out)
 
 
-@router.post("/api/amm/solicitar/{fecha}", summary="Solicitar la recuperación de una fecha histórica")
+def _autorizar(request: Request):
+    """Como la marca de la UMD (operacion_api.autorizar_operador): un navegador solo desde el mismo
+    sitio y con Host de PULSO_HOSTS; con PULSO_OPERADOR_TOKEN se exige X-Pulso-Token."""
+    from operacion_api import autorizar_operador
+    autorizar_operador(request)
+
+
+@router.post("/api/amm/solicitar/{fecha}", summary="Solicitar la recuperación de una fecha histórica",
+             dependencies=[Depends(_autorizar)])
 def solicitar_fecha(fecha: date, background: BackgroundTasks):
     try:
         res = solicitar(fecha)

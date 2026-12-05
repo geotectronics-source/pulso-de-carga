@@ -222,6 +222,13 @@ def collect(day):
         # primera recepción de la versión vigente (original o mayor V).
         from amm_recuperacion import plan_operacion
         return plan_operacion(day,now)
+    def motivo(exc):
+        # Texto en español para el operador; el detalle técnico en inglés solo si no es un caso conocido.
+        if isinstance(exc,TimeoutError) or "timed out" in str(exc):
+            return "el AMM no respondió a tiempo (se reintenta en la próxima consulta)."
+        if type(exc).__name__ in ("URLError","ConnectionError","ConnectionRefusedError","gaierror"):
+            return "sin conexión con el AMM (se reintenta en la próxima consulta)."
+        return str(exc)[:180]
     def measurements():
         return parse_scada(get(SCADA+day.strftime("%d/%m/%Y")),day,now)
     out=dict(date=day.isoformat(),queried=now.isoformat(timespec="seconds"),warnings=[])
@@ -232,7 +239,7 @@ def collect(day):
                 out[key]=job.result()
             except Exception as exc:
                 out[key]=None
-                out["warnings"].append(("Programa" if key=="plan" else "Generación real")+": "+str(exc)[:180])
+                out["warnings"].append(("Programa" if key=="plan" else "Generación real")+": "+motivo(exc))
     if out.get("plan") and out["plan"].get("aviso_recuperacion"):
         out["warnings"].append("Programa: "+out["plan"]["aviso_recuperacion"])
     return out

@@ -101,19 +101,42 @@ def write_demo(rows, weights, source, climate_note=None, extras=None):
     (dist / "demo.js").write_text("window.DEMO="+json.dumps(demo)+";", encoding="utf-8")
     write_portable()
 
-def write_portable():
+def write_portable(out=None):
+    """Demo_Pulso.html: el tablero en un solo archivo que abre sin servidor. Incrusta cada hoja de estilo y
+    cada script local que enlaza dist/index.html (las URL externas quedan como están). `out` permite
+    escribirlo en otra ruta (las pruebas); por defecto, ROOT/Demo_Pulso.html."""
+    import re
+    from pathlib import Path
     dist = ROOT / "dist"
+    base = dist.resolve()
     html = (dist / "index.html").read_text(encoding="utf-8")
     html = html.replace("<html ", '<html data-pulso-portable="true" ', 1)
-    style = (dist / "style.css").read_text(encoding="utf-8")
-    html = html.replace('<link rel="stylesheet" href="operacion.css">', '<style>'+(dist/"operacion.css").read_text(encoding="utf8")+'</style>')
-    html = html.replace('<link rel="stylesheet" href="style.css">', '<style>'+style+'</style>')
-    for name in ("demo.js", "vendor/jszip.min.js", "export.js", "next.js", "app.js","op_snapshot.js","live_snapshot.js","operacion.js"):
-        if f'<script src="{name}"></script>' not in html:
-            continue
-        script = (dist / name).read_text(encoding="utf-8")
-        html = html.replace(f'<script src="{name}"></script>', '<script>'+script+'</script>')
-    (ROOT / "Demo_Pulso.html").write_text(html, encoding="utf-8")
+
+    def local(name):
+        if "://" in name or name.startswith("//"):
+            return None
+        path = (dist / name).resolve()
+        return path.read_text(encoding="utf-8") if path.is_file() and base in path.parents else None
+
+    # El HTML cierra <script>/<style> con «</script»/«</style» en cualquier mayúscula, y «<!--» dentro de un
+    # script cambia cómo se busca ese cierre. Los snapshots traen texto del AMM (json.dumps no escapa «<» ni «/»).
+    # «<\/script» y «\x3C!--» son el mismo texto dentro de cadenas, plantillas y expresiones regulares de JS;
+    # en CSS, «<\/style» es el mismo texto.
+    def style(m):
+        css = local(m.group(1))
+        return m.group(0) if css is None else "<style>" + re.sub(r"(?i)</(style)", r"<\\/\1", css) + "</style>"
+
+    def script(m):
+        js = local(m.group(1))
+        if js is None:
+            return m.group(0)
+        return "<script>" + re.sub(r"(?i)</(script)", r"<\\/\1", js).replace("<!--", r"\x3C!--") + "</script>"
+
+    html = re.sub(r'<link rel="stylesheet" href="([^"]+)">', style, html)
+    html = re.sub(r'<script src="([^"]+)"></script>', script, html)
+    target = Path(out) if out else ROOT / "Demo_Pulso.html"
+    target.write_text(html, encoding="utf-8")
+    return target
 
 
 if __name__=="__main__":

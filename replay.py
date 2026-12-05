@@ -1,6 +1,7 @@
 """Feed a simulated day to the live FastAPI endpoints using the standard library."""
 import argparse
 import json
+import os
 import time
 from urllib.request import Request, urlopen
 from engine import ROOT, FIELDS
@@ -8,7 +9,9 @@ from engine import ROOT, FIELDS
 
 def send(path,payload):
     req=Request("http://127.0.0.1:8000/api/days/"+path, data=json.dumps(payload).encode(),
-                headers={"Content-Type":"application/json"},method="PUT")
+                headers={"Content-Type":"application/json",
+                         **({"X-Pulso-Token":tok} if (tok:=os.environ.get("PULSO_OPERADOR_TOKEN")) else {})},
+                method="PUT")
     with urlopen(req,timeout=10) as res:
         return json.load(res)
 

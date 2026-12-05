@@ -13,7 +13,7 @@ from horizon import GT, preliminary, issue_next, load_next
 from model_release import current_release, model_root
 from multi_model import alternatives, EPOCH, WEATHER
 from operacion import get
-from operacion_api import operation_data, cached
+from operacion_api import operation_data, cached, cierres_de
 
 router = APIRouter()
 lock = Lock()
@@ -56,6 +56,39 @@ def weather(day, now):
     except (ValueError,TypeError,KeyError,OSError):
         return json.loads(row[1]) if row else {}
 
+def _num(v):
+    return isinstance(v,(int,float)) and not isinstance(v,bool) and math.isfinite(v)
+
+def referencias(state, cierres, cierres_previo=None):
+    """Programa de referencia por hora (decisión del equipo): una hora congelada por el cierre horario
+    usa el programa al cierre y el desvío archivado en el reporte (mismo redondeo: cierre_horario._pct
+    y _pct_texto); las demás, el programa vigente. program_vigente conserva el vigente completo (es la
+    entrada del modelo). Solo lee lo que recibe: sirve igual para la vista en vivo y el archivo."""
+    from cierre_horario import _pct, _pct_texto
+    from engine import breach
+    vig=list(state.get("program_vigente") or state.get("program") or [None]*24)
+    state["program_vigente"]=vig
+    state["program"]=[cierres[str(h)]["programa"]["local"] if str(h) in cierres else v for h,v in enumerate(vig)]
+    def marcar(r, c, vigente, archivo):
+        if c:
+            r.update(actual=c["real"] if c["real"] is not None else r.get("actual"),program=c["programa"]["local"],
+                     program_ref="cierre",program_file=c["archivo"],deviation_pct=c["desvio_pct"],
+                     deviation_text=c["desvio_texto"],alert=c["alerta"])
+            return
+        a=r.get("actual");ok=_num(a) and _num(vigente) and vigente>0
+        r.update(program=vigente,program_ref="vigente",program_file=archivo,deviation_pct=_pct(a,vigente) if ok else None,
+                 deviation_text=_pct_texto(a,vigente) if ok else None,alert=breach(a,vigente) if ok else None)
+    for r in state.get("readings") or []:
+        marcar(r,cierres.get(str(r["hour"])),vig[r["hour"]],state.get("today_version"))
+    prev=state.get("previous")
+    if prev:
+        vig_prev=prev.get("program_vigente",prev.get("program"))
+        prev["program_vigente"]=vig_prev
+        marcar(prev,(cierres_previo or {}).get("23"),vig_prev,prev.get("program_file_vigente",prev.get("program_file")))
+    state["cierres"]=cierres
+    state["frozen_hours"]=sorted(int(h) for h in cierres)
+    return state
+
 def make_live(day, now):
     from service import connect, archive, program_archive
     from amm_recuperacion import real_amm, programa_amm
@@ -72,12 +105,19 @@ def make_live(day, now):
         scada=src.get("scada") or [{} for _ in range(24)]
         return [dict(hour=h,actual=scada[h].get("real"),program=v,
                      **climate.get(f"{when}T{h:02d}:00",{})) for h,v in enumerate(programs(src)[:count])]
-    state=dict(date=str(day),source="amm",program=programs(op),readings=readings(op,day,cut),
-               previous=readings(prior,before,24)[23],next_date=str(after),next_plans=[],next_issues=[],
+    # Entrada del modelo y firma de la emisión: el programa vigente, como siempre (vig_*). Lo que se
+    # muestra (state) lleva el programa al cierre en las horas congeladas (referencias).
+    vig_program,vig_readings,vig_prev=programs(op),readings(op,day,cut),readings(prior,before,24)[23]
+    prev_file=(prior.get("plan") or {}).get("file")
+    state=dict(date=str(day),source="amm",program=vig_program,readings=[dict(r) for r in vig_readings],
+               previous=dict(vig_prev,program_file_vigente=prev_file),next_date=str(after),next_plans=[],next_issues=[],
                forecasts=[[] for _ in range(cut+1)], warnings=list(op.get("warnings",[])),
                queried=now.isoformat(timespec="seconds"),scada_at=op.get("scada_at"),plan_at=op.get("plan_at"),
-               today_version=(op.get("plan") or {}).get("file"),climate_note="Open-Meteo · estimación nacional ponderada de 55 puntos.")
-    last=state["readings"][-1] if cut else state["previous"]
+               today_version=(op.get("plan") or {}).get("file"),climate_note="Open-Meteo · estimación nacional ponderada de 55 puntos.",
+               archived=False)
+    referencias(state,op.get("cierres") or {},prior.get("cierres") or {})
+    last=vig_readings[-1] if cut else vig_prev
+    mstate={**state,"program":vig_program,"readings":vig_readings,"previous":vig_prev}   # comparte next_issues
     with connect() as db:
         release_row=db.execute("SELECT release FROM live_run WHERE day=?",(str(day),)).fetchone()
         release=json.loads(release_row[0]) if release_row else current_release()
@@ -105,22 +145,22 @@ def make_live(day, now):
             elif state["next_plans"][same]["program"]==next_plan["program"]:next_plan=state["next_plans"][same]
             else:state["next_plans"][same]=next_plan
         if last["actual"] is None:state["warnings"].append("DEM SNI pendiente para el último intervalo cerrado.")
-        if not all(isinstance(v,(int,float)) and v>0 for v in [last["program"],*state["program"]]):state["warnings"].append("Programa local pendiente.")
+        if not all(isinstance(v,(int,float)) and v>0 for v in [last["program"],*vig_program]):state["warnings"].append("Programa local pendiente.")
         if not all(math.isfinite(last.get(k,float("nan"))) for k in WEATHER):state["warnings"].append("Clima del cierre pendiente.")
-        ready=last["actual"] is not None and all(v and v>0 for v in [last["program"],*state["program"]]) and all(k in last for k in WEATHER)
+        ready=last["actual"] is not None and all(v and v>0 for v in [last["program"],*vig_program]) and all(k in last for k in WEATHER)
         if ready:
-            signature=hashlib.sha256(json.dumps([last,state["program"],state["today_version"],tplan and tplan["file"],programs(tomorrow)],sort_keys=True).encode()).hexdigest()
+            signature=hashlib.sha256(json.dumps([last,vig_program,state["today_version"],tplan and tplan["file"],programs(tomorrow)],sort_keys=True).encode()).hexdigest()
             exists=db.execute("SELECT 1 FROM live_issue WHERE day=? AND cut=? AND signature=?",(str(day),cut,signature)).fetchone()
             if not exists:
-                curve=predict(load_weights(root),last,state["program"],cut)
-                issue_next(state,cut,load_next(root),next_plan,state["queried"])
+                curve=predict(load_weights(root),last,vig_program,cut)
+                issue_next(mstate,cut,load_next(root),next_plan,state["queried"])
                 event=state["next_issues"].pop()
                 def past(i):
                     d=EPOCH+timedelta(days=i//24)
                     return tuple(float('nan') if v is None else v for v in history(d)[i%24])
                 # Missing older hourly samples remain gaps in model comparisons.
-                model_state={**state,"previous":{k:(float('nan') if v is None else v) for k,v in state["previous"].items()},
-                      "readings":[dict(r,actual=r["actual"] if r["actual"] is not None else float('nan')) for r in state["readings"]]}
+                model_state={**mstate,"previous":{k:(float('nan') if v is None else v) for k,v in vig_prev.items()},
+                      "readings":[dict(r,actual=r["actual"] if r["actual"] is not None else float('nan')) for r in vig_readings]}
                 event["models"]=alternatives(model_state,cut,next_plan,past,root)
                 db.execute("INSERT INTO live_issue VALUES(?,?,?,?,?,?)",(str(day),cut,signature,event["issued"],json.dumps(event,allow_nan=False),json.dumps(curve)))
         # Todas las emisiones de cada corte (original, revisiones); la curva de hoy es la última del corte.
@@ -132,11 +172,42 @@ def make_live(day, now):
         db.execute("INSERT OR REPLACE INTO live_run VALUES(?,?,?)",(str(day),json.dumps(release),json.dumps(state,allow_nan=False)))
     return state
 
+def archivado(day):
+    """Pronóstico de un día pasado: el último live_run guardado, solo lectura (sin recalcular ni
+    consultar el AMM), con el programa al cierre de las horas congeladas leído de la base."""
+    from service import connect
+    with connect() as db:
+        row=db.execute("SELECT payload FROM live_run WHERE day=?",(str(day),)).fetchone()
+        if not row:return None
+        state=json.loads(row[0])
+        cierres,previo=cierres_de(db,day),cierres_de(db,day-day_delta)
+    return dict(referencias(state,cierres,previo),archived=True)
+
+def _cabeceras(request, response):
+    if request.headers.get("origin")=="null":response.headers["Access-Control-Allow-Origin"]="null"
+    response.headers["Cache-Control"]="no-store"
+    response.headers["Vary"]="Origin"
+
+@router.get("/api/pronostico/dias",summary="Jornadas con pronóstico en vivo guardado (live_run)")
+def live_days(request:Request, response:Response):
+    from service import connect
+    _cabeceras(request,response)
+    with connect() as db:
+        filas=db.execute("""SELECT day,json_extract(payload,'$.queried'),json_array_length(payload,'$.readings')
+                            FROM live_run ORDER BY day DESC""").fetchall()
+    hoy=datetime.now(GT).date()
+    return [dict(date=d,queried=q,readings=n,archived=d<str(hoy)) for d,q,n in filas]
+
 @router.get("/api/pronostico/{day}")
 def live_forecast(day:date, request:Request, response:Response):
     from service import connect
-    if request.headers.get("origin")=="null":response.headers["Access-Control-Allow-Origin"]="null"
-    response.headers["Cache-Control"]="no-store"
+    _cabeceras(request,response)
+    today=datetime.now(GT).date()
+    if day>today:raise HTTPException(422,"La fecha aún no comienza en Guatemala: no hay pronóstico en vivo.")
+    if day<today:
+        state=archivado(day)
+        if state is None:raise HTTPException(404,"Sin pronóstico guardado para esa fecha.")
+        return state
     with lock:
         now=datetime.now(GT)
         if day!=now.date():raise HTTPException(422,"La vista en vivo corresponde a la fecha de hoy en Guatemala.")

@@ -11,7 +11,7 @@ import sqlite3
 import threading
 import time
 from urllib import request, error
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, ConfigDict
 from engine import ROOT, load_weights, predict, breach
@@ -280,7 +280,13 @@ def days():
         return [r[0] for r in db.execute("SELECT day FROM days ORDER BY day DESC")]
 
 
-@app.put("/api/days/{day}",summary="Abrir jornada con el programa original y la lectura previa")
+def operador(request:Request):
+    """PUT de jornadas: mismas reglas que la marca de la UMD (operacion_api.autorizar_operador)."""
+    from operacion_api import autorizar_operador
+    autorizar_operador(request)
+
+
+@app.put("/api/days/{day}",summary="Abrir jornada con el programa original y la lectura previa",dependencies=[Depends(operador)])
 def opening(day:date, data:Opening):
     if min(data.program)<=0:
         raise HTTPException(422,"El programa debe ser positivo en las 24 horas")
@@ -304,7 +310,7 @@ def opening(day:date, data:Opening):
     return {"date":day,"initialized":True}
 
 
-@app.put("/api/days/{day}/hours/{hour}",summary="Cerrar una hora, emitir proyección y evaluar alerta")
+@app.put("/api/days/{day}/hours/{hour}",summary="Cerrar una hora, emitir proyección y evaluar alerta",dependencies=[Depends(operador)])
 def observe(day:date,hour:int,data:Reading):
     if not 0<=hour<24:
         raise HTTPException(422,"La hora debe estar entre 0 y 23")
@@ -340,7 +346,7 @@ def observe(day:date,hour:int,data:Reading):
     return {"received":True,"alert":trigger,"cut":hour+1}
 
 
-@app.put("/api/days/{day}/next-program",summary="Registrar una versión del programa de mañana y emitir su corrección")
+@app.put("/api/days/{day}/next-program",summary="Registrar una versión del programa de mañana y emitir su corrección",dependencies=[Depends(operador)])
 def next_program(day:date,data:NextPlan):
     if min(data.program)<=0:
         raise HTTPException(422,"Se requieren 24 valores positivos en MW.")
@@ -422,5 +428,13 @@ from consulta_api import router as consulta_router
 app.include_router(consulta_router)
 from asistente import router as asistente_router
 app.include_router(asistente_router)
-app.mount("/",StaticFiles(directory=ROOT/"dist",html=True),name="dashboard")
+class Tablero(StaticFiles):
+    """dist/ con «Cache-Control: no-cache»: el navegador revalida (ETag → 304) y no muestra un tablero viejo tras un despliegue."""
+    async def get_response(self,path,scope):
+        res=await super().get_response(path,scope)
+        res.headers["Cache-Control"]="no-cache"
+        return res
+
+
+app.mount("/",Tablero(directory=ROOT/"dist",html=True),name="dashboard")
 

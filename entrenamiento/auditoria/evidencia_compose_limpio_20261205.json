@@ -1,8 +1,9 @@
 {
  "prueba": "Pila desechable desde un clon limpio: arranque, humo, cierres y desmontaje (F7, P3)",
  "modo": "en vivo (pila desechable, clon limpio, WhatsApp simulado)",
- "generado": "2026-12-05T08:26:31-06:00",
- "commit": "a537acb",
+ "generado": "2026-12-05T09:55:14-06:00",
+ "commit": "4eada6e",
+ "sin_commit": [],
  "comando": "python entrenamiento/auditoria/pila_desechable.py --carpeta <carpeta temporal nueva> --proyecto pulso-f7 --puertos 200 --esperar-cierre si",
  "proyecto": "pulso-f7",
  "puertos": {
@@ -23,82 +24,87 @@
     "salud": "healthy",
     "iniciado": "2026-12-04T15:49:31.021627509Z",
     "reinicios": "0",
-    "imagen": "sha256:9df9c8be4096"
+    "imagen": "sha256:9df9c8be4096",
+    "codigo_salida": "0"
    },
    "pulso-de-carga-mcp-1": {
     "estado": "running",
     "salud": "healthy",
     "iniciado": "2026-12-05T03:50:28.630826609Z",
     "reinicios": "0",
-    "imagen": "sha256:ed65105bccbe"
+    "imagen": "sha256:ed65105bccbe",
+    "codigo_salida": "0"
    },
    "pulso-de-carga-mlflow-1": {
     "estado": "running",
     "salud": "healthy",
     "iniciado": "2026-12-04T15:49:17.598720425Z",
     "reinicios": "0",
-    "imagen": "sha256:6fad75b4b513"
+    "imagen": "sha256:6fad75b4b513",
+    "codigo_salida": "0"
    },
    "pulso-de-carga-modelos-1": {
     "estado": "exited",
     "salud": "",
     "iniciado": "2026-12-05T03:58:23.054078303Z",
     "reinicios": "0",
-    "imagen": "sha256:75ed2ea843d3"
+    "imagen": "sha256:75ed2ea843d3",
+    "codigo_salida": "0"
    },
    "pulso-de-carga-pulso-1": {
     "estado": "running",
     "salud": "healthy",
     "iniciado": "2026-12-05T03:58:24.692750667Z",
     "reinicios": "0",
-    "imagen": "sha256:ce64d0d938ea"
+    "imagen": "sha256:ce64d0d938ea",
+    "codigo_salida": "0"
    }
   },
   "imagen_servicio": "sha256:ce64d0d938ea",
   "get_consulta_ahora": {
    "status": 200,
-   "ultima_cerrada": "2026-12-05T07",
+   "ultima_cerrada": "2026-12-05T08",
    "estado": "reportada"
   }
  },
  "clon": {
   "origen": "git clone <repo local> <carpeta>/repo (HEAD, solo archivos versionados)",
-  "commit": "a537acb",
+  "commit": "4eada6e",
   "rama": "main",
   "segundos": 0.5,
-  "archivos_versionados": 159,
+  "archivos_versionados": 182,
   "env_presente": false,
-  "cambios_sin_commit_en_el_arbol_de_trabajo": 17,
+  "cambios_sin_commit_en_el_arbol_de_trabajo": 0,
   "nota": "el clon usa solo el commit; los cambios sin commit del árbol de trabajo no entran"
  },
  "override": {
   "ubicacion": "<carpeta>/override.yaml (fuera del clon)",
-  "contenido": "# Override de la pila desechable «pulso-f7» (generado por entrenamiento/auditoria/pila_desechable.py).\n# Solo cambia puertos publicados, la etiqueta de imagen y los hosts admitidos que llevan el puerto publicado;\n# WhatsApp queda simulado y el asistente sin clave (modo plantilla).\nservices:\n  mlflow:\n    ports: !override\n      - \"127.0.0.1:5200:5000\"\n    command: !override [\"mlflow\", \"server\", \"--host\", \"0.0.0.0\", \"--port\", \"5000\", \"--allowed-hosts\", \"mlflow:5000,localhost:5000,127.0.0.1:5000,localhost:5200,127.0.0.1:5200\", \"--backend-store-uri\", \"sqlite:////registro/mlflow.db\", \"--artifacts-destination\", \"/registro/artefactos\", \"--workers\", \"1\"]\n  pulso:\n    image: pulso-f7-servicio\n    ports: !override\n      - \"127.0.0.1:8200:8000\"\n    environment:\n      WA_ENABLED: \"false\"\n      OPENROUTER_API_KEY: \"\"\n  mcp:\n    image: pulso-f7-servicio\n    ports: !override\n      - \"127.0.0.1:8201:8001\"\n    environment:\n      PULSO_MCP_HOSTS: \"mcp:8001,localhost:8001,127.0.0.1:8001,localhost:8201,127.0.0.1:8201\"\n  airflow:\n    ports: !override\n      - \"127.0.0.1:8280:8080\"\n"
+  "contenido": "# Override de la pila desechable «pulso-f7» (generado por entrenamiento/auditoria/pila_desechable.py).\n# Solo cambia puertos publicados, la etiqueta de imagen y los hosts admitidos que llevan el puerto publicado;\n# WhatsApp queda simulado y el asistente sin clave (modo plantilla).\nservices:\n  mlflow:\n    ports: !override\n      - \"127.0.0.1:5200:5000\"\n    command: !override [\"mlflow\", \"server\", \"--host\", \"0.0.0.0\", \"--port\", \"5000\", \"--allowed-hosts\", \"mlflow:5000,localhost:*,127.0.0.1:*,localhost:5200,127.0.0.1:5200\", \"--backend-store-uri\", \"sqlite:////registro/mlflow.db\", \"--artifacts-destination\", \"/registro/artefactos\", \"--workers\", \"1\"]\n  pulso:\n    image: pulso-f7-servicio\n    ports: !override\n      - \"127.0.0.1:8200:8000\"\n    environment:\n      WA_ENABLED: \"false\"\n      OPENROUTER_API_KEY: \"\"\n  mcp:\n    image: pulso-f7-servicio\n    ports: !override\n      - \"127.0.0.1:8201:8001\"\n    environment:\n      PULSO_MCP_HOSTS: \"mcp:8001,localhost:*,127.0.0.1:*,localhost:8201,127.0.0.1:8201\"\n  airflow:\n    ports: !override\n      - \"127.0.0.1:8280:8080\"\n"
  },
  "arranque": {
-  "inicio": "2026-12-05T08:26:33-06:00",
+  "inicio": "2026-12-05T09:55:17-06:00",
   "up_rc": 0,
-  "up_segundos": 21.4,
+  "up_segundos": 23.9,
   "sanos": {
    "mlflow": {
-    "segundos": 21.9,
-    "hora": "2026-12-05T08:26:55-06:00"
+    "segundos": 24.5,
+    "hora": "2026-12-05T09:55:41-06:00"
    },
    "modelos": {
-    "segundos": 21.9,
-    "hora": "2026-12-05T08:26:55-06:00"
+    "segundos": 24.5,
+    "hora": "2026-12-05T09:55:41-06:00"
    },
    "pulso": {
-    "segundos": 21.9,
-    "hora": "2026-12-05T08:26:55-06:00"
+    "segundos": 24.5,
+    "hora": "2026-12-05T09:55:41-06:00"
    },
    "mcp": {
-    "segundos": 27.0,
-    "hora": "2026-12-05T08:27:00-06:00"
+    "segundos": 29.5,
+    "hora": "2026-12-05T09:55:46-06:00"
    },
    "airflow": {
-    "segundos": 37.1,
-    "hora": "2026-12-05T08:27:10-06:00"
+    "segundos": 39.7,
+    "hora": "2026-12-05T09:55:57-06:00"
    }
   },
   "estado_final": {
@@ -109,12 +115,12 @@
    "airflow": "healthy"
   },
   "todos_sanos": true,
-  "segundos_hasta_todo_sano": 37.1
+  "segundos_hasta_todo_sano": 39.7
  },
  "humo": {
   "docs": {
    "status": 200,
-   "s": 0.02,
+   "s": 0.03,
    "swagger": true
   },
   "openapi": {
@@ -134,12 +140,12 @@
   "consulta_ahora": {
    "status": 200,
    "cuerpo": {
-    "ahora": "2026-12-05T08:27:10-06:00",
+    "ahora": "2026-12-05T09:55:57-06:00",
     "dia": "2026-12-05",
-    "ultima_cerrada": "2026-12-05T07",
+    "ultima_cerrada": "2026-12-05T08",
     "dia_cerrada": "2026-12-05",
-    "hora": 7,
-    "intervalo": "07:00–08:00 GT",
+    "hora": 8,
+    "intervalo": "08:00–09:00 GT",
     "estado": "pendiente",
     "procedencia": {
      "reloj": "America/Guatemala (UTC-6)",
@@ -151,19 +157,19 @@
   },
   "operacion_hoy": {
    "status": 200,
-   "s": 1.16,
+   "s": 1.88,
    "plan_archivo": "WEB05122026V1.xlsx",
    "grupos_ldm": 7,
-   "horas_con_dem_sni": 8,
-   "ultima_hora_con_dem_sni": 7,
-   "dem_sni_ultima": 1723.42184,
+   "horas_con_dem_sni": 9,
+   "ultima_hora_con_dem_sni": 8,
+   "dem_sni_ultima": 1727.31,
    "horas_congeladas": [],
    "marcas": [],
    "avisos": []
   },
   "pronostico_hoy": {
    "status": 200,
-   "s": 2.47,
+   "s": 2.52,
    "source": "amm",
    "claves": [
     "archived",
@@ -206,8 +212,8 @@
      "origen": "arranque",
      "ultimo_resultado": "sin_publicacion",
      "mensaje": "el AMM aún no lista un programa para 06/12/2026",
-     "actualizado": "2026-12-05T08:26:49-06:00",
-     "proximo": "2026-12-05T08:31:49-06:00"
+     "actualizado": "2026-12-05T09:55:35-06:00",
+     "proximo": "2026-12-05T10:00:35-06:00"
     },
     {
      "tipo": "programa",
@@ -217,8 +223,8 @@
      "origen": "arranque",
      "ultimo_resultado": "ok",
      "mensaje": "2 libro(s) listados; 2 nuevo(s)",
-     "actualizado": "2026-12-05T08:26:49-06:00",
-     "proximo": "2026-12-05T08:31:49-06:00"
+     "actualizado": "2026-12-05T09:55:36-06:00",
+     "proximo": "2026-12-05T10:00:36-06:00"
     },
     {
      "tipo": "posdespacho",
@@ -228,7 +234,7 @@
      "origen": "arranque",
      "ultimo_resultado": "sin_publicacion",
      "mensaje": "el AMM aún no publica PD20261204.zip (HTTP 404)",
-     "actualizado": "2026-12-05T08:27:00-06:00",
+     "actualizado": "2026-12-05T09:55:48-06:00",
      "proximo": "2026-12-05T10:00:00-06:00"
     },
     {
@@ -239,8 +245,8 @@
      "origen": "arranque",
      "ultimo_resultado": "archivo_invalido",
      "mensaje": "WEB04122026.xlsx: el programa corresponde al 05/12/2026, no al 04/12/2026",
-     "actualizado": "2026-12-05T08:26:53-06:00",
-     "proximo": "2026-12-05T08:31:53-06:00"
+     "actualizado": "2026-12-05T09:55:39-06:00",
+     "proximo": "2026-12-05T10:00:39-06:00"
     },
     {
      "tipo": "posdespacho",
@@ -250,8 +256,8 @@
      "origen": "arranque",
      "ultimo_resultado": "ok",
      "mensaje": "PD20261203.zip versión 1 (nueva)",
-     "actualizado": "2026-12-05T08:27:01-06:00",
-     "proximo": "2026-12-06T08:27:01-06:00"
+     "actualizado": "2026-12-05T09:55:49-06:00",
+     "proximo": "2026-12-06T09:55:49-06:00"
     },
     {
      "tipo": "programa",
@@ -261,7 +267,7 @@
      "origen": "arranque",
      "ultimo_resultado": "ok",
      "mensaje": "2 libro(s) listados; 2 nuevo(s)",
-     "actualizado": "2026-12-05T08:26:57-06:00",
+     "actualizado": "2026-12-05T09:55:44-06:00",
      "proximo": "2026-12-04T00:00:00-06:00"
     }
    ],
@@ -272,7 +278,7 @@
      "nombre": "PD20261203.zip",
      "version": 1,
      "sha256": "9b0cf0707b2cc56d3eaf78acdd00ded17bd08b9efcf80af507e7742c491dbc33",
-     "primera_recepcion": "2026-12-05T08:27:01-06:00"
+     "primera_recepcion": "2026-12-05T09:55:49-06:00"
     },
     {
      "tipo": "programa",
@@ -280,7 +286,7 @@
      "nombre": "WEB03122026V1.xlsx",
      "version": 1,
      "sha256": "4ed56ed977c4216b060334588c2fb7ef3bccf87ca5ca37fd082b45bf200b1089",
-     "primera_recepcion": "2026-12-05T08:26:59-06:00"
+     "primera_recepcion": "2026-12-05T09:55:46-06:00"
     },
     {
      "tipo": "programa",
@@ -288,7 +294,7 @@
      "nombre": "WEB03122026.xlsx",
      "version": 0,
      "sha256": "255ac3ec1f7354887590d102ac88ad7f1b06571342d5b7f2c026bfb87ae68231",
-     "primera_recepcion": "2026-12-05T08:26:57-06:00"
+     "primera_recepcion": "2026-12-05T09:55:44-06:00"
     },
     {
      "tipo": "programa",
@@ -296,7 +302,7 @@
      "nombre": "WEB04122026R2_0801.xlsx",
      "version": 2,
      "sha256": "c1131df8ae4b175e15f50b3bb8a53a4a40d49a462fb857bb610e65e7cdc09342",
-     "primera_recepcion": "2026-12-05T08:26:56-06:00"
+     "primera_recepcion": "2026-12-05T09:55:43-06:00"
     },
     {
      "tipo": "programa",
@@ -304,7 +310,7 @@
      "nombre": "WEB04122026R1_0501.xlsx",
      "version": 1,
      "sha256": "7d52935ed58eb9cdfc7fca9df8f560be14d5279cc14b33bfaeb17f2713fb9171",
-     "primera_recepcion": "2026-12-05T08:26:55-06:00"
+     "primera_recepcion": "2026-12-05T09:55:42-06:00"
     },
     {
      "tipo": "programa",
@@ -312,7 +318,7 @@
      "nombre": "WEB05122026V1.xlsx",
      "version": 1,
      "sha256": "d3b5f424e0c17da8fbd56e76aca849b028ae6615e1faf2a6c10d0ebfaddf0c8d",
-     "primera_recepcion": "2026-12-05T08:26:51-06:00"
+     "primera_recepcion": "2026-12-05T09:55:37-06:00"
     },
     {
      "tipo": "programa",
@@ -320,7 +326,7 @@
      "nombre": "WEB05122026.xlsx",
      "version": 0,
      "sha256": "006e09728283f52094d8f6967f49251e22bcc6e335bd628cbd9a831587d407a6",
-     "primera_recepcion": "2026-12-05T08:26:50-06:00"
+     "primera_recepcion": "2026-12-05T09:55:36-06:00"
     }
    ]
   },
@@ -414,7 +420,7 @@
      "is_paused": false,
      "timetable_summary": "5 * * * *",
      "has_import_errors": false,
-     "next_dagrun_run_after": "2026-12-05T15:05:00Z"
+     "next_dagrun_run_after": "2026-12-05T16:05:00Z"
     }
    ],
    "errores_importacion": 0
@@ -424,58 +430,58 @@
   "terminado": true,
   "runs": [
    {
-    "dag_run_id": "scheduled__2026-12-05T14:05:00+00:00",
+    "dag_run_id": "scheduled__2026-12-05T15:05:00+00:00",
     "run_type": "scheduled",
     "state": "success",
-    "run_after": "2026-12-05T14:05:00Z",
-    "logical_date": "2026-12-05T14:05:00Z",
-    "start_date": "2026-12-05T14:27:03.423681Z",
-    "end_date": "2026-12-05T14:27:17.305788Z",
-    "hora_cerrada": "2026-12-05T07",
+    "run_after": "2026-12-05T15:05:00Z",
+    "logical_date": "2026-12-05T15:05:00Z",
+    "start_date": "2026-12-05T15:55:51.320226Z",
+    "end_date": "2026-12-05T15:56:04.367484Z",
+    "hora_cerrada": "2026-12-05T08",
     "tareas": [
      {
       "task_id": "recuperar",
       "state": "success",
       "try_number": 1,
-      "start_date": "2026-12-05T14:27:03.531382Z",
-      "end_date": "2026-12-05T14:27:08.857884Z",
-      "duration": 5.327,
+      "start_date": "2026-12-05T15:55:51.427908Z",
+      "end_date": "2026-12-05T15:55:56.094984Z",
+      "duration": 4.667,
       "operator": "_PythonDecoratedOperator"
      },
      {
       "task_id": "observar",
       "state": "success",
       "try_number": 1,
-      "start_date": "2026-12-05T14:27:09.669827Z",
-      "end_date": "2026-12-05T14:27:12.647840Z",
-      "duration": 2.978,
+      "start_date": "2026-12-05T15:55:56.578566Z",
+      "end_date": "2026-12-05T15:55:59.723529Z",
+      "duration": 3.145,
       "operator": "_PythonDecoratedOperator"
      },
      {
       "task_id": "pronosticar",
       "state": "success",
       "try_number": 1,
-      "start_date": "2026-12-05T14:27:13.418767Z",
-      "end_date": "2026-12-05T14:27:14.612117Z",
-      "duration": 1.193,
+      "start_date": "2026-12-05T15:56:00.297771Z",
+      "end_date": "2026-12-05T15:56:01.642969Z",
+      "duration": 1.345,
       "operator": "_PythonDecoratedOperator"
      },
      {
       "task_id": "reportar",
       "state": "success",
       "try_number": 1,
-      "start_date": "2026-12-05T14:27:15.480323Z",
-      "end_date": "2026-12-05T14:27:15.607046Z",
-      "duration": 0.127,
+      "start_date": "2026-12-05T15:56:02.360871Z",
+      "end_date": "2026-12-05T15:56:02.703075Z",
+      "duration": 0.342,
       "operator": "_PythonDecoratedOperator"
      },
      {
       "task_id": "entregar",
       "state": "success",
       "try_number": 1,
-      "start_date": "2026-12-05T14:27:16.522346Z",
-      "end_date": "2026-12-05T14:27:16.631895Z",
-      "duration": 0.11,
+      "start_date": "2026-12-05T15:56:03.396266Z",
+      "end_date": "2026-12-05T15:56:03.516326Z",
+      "duration": 0.12,
       "operator": "_PythonDecoratedOperator"
      }
     ]
@@ -483,41 +489,41 @@
   ],
   "cierre": {
    "status": 200,
-   "hora": "2026-12-05T07",
+   "hora": "2026-12-05T08",
    "etapas": {
     "recuperar": {
      "estado": "ok",
      "intentos": 1,
-     "actualizado": "2026-12-05T08:27:08-06:00"
+     "actualizado": "2026-12-05T09:55:56-06:00"
     },
     "observar": {
      "estado": "ok",
      "intentos": 1,
-     "actualizado": "2026-12-05T08:27:09-06:00"
+     "actualizado": "2026-12-05T09:55:56-06:00"
     },
     "pronosticar": {
      "estado": "ok",
      "intentos": 1,
-     "actualizado": "2026-12-05T08:27:13-06:00"
+     "actualizado": "2026-12-05T09:56:00-06:00"
     },
     "reportar": {
      "estado": "ok",
      "intentos": 1,
-     "actualizado": "2026-12-05T08:27:15-06:00"
+     "actualizado": "2026-12-05T09:56:02-06:00"
     },
     "entregar": {
      "estado": "ok",
      "intentos": 1,
-     "actualizado": "2026-12-05T08:27:16-06:00"
+     "actualizado": "2026-12-05T09:56:03-06:00"
     }
    },
-   "dem_sni": 1723.42184,
-   "programa": 1636.4599999999998,
-   "desvio_pct": 5.31,
+   "dem_sni": 1727.31,
+   "programa": 1664.6599999999999,
+   "desvio_pct": 3.76,
    "umd": null,
-   "reporte_creado": "2026-12-05T08:27:15-06:00",
+   "reporte_creado": "2026-12-05T09:56:02-06:00",
    "tardio": 0,
-   "reporte_texto": "Pulso · Reporte horario del SNI\nJornada 05/12/2026 · intervalo 07:00–08:00 GT\n1) Demanda local observada: 1,723.4 MW · DEM SNI · AMM\n2) Demanda programada: 1,636.5 MW · PROGRAMA DEM/Local · WEB05122026V1.xlsx\n3) Generación nacional: 1,581.8 MW · suma de 7 tecnologías · AMM\n4) Interconexión observada: 141.6 MW · INTERCONEXIÓN · AMM\n5) SER-I programado: 82.0 MW · programa diario\n6) MEX-I programado: -240.0 MW · programa diario\n7) Última máquina despachada: pendiente de selección\n8) POE programado: 154.65 US$/MWh · GENOR\nDesvío real vs programa: +5.31 % · ALERTA: supera ±5 %\nConsulta AMM: 2026-12-05 08:27 GT",
+   "reporte_texto": "Pulso · Reporte horario del SNI\nJornada 05/12/2026 · intervalo 08:00–09:00 GT\n1) Demanda local observada: 1,727.3 MW · DEM SNI · AMM\n2) Demanda programada: 1,664.7 MW · PROGRAMA DEM/Local · WEB05122026V1.xlsx\n3) Generación nacional: 1,652.5 MW · suma de 7 tecnologías · AMM\n4) Interconexión observada: 74.8 MW · INTERCONEXIÓN · AMM\n5) SER-I programado: 85.0 MW · programa diario\n6) MEX-I programado: -200.0 MW · programa diario\n7) Última máquina despachada: pendiente de selección\n8) POE programado: 154.65 US$/MWh · GENOR\nDesvío real vs programa: +3.76 % · dentro del margen de ±5 %\nConsulta AMM: 2026-12-05 09:55 GT",
    "mensajes": [
     {
      "tipo": "reporte",
@@ -528,135 +534,125 @@
      "tipo": "reporte",
      "destinatario": "simulado:gerentes",
      "estado": "simulado"
-    },
-    {
-     "tipo": "alerta",
-     "destinatario": "simulado:coordinadores",
-     "estado": "simulado"
-    },
-    {
-     "tipo": "alerta",
-     "destinatario": "simulado:gerentes",
-     "estado": "simulado"
     }
    ],
    "incidencias": 0
   }
  },
  "airflow_historial": {
-  "exportado": "2026-12-05T09:10:30-06:00",
+  "exportado": "2026-12-05T10:10:30-06:00",
   "dag": "pulso_cierre_horario",
   "runs": [
    {
-    "dag_run_id": "scheduled__2026-12-05T15:05:00+00:00",
+    "dag_run_id": "scheduled__2026-12-05T16:05:00+00:00",
     "run_type": "scheduled",
     "state": "success",
-    "run_after": "2026-12-05T15:05:00Z",
-    "logical_date": "2026-12-05T15:05:00Z",
-    "start_date": "2026-12-05T15:05:01.618716Z",
-    "end_date": "2026-12-05T15:10:14.292169Z",
-    "hora_cerrada": "2026-12-05T08",
+    "run_after": "2026-12-05T16:05:00Z",
+    "logical_date": "2026-12-05T16:05:00Z",
+    "start_date": "2026-12-05T16:05:01.955496Z",
+    "end_date": "2026-12-05T16:10:15.655463Z",
+    "hora_cerrada": "2026-12-05T09",
     "tareas": [
      {
       "task_id": "recuperar",
       "state": "success",
       "try_number": 1,
-      "start_date": "2026-12-05T15:05:01.694123Z",
-      "end_date": "2026-12-05T15:05:01.811136Z",
-      "duration": 0.117,
+      "start_date": "2026-12-05T16:05:02.042587Z",
+      "end_date": "2026-12-05T16:05:02.165103Z",
+      "duration": 0.122,
       "operator": "_PythonDecoratedOperator"
      },
      {
       "task_id": "observar",
       "state": "success",
       "try_number": 2,
-      "start_date": "2026-12-05T15:10:06.139405Z",
-      "end_date": "2026-12-05T15:10:08.642098Z",
-      "duration": 2.503,
+      "start_date": "2026-12-05T16:10:07.162027Z",
+      "end_date": "2026-12-05T16:10:09.596740Z",
+      "duration": 2.435,
       "operator": "_PythonDecoratedOperator"
      },
      {
       "task_id": "pronosticar",
       "state": "success",
       "try_number": 1,
-      "start_date": "2026-12-05T15:10:09.213504Z",
-      "end_date": "2026-12-05T15:10:11.935061Z",
-      "duration": 2.721,
+      "start_date": "2026-12-05T16:10:10.267938Z",
+      "end_date": "2026-12-05T16:10:12.921816Z",
+      "duration": 2.654,
       "operator": "_PythonDecoratedOperator"
      },
      {
       "task_id": "reportar",
       "state": "success",
       "try_number": 1,
-      "start_date": "2026-12-05T15:10:12.284851Z",
-      "end_date": "2026-12-05T15:10:12.397043Z",
-      "duration": 0.112,
+      "start_date": "2026-12-05T16:10:13.648976Z",
+      "end_date": "2026-12-05T16:10:13.767383Z",
+      "duration": 0.118,
       "operator": "_PythonDecoratedOperator"
      },
      {
       "task_id": "entregar",
       "state": "success",
       "try_number": 1,
-      "start_date": "2026-12-05T15:10:13.320507Z",
-      "end_date": "2026-12-05T15:10:13.426565Z",
-      "duration": 0.106,
+      "start_date": "2026-12-05T16:10:14.687343Z",
+      "end_date": "2026-12-05T16:10:14.802930Z",
+      "duration": 0.116,
       "operator": "_PythonDecoratedOperator"
      }
     ]
    },
    {
-    "dag_run_id": "scheduled__2026-12-05T14:05:00+00:00",
+    "dag_run_id": "scheduled__2026-12-05T15:05:00+00:00",
     "run_type": "scheduled",
     "state": "success",
-    "run_after": "2026-12-05T14:05:00Z",
-    "logical_date": "2026-12-05T14:05:00Z",
-    "start_date": "2026-12-05T14:27:03.423681Z",
-    "end_date": "2026-12-05T14:27:17.305788Z",
-    "hora_cerrada": "2026-12-05T07",
+    "run_after": "2026-12-05T15:05:00Z",
+    "logical_date": "2026-12-05T15:05:00Z",
+    "start_date": "2026-12-05T15:55:51.320226Z",
+    "end_date": "2026-12-05T15:56:04.367484Z",
+    "hora_cerrada": "2026-12-05T08",
     "tareas": [
      {
       "task_id": "recuperar",
       "state": "success",
       "try_number": 1,
-      "start_date": "2026-12-05T14:27:03.531382Z",
-      "end_date": "2026-12-05T14:27:08.857884Z",
-      "duration": 5.327,
+      "start_date": "2026-12-05T15:55:51.427908Z",
+      "end_date": "2026-12-05T15:55:56.094984Z",
+      "duration": 4.667,
       "operator": "_PythonDecoratedOperator"
      },
      {
       "task_id": "observar",
       "state": "success",
       "try_number": 1,
-      "start_date": "2026-12-05T14:27:09.669827Z",
-      "end_date": "2026-12-05T14:27:12.647840Z",
-      "duration": 2.978,
+      "start_date": "2026-12-05T15:55:56.578566Z",
+      "end_date": "2026-12-05T15:55:59.723529Z",
+      "duration": 3.145,
       "operator": "_PythonDecoratedOperator"
      },
      {
       "task_id": "pronosticar",
       "state": "success",
       "try_number": 1,
-      "start_date": "2026-12-05T14:27:13.418767Z",
-      "end_date": "2026-12-05T14:27:14.612117Z",
-      "duration": 1.193,
+      "start_date": "2026-12-05T15:56:00.297771Z",
+      "end_date": "2026-12-05T15:56:01.642969Z",
+      "duration": 1.345,
       "operator": "_PythonDecoratedOperator"
      },
      {
       "task_id": "reportar",
       "state": "success",
       "try_number": 1,
-      "start_date": "2026-12-05T14:27:15.480323Z",
-      "end_date": "2026-12-05T14:27:15.607046Z",
-      "duration": 0.127,
+      "start_date": "2026-12-05T15:56:02.360871Z",
+      "end_date": "2026-12-05T15:56:02.703075Z",
+      "duration": 0.342,
       "operator": "_PythonDecoratedOperator"
      },
      {
       "task_id": "entregar",
       "state": "success",
       "try_number": 1,
-      "start_date": "2026-12-05T14:27:16.522346Z",
-      "end_date": "2026-12-05T14:27:16.631895Z",
-      "duration": 0.11,
+      "start_date": "2026-12-05T15:56:03.396266Z",
+      "end_date": "2026-12-05T15:56:03.516326Z",
+      "duration": 0.12,
       "operator": "_PythonDecoratedOperator"
      }
     ]
@@ -666,24 +662,24 @@
  "registros": {
   "archivo": "<carpeta>/logs_servicios.txt (no versionado)",
   "por_servicio": {
-   "mlflow": {
-    "lineas": 688,
-    "traceback": 0
-   },
    "mcp": {
-    "lineas": 593,
+    "lineas": 248,
     "traceback": 2
    },
+   "mlflow": {
+    "lineas": 463,
+    "traceback": 0
+   },
    "airflow": {
-    "lineas": 1702,
+    "lineas": 902,
     "traceback": 0
    },
    "pulso": {
-    "lineas": 332,
+    "lineas": 158,
     "traceback": 0
    },
    "modelos": {
-    "lineas": 31,
+    "lineas": 42,
     "traceback": 0
    }
   }
@@ -691,7 +687,7 @@
  "desmontaje": {
   "comando": "docker compose -p pulso-f7 -f compose.yaml -f <override> down -v --rmi local --remove-orphans",
   "rc": 0,
-  "segundos": 5.8,
+  "segundos": 6.1,
   "restos": {
    "contenedores": [],
    "volumenes": [],
@@ -707,41 +703,46 @@
     "salud": "healthy",
     "iniciado": "2026-12-04T15:49:31.021627509Z",
     "reinicios": "0",
-    "imagen": "sha256:9df9c8be4096"
+    "imagen": "sha256:9df9c8be4096",
+    "codigo_salida": "0"
    },
    "pulso-de-carga-mcp-1": {
     "estado": "running",
     "salud": "healthy",
     "iniciado": "2026-12-05T03:50:28.630826609Z",
     "reinicios": "0",
-    "imagen": "sha256:ed65105bccbe"
+    "imagen": "sha256:ed65105bccbe",
+    "codigo_salida": "0"
    },
    "pulso-de-carga-mlflow-1": {
     "estado": "running",
     "salud": "healthy",
     "iniciado": "2026-12-04T15:49:17.598720425Z",
     "reinicios": "0",
-    "imagen": "sha256:6fad75b4b513"
+    "imagen": "sha256:6fad75b4b513",
+    "codigo_salida": "0"
    },
    "pulso-de-carga-modelos-1": {
     "estado": "exited",
     "salud": "",
     "iniciado": "2026-12-05T03:58:23.054078303Z",
     "reinicios": "0",
-    "imagen": "sha256:75ed2ea843d3"
+    "imagen": "sha256:75ed2ea843d3",
+    "codigo_salida": "0"
    },
    "pulso-de-carga-pulso-1": {
     "estado": "running",
     "salud": "healthy",
     "iniciado": "2026-12-05T03:58:24.692750667Z",
     "reinicios": "0",
-    "imagen": "sha256:ce64d0d938ea"
+    "imagen": "sha256:ce64d0d938ea",
+    "codigo_salida": "0"
    }
   },
   "imagen_servicio": "sha256:ce64d0d938ea",
   "get_consulta_ahora": {
    "status": 200,
-   "ultima_cerrada": "2026-12-05T08",
+   "ultima_cerrada": "2026-12-05T09",
    "estado": "reportada"
   }
  },
@@ -750,88 +751,7 @@
   "misma_imagen_servicio": true,
   "todos_sanos": true
  },
- "terminado": "2026-12-05T09:10:39-06:00",
+ "terminado": "2026-12-05T10:10:39-06:00",
  "completo": true,
- "errores": [],
- "correccion_posterior": {
-  "hecha": "2026-12-05T09:11:48-06:00",
-  "motivo": "Dos campos derivados de la corrida usaban filtros defectuosos, ya corregidos en pila_desechable.py: (1) restos() comparaba solo el prefijo «pulso-f7» y contó los volúmenes pulso-f7e_* de OTRO proyecto desechable; ahora compara «pulso-f7-»/«pulso-f7_». (2) todos_sanos exigía running a modelos, el servicio de una sola vez que termina con código 0; ahora lo acepta si salió con 0. Los datos crudos no cambian.",
-  "valores_originales": {
-   "desmontaje_restos": {
-    "contenedores": [],
-    "volumenes": [
-     "pulso-f7e_mediciones",
-     "pulso-f7e_modelos",
-     "pulso-f7e_registro"
-    ],
-    "redes": [],
-    "imagenes": []
-   },
-   "desmontaje_limpio": false,
-   "pila_principal_intacta_todos_sanos": false
-  },
-  "verificacion": {
-   "restos_con_filtro_corregido": {
-    "contenedores": [],
-    "volumenes": [],
-    "redes": [],
-    "imagenes": []
-   },
-   "por_etiqueta_compose_pulso_f7": {
-    "contenedores": [],
-    "volumenes": [],
-    "redes": []
-   },
-   "pila_principal_ahora": {
-    "contenedores": {
-     "pulso-de-carga-airflow-1": {
-      "estado": "running",
-      "salud": "healthy",
-      "iniciado": "2026-12-04T15:49:31.021627509Z",
-      "reinicios": "0",
-      "imagen": "sha256:9df9c8be4096",
-      "codigo_salida": "0"
-     },
-     "pulso-de-carga-mcp-1": {
-      "estado": "running",
-      "salud": "healthy",
-      "iniciado": "2026-12-05T03:50:28.630826609Z",
-      "reinicios": "0",
-      "imagen": "sha256:ed65105bccbe",
-      "codigo_salida": "0"
-     },
-     "pulso-de-carga-mlflow-1": {
-      "estado": "running",
-      "salud": "healthy",
-      "iniciado": "2026-12-04T15:49:17.598720425Z",
-      "reinicios": "0",
-      "imagen": "sha256:6fad75b4b513",
-      "codigo_salida": "0"
-     },
-     "pulso-de-carga-modelos-1": {
-      "estado": "exited",
-      "salud": "",
-      "iniciado": "2026-12-05T03:58:23.054078303Z",
-      "reinicios": "0",
-      "imagen": "sha256:75ed2ea843d3",
-      "codigo_salida": "0"
-     },
-     "pulso-de-carga-pulso-1": {
-      "estado": "running",
-      "salud": "healthy",
-      "iniciado": "2026-12-05T03:58:24.692750667Z",
-      "reinicios": "0",
-      "imagen": "sha256:ce64d0d938ea",
-      "codigo_salida": "0"
-     }
-    },
-    "imagen_servicio": "sha256:ce64d0d938ea",
-    "get_consulta_ahora": {
-     "status": 200,
-     "ultima_cerrada": "2026-12-05T08",
-     "estado": "reportada"
-    }
-   }
-  }
- }
+ "errores": []
 }

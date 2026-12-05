@@ -1,8 +1,9 @@
 {
  "modo": "real (histórico AMM, sin red)",
- "generado": "2026-12-05T08:37:19-06:00",
- "commit": "a537acb",
- "comando": "python entrenamiento/reproducir.py --rapido",
+ "generado": "2026-12-05T10:09:31-06:00",
+ "commit": "4eada6e",
+ "sin_commit": [],
+ "comando": "python entrenamiento/reproducir.py",
  "descripcion": "Reproducción del entrenamiento y la evaluación de F2 desde los archivos versionados (historico.csv, histórico real del AMM) en una carpeta temporal, con la red bloqueada en cada subproceso; no toca entrenamiento/resultados/, entrenamiento/candidatos/ ni models/. Cada corrida conserva su propio generado/commit/comando.",
  "datos": {
   "csv": "historico.csv",
@@ -23,28 +24,29 @@
  "corridas": {
   "completo": {
    "variante": "completo",
-   "generado": "2026-12-05T08:35:22-06:00",
-   "commit": "a537acb",
+   "generado": "2026-12-05T10:09:31-06:00",
+   "commit": "4eada6e",
+   "sin_commit": [],
    "pasos": {
     "ridge": {
-     "segundos": 145.2,
+     "segundos": 143.4,
      "estado": "ok",
-     "segundos_internos": 145.1
+     "segundos_internos": 143.3
     },
     "sarimax": {
-     "segundos": 124.2,
+     "segundos": 120.6,
      "estado": "ok",
-     "segundos_internos": 123.9
+     "segundos_internos": 120.2
     },
     "lightgbm": {
-     "segundos": 337.6,
+     "segundos": 386.3,
      "estado": "ok",
-     "segundos_internos": 337.3
+     "segundos_internos": 386.0
     },
     "comparar": {
      "segundos": 0.5,
      "estado": "ok",
-     "segundos_internos": 0.4
+     "segundos_internos": 0.3
     }
    },
    "aprobado": true,
@@ -549,13 +551,14 @@
     "lightgbm/trees.model": "idéntico byte a byte",
     "lightgbm/params.json": "idéntico byte a byte"
    },
-   "segundos_totales": 607.8,
+   "segundos_totales": 651.2,
    "comando": "python entrenamiento/reproducir.py"
   },
   "rapido": {
    "variante": "rapido",
-   "generado": "2026-12-05T08:37:19-06:00",
-   "commit": "a537acb",
+   "generado": "2026-12-05T09:58:32-06:00",
+   "commit": "4eada6e",
+   "sin_commit": [],
    "pasos": {
     "ridge": {
      "segundos": 0.5,
@@ -568,9 +571,9 @@
      "segundos_internos": 2.1
     },
     "lightgbm": {
-     "segundos": 5.1,
+     "segundos": 5.3,
      "estado": "ok",
-     "segundos_internos": 4.9
+     "segundos_internos": 5.0
     },
     "comparar": {
      "segundos": 0.4,
@@ -893,7 +896,7 @@
     "validación externa de SARIMAX con statsmodels",
     "regeneración y cotejo de entrenamiento/candidatos/"
    ],
-   "segundos_totales": 8.5,
+   "segundos_totales": 8.8,
    "comando": "python entrenamiento/reproducir.py --rapido"
   }
  }

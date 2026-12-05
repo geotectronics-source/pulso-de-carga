@@ -1,6 +1,6 @@
 # F7 · Pruebas y evidencia de aceptación
 
-Fecha: 05/12/2026, hora de Guatemala. Corresponde al paso 6 del prompt maestro y a la «Entrega y aceptación» (§7) de los requisitos. Base: commit `a537acb` más los cambios de F7 aún sin commit. Por eso la evidencia nueva de F7 que declara `"commit": "a537acb"` no fue generada por ese commit: los scripts que la produjeron no existen en él o difieren, y el índice lo dice fila por fila. Desde la revisión final cada script de evidencia registra además `sin_commit`, la lista de archivos con cambios sin commit al generarla (`[]` = árbol limpio). El índice de toda la evidencia, con el modo, la fecha, el commit y el comando de cada archivo, está en [`entrenamiento/auditoria/INDICE_EVIDENCIA.md`](../entrenamiento/auditoria/INDICE_EVIDENCIA.md) y en [`indice_evidencia.json`](../entrenamiento/auditoria/indice_evidencia.json). Los identificadores de evidencia de este documento (T01, V05, X01…) son los de ese índice.
+Fecha: 05/12/2026, hora de Guatemala. Corresponde al paso 6 del prompt maestro y a la «Entrega y aceptación» (§7) de los requisitos. Base: F7 se trabajó sobre el commit `a537acb` con sus cambios aún sin commit y quedó en el commit `4eada6e`. La evidencia de F7 que declara `"commit": "a537acb"` (V04–V08 y V18, este con `sin_commit` de 30 archivos) no fue generada por ese commit: los scripts que la produjeron no existen en él o difieren, y el índice lo dice fila por fila. Después del commit se repitieron con el árbol limpio la suite completa (S04), la jornada simulada (S01), la reproducción del entrenamiento (H01) y el clon limpio (V09 y V10); los JSON de S01, H01, V09 y V10 declaran `4eada6e` y `sin_commit: []`. Desde la revisión final cada script de evidencia registra además `sin_commit`, la lista de archivos con cambios sin commit al generarla (`[]` = árbol limpio). El índice de toda la evidencia, con el modo, la fecha, el commit y el comando de cada archivo, está en [`entrenamiento/auditoria/INDICE_EVIDENCIA.md`](../entrenamiento/auditoria/INDICE_EVIDENCIA.md) y en [`indice_evidencia.json`](../entrenamiento/auditoria/indice_evidencia.json). Los identificadores de evidencia de este documento (T01, V05, X01…) son los de ese índice.
 
 ## 1. La idea en una frase
 
@@ -35,12 +35,12 @@ La matriz parte de la investigación de la fase A. Incluye las correcciones de l
 |---|---|---|---|
 | A1 | Jornada con cambio de programa | ambos | **Sin red:** T11 (`test_c`: V0 a las 11:05, V1 a las 16:05, ambas conservadas) y T16 (V0 en horas cerradas, V1 en abiertas). **En vivo:** V05, el 05/12 tuvo V0 a las 18:42 y V1 a las 20:12, y el corte 20 se conserva bajo las dos versiones |
 | A2 | Medianoche | **parcial** | **Sin red:** T08, T10, T11 y el nuevo T09 (medianoche con la fuente tardía y el DAG real). **En vivo:** V04 cotejó el cambio de jornada con 0 diferencias. V08 muestra que el cierre de 23:00 del 04/12 llegó a las 02:05 por la fuente y que no hubo emisión del corte 0 el 05/12. Falta la decisión del equipo (§5) |
-| A3 | Fuentes tardías | ambos | **Sin red:** T09, T11 (`test_b`, `test_b2`) y T08. **En vivo:** V08 (00:05→02:05), V04 (horas 07 y 23 tardías) y V09, donde observar necesitó 2 intentos a las 09:05 |
-| A4 | Umbral exacto y superado | **superado:** ambos. **exacto:** simulado | **Sin red:** T08 (1.05 y 0.95 no alertan; 1.0501 da +5.01 %), T11, T01 y T12. **En vivo:** V04 tiene alertas a las 13:00 (+5.34 %), 22:00 (+9.49 %) y 23:00 (+7.13 %). El ±5.00 % exacto no se puede forzar en vivo |
+| A3 | Fuentes tardías | ambos | **Sin red:** T09, T11 (`test_b`, `test_b2`) y T08. **En vivo:** V08 (00:05→02:05), V04 (horas 07 y 23 tardías) y V10, donde en el cierre de las 10:05 (hora 09) observar necesitó 2 intentos y terminó a las 10:10 |
+| A4 | Umbral exacto y superado | **superado:** ambos. **exacto:** simulado | **Sin red:** T08 (1.05 y 0.95 no alertan; 1.0501 da +5.01 %), T11, T01 y T12. **En vivo:** V04 tiene alertas a las 13:00 (+5.34 %), 22:00 (+9.49 %) y 23:00 (+7.13 %), y V10 una en la pila desechable a las 09:00 del 05/12 (+5.88 %, con mensajes de alerta simulados). El ±5.00 % exacto no se puede forzar en vivo |
 | A5 | Segundo intento del mismo cierre | ambos | **Sin red:** T08 (`test_b`, todo `ya_hecho`) y T11 (`test_g`). **En vivo:** V02, con el proceso reiniciado y cinco `ya_hecho`, sin duplicados |
-| A6 | Persistencia de UMD | ambos | **Sin red:** T11 (`test_i`), T16 y T20. **En vivo:** V10. En la pila desechable se marcaron las horas 07 y 08 con el PUT del operador; un Host ajeno recibió 403. Tras un reinicio real las marcas siguen iguales, y el reporte de las 08:00 lleva «7) Última máquina despachada: MAG-B1» |
+| A6 | Persistencia de UMD | ambos | **Sin red:** T11 (`test_i`), T16 y T20. **En vivo:** V10. En la pila desechable se marcaron las horas 08 y 09 con el PUT del operador; un Host ajeno recibió 403. La 08 ya estaba cerrada: la consulta la muestra marcada después del cierre y su reporte archivado conserva «pendiente de selección». Tras un reinicio real las marcas siguen iguales, y el reporte de las 09:00 lleva «7) Última máquina despachada: MAG-B1» |
 | A7 | Excel | ambos | **Sin red:** T11 (`test_j` y el nuevo `test_j2`, que se omite con aviso si no hay Node), T18 y T19. **En vivo:** V04, con la columna Excel generada por el `export.js` que sirve la pila |
-| A8 | Operación sin pestaña abierta | ambos | **Sin red:** T11 (24 runs del DAG real) y T10. **En vivo:** V02, V09 y V10. En la pila desechable Airflow cerró las horas 07 y 08 sin navegador; el historial de los runs está exportado |
+| A8 | Operación sin pestaña abierta | ambos | **Sin red:** T11 (24 runs del DAG real) y T10. **En vivo:** V02, V09 y V10. En la pila desechable Airflow cerró las horas 08 y 09 sin navegador; el historial de los runs está exportado |
 | A9 | Fallo del LLM principal | **cubierto** (sin red y en vivo) | **Sin red:** T13 (429, timeout, 5xx/404, 401/402), T14 y T15. **En vivo:** V18, fallo real ante OpenRouter: id inexistente y espera agotada pasan al alterno claude-haiku-4.5; 3 de 3 casos correctos, US$ 0.016 |
 | A10 | Documentar qué requiere conectividad o credenciales | cubierto | §6 de este documento y la columna «conectividad · credenciales» del índice |
 | A11 | Modo histórico explícito sin credenciales | simulado | T01 (`test_full_day`), T17 y T20 (copia portátil sin servicio) |
@@ -50,8 +50,8 @@ La matriz parte de la investigación de la fase A. Incluye las correcciones de l
 | id | Requisito | Estado | Evidencia |
 |---|---|---|---|
 | R1 | (1) Arranque vacío: programa y posdespacho publicados, origen, huellas y 24 h | ambos | **Sin red:** T06 (`test_1`). **En vivo:** V01 (02/12). V09 repitió el caso desde almacenamiento vacío: `origen: arranque`, 1 completo, 3 pendientes, 2 vigilando |
-| R2 | (2) Archivo aún no publicado, DEM SNI en vivo, reinicio y búsqueda pendiente | ambos | **Sin red:** T06 (`test_2`) y T07, con reinicio dentro del mismo proceso. **En vivo:** V10 hizo un reinicio real de `pulso` en la pila desechable. El programa del 06/12 siguió pendiente con los mismos intentos y origen, y Operación siguió mostrando 8 horas de DEM SNI. V05 aporta un caso indirecto en la pila principal: el PD del 03/12 siguió pendiente a través de la recreación de las 09:49 |
-| R3 | (3) Archivo que aparece, conciliación repetida, una copia por versión, un reporte por destinatario | **sin red:** cubierto. **en vivo:** pendiente | **Sin red:** T07, con cierres reales de F4, un reinicio, el posdespacho que aparece y tres ciclos. Las tablas `cierre`, `reporte`, `mensajes`, `aviso` y `cierre_etapa` quedan iguales fila por fila. T06 (`test_3`) compara ahora también las tablas de F4. **En vivo:** V05 ya muestra las huellas de los reportes del 04/12 sin cambio. La pasada con PD20261204 es X01 |
+| R2 | (2) Archivo aún no publicado, DEM SNI en vivo, reinicio y búsqueda pendiente | ambos | **Sin red:** T06 (`test_2`) y T07, con reinicio dentro del mismo proceso. **En vivo:** V10 hizo un reinicio real de `pulso` en la pila desechable. El programa del 06/12 siguió pendiente con los mismos intentos y origen, y Operación siguió mostrando 9 horas de DEM SNI. V05 aporta un caso indirecto en la pila principal: el PD del 03/12 siguió pendiente a través de la recreación de las 09:49 |
+| R3 | (3) Archivo que aparece, conciliación repetida, una copia por versión, un reporte por destinatario | **sin red:** cubierto. **en vivo:** pendiente | **Sin red:** T07, con cierres reales de F4, un reinicio, el posdespacho que aparece y tres ciclos. Las tablas `cierre`, `reporte`, `mensajes`, `aviso` y `cierre_etapa` quedan iguales fila por fila. T06 (`test_3`) compara ahora también las tablas de F4. **En vivo:** V05 ya muestra las huellas de los reportes del 04/12 sin cambio. La pasada con PD20261204 es X01: la espera (`--esperar`) sigue en marcha, solo con GET sobre la pila principal, y cerrará la fila cuando el AMM publique el archivo |
 | R4 | (4) Revisión: versión anterior y sus emisiones consultables | ambos | **Sin red:** T06 (`test_4`) y T11 (`test_c`). **En vivo:** V05 (`version_anterior_consultable`) y V01 (tres versiones del 02/12) |
 | R5 | (5) Mismo DEM SNI en ambas pestañas, API, Excel y reporte, con cambio de jornada y cierre tardío | ambos | **Sin red:** T11 (`test_j`) y T19. **En vivo:** V04 cubre 17 horas sin diferencias, incluidas las 07 y 23 tardías y la columna del día anterior (`pron_prev`) |
 | R6 | Portal con fecha errónea o sin hoja conserva el pendiente | ambos | **Sin red:** T05, T04 y T06 (`test_5`), más el caso de T07. **En vivo:** V06. El AMM sirve `WEB04122026.xlsx` con contenido del 05/12; el archivo queda `pendiente/archivo_invalido` y no hay programa vigente |
@@ -63,11 +63,11 @@ La matriz parte de la investigación de la fase A. Incluye las correcciones de l
 
 | id | Requisito | Estado | Evidencia |
 |---|---|---|---|
-| P1 | Pruebas unitarias y de integración | cubierto (repetir tras el commit) | `python pruebas.py` descubre 22 módulos y 303 pruebas. Corrida completa sobre el árbol integrado (revisión final, 05/12): 303 OK, 0 fallos, 0 errores, 0 omitidas en 89.1 s, código 0, con la salida redirigida a un archivo en cp1252. Con `--sin-node`: 287 OK y 16 omitidas por Node en 66.4 s, código 0. Ninguna de las dos reescribió evidencia (`git status` y las huellas de `entrenamiento/auditoria/*.json` iguales antes y después). Repetirla sobre el commit de F7 es X04 |
-| P2 | Reproducción de extremo a extremo | ambos | **Producto:** T11 y S01 (jornada simulada). **Entrenamiento:** H01, con el completo APROBADO en 607.8 s y el rápido en 8.5 s |
-| P3 | Arranque documentado de Compose desde un clon limpio | en vivo (repetir tras el commit) | V09 (§4). La repetición con los cambios de F7 es X06 |
-| P4 | Tres predictores por separado en MLflow | ambos | H05 en el `mlflow.db` local y H06 en el MLflow de Compose, que incluye la línea base AMM / mediana. Lo comprueba T02 |
-| P5 | Dos LLM por separado; simulado aparte de real | ambos | S02, S03, V12–V17 y T02/T14. Un clon limpio ve las 12 corridas en «Pulso-Asistente», con los tags `modo`, `ronda` y `conjunto` |
+| P1 | Pruebas unitarias y de integración | cubierto | `python pruebas.py` descubre 22 módulos y 303 pruebas. Corrida completa sobre el commit de F7 (`4eada6e`, árbol limpio; S04): 303 OK, 0 fallos, 0 errores, 0 omitidas en 99.8 s, código 0. Con `--sin-node`: 287 OK y 16 omitidas por Node en 66.7 s, código 0. Antes, sobre el árbol integrado sin commit (revisión final), la suite dio 303 OK en 89.1 s con la salida redirigida a un archivo en cp1252, y con `--sin-node` 287 OK y 16 omitidas en 66.4 s; ninguna de esas dos corridas reescribió evidencia (`git status` y las huellas de `entrenamiento/auditoria/*.json` iguales antes y después) |
+| P2 | Reproducción de extremo a extremo | ambos | **Producto:** T11 y S01 (jornada simulada, regenerada sobre `4eada6e` sin cambiar sus datos). **Entrenamiento:** H01, sobre `4eada6e` con el árbol limpio: el completo APROBADO en 651.2 s y el rápido en 8.8 s |
+| P3 | Arranque documentado de Compose desde un clon limpio | en vivo | V09 (§4): clon limpio del commit de F7 (`4eada6e`, 182 archivos versionados, sin `.env`) con un solo comando; todo sano a los 39.7 s |
+| P4 | Tres predictores por separado en MLflow | ambos | H05 en el `mlflow.db` local y H06 en el MLflow de Compose, que incluye la línea base AMM / mediana. Lo comprueba T02. En el clon limpio de `4eada6e` el registro del servicio `modelos` dice «AMM / mediana: importada» (registro de servicios de la corrida, no versionado) |
+| P5 | Dos LLM por separado; simulado aparte de real | ambos | S02, S03, V12–V17 y T02/T14. El clon limpio de `4eada6e` importó las 12 corridas en «Pulso-Asistente» («12 corridas de evaluación (12 nuevas)» en el registro del servicio `modelos`, no versionado), con los tags `modo`, `ronda` y `conjunto` |
 | P6 | Descarga real con fecha publicada y almacenamiento vacío | en vivo | Igual que R1 (V01 y V09) |
 | P7 | Archivo pendiente que luego aparece | sin red cubierto; en vivo parcial | Igual que R2 y R3. **En vivo:** el PD del 03/12 (V05) apareció a las 12:26 con MAE de conciliación 7.645 MW. Falta el PD del 04/12 (X01) |
 | P8 | Libro inválido | ambos | Igual que R6 |
@@ -75,7 +75,7 @@ La matriz parte de la investigación de la fase A. Incluye las correcciones de l
 | P10 | Reinicio | ambos | **Sin red:** T07 y T11. **En vivo:** V02 (proceso nuevo) y V10 (reinicio de contenedor) |
 | P11 | Posdespacho tardío completa el histórico y preserva el reporte enviado | sin red cubierto; en vivo parcial | **Sin red:** T07: `real_horario(D)` es igual al posdespacho y el pronóstico preliminar de D+7 pasa de `None` a 24 valores, con los reportes intactos. **En vivo:** el 03/12 completó el histórico, pero ese día no tenía reportes. Lo que falta es X01 |
 | P12 | Fuente inaccesible: limitación y reintento pendiente | ambos | **Sin red:** T05, T12 y T13. **En vivo:** V07. Limitaciones en el §7 |
-| P13 | Simulado separado de la evidencia en vivo | cubierto | El índice y el campo `modo`, ahora también en `lightgbm_auditoria.json`, `sarimax_auditoria.json` y `openrouter_modelos.json`. Excepciones: V03, el cotejo de F6 que se conserva sin reescribir, y S01, que se regenera en X03 |
+| P13 | Simulado separado de la evidencia en vivo | cubierto | El índice y el campo `modo`, ahora también en `lightgbm_auditoria.json`, `sarimax_auditoria.json` y `openrouter_modelos.json`. Excepción: V03, el cotejo de F6 que se conserva sin reescribir. S01 ya lleva `generado`, `commit`, `sin_commit` y `comando`: se regeneró sobre `4eada6e` y `git diff` muestra solo esas 4 líneas agregadas |
 | P14 | Conservar las métricas realmente obtenidas | cubierto | H01 obtiene diferencia 0.0000 en los 29 MAE. Se conservan las rondas v1 y v2 del asistente (V12–V14). `test_e2e_cierre` ya no reescribe su evidencia salvo con `PULSO_EVIDENCIA=1`, y los scripts en vivo aceptan `--salida` con archivos fechados |
 
 ### 2.4 Otros requisitos (§2–§6)
@@ -95,7 +95,7 @@ La matriz parte de la investigación de la fase A. Incluye las correcciones de l
 | O10 | Disponibilidad y herramientas de los modelos | en vivo | V11 (lista pública) y V12–V16 (llamadas reales con herramientas) |
 | O11 | Registro de modelo, motivo, latencia y costo | ambos | T13 y V12–V16 |
 | O12 | Ambos LLM caídos → plantilla con datos | **cubierto** (sin red y en vivo) | T13 y T15. **En vivo:** V10, donde sin clave el asistente respondió en `plantilla` con `cifras_verificadas`, y V18 caso 3: con clave real y los dos ids inválidos responde la plantilla con 1,440.8 MW de la hora 09:00–10:00 GT y la línea `Fuente:` |
-| O13 | Tablero y cierre siguen sin LLM | en vivo | V10: sin clave, `/api/operacion` y el cierre de las 09:05 siguieron funcionando. No hay prueba sin red explícita (§7) |
+| O13 | Tablero y cierre siguen sin LLM | en vivo | V10: sin clave, `/api/operacion` y el cierre de las 10:05 (hora 09) siguieron funcionando. No hay prueba sin red explícita (§7) |
 | O14 | Captura guardada separada de datos del servicio | simulado | T17 y T20 |
 | O15 | Un dato ausente queda pendiente | ambos | **Sin red:** T09 (`Interconexion`: una interconexión nula o ausente queda `None` y no se guarda 0; una hora pasada sin DEM SNI queda vacía aunque el AMM rellene las demás con 0.0) y T08. **En vivo:** V08, donde el 0.0 de las 23:00 del 04/12 es un valor publicado por el AMM |
 
@@ -146,7 +146,7 @@ F7 se repartió en nueve líneas (A–I). Cada una tenía archivos propios y nin
    - el asistente sin clave;
    - el desmontaje.
 3. Comprobó que la pila principal siguió intacta: mismos contenedores, misma imagen y ningún reinicio.
-4. Generó V09 y V10.
+4. Generó V09 y V10 sobre `a537acb`. Después del commit de F7 la corrida se repitió sobre `4eada6e` con el árbol limpio y reemplazó los dos archivos; esa es la evidencia vigente (§4).
 
 **Línea E · Documentación y Compose para el clon limpio.**
 1. En `compose.yaml`:
@@ -164,7 +164,8 @@ F7 se repartió en nueve líneas (A–I). Cada una tenía archivos propios y nin
    - 5 grupos de resultados o experimentos de MLflow;
    - 6 pendientes.
 2. Comprobó que cada archivo existe y que su `modo` coincide con el índice.
-3. Agregó `modo` a `lightgbm_auditoria.json`, `sarimax_auditoria.json` y `openrouter_modelos.json` y a sus generadores, sin cambiar ninguna cifra.
+3. Después del commit de F7 el índice se regeneró con 52 filas: 22 módulos, 22 JSON, 5 grupos de resultados o experimentos de MLflow, la corrida completa de la suite (S04, antes la pendiente X04) y 2 pendientes (X01 y X05). Las pendientes X03 y X06 pasaron a S01, V09 y V10; sus ids no se reutilizan.
+4. Agregó `modo` a `lightgbm_auditoria.json`, `sarimax_auditoria.json` y `openrouter_modelos.json` y a sus generadores, sin cambiar ninguna cifra.
 
 **Línea G · Corredor único e higiene de la prueba de extremo a extremo.**
 1. `pruebas.py` corre todos los `test_*.py`, módulo por módulo, con un resumen y tiempos.
@@ -172,11 +173,14 @@ F7 se repartió en nueve líneas (A–I). Cada una tenía archivos propios y nin
 3. No escribe `.pyc` en el repositorio.
 4. `test_e2e_cierre.py` escribe su evidencia en el repositorio solo con `PULSO_EVIDENCIA=1`.
 5. La comprobación del Excel ya no se apaga en silencio: sin Node se omite con aviso.
+6. Después del commit de F7, `PULSO_EVIDENCIA=1 python pruebas.py test_e2e_cierre -q` regeneró S01 con el árbol limpio: agregó `generado`, `commit`, `sin_commit` y `comando`, y los datos de F4 quedaron iguales.
 
 **Línea H · MLflow desde un clon limpio y reproducción del entrenamiento.**
 1. `registro_mlflow.py inicializar` importa en «Pulso-Asistente» las 12 evaluaciones versionadas, con los tags `modo`, `ronda` y `conjunto`, y la línea base AMM / mediana en «Pulso - Demanda SNI». La importación es idempotente.
 2. `entrenamiento/reproducir.py` reentrena sin red en una carpeta temporal y compara contra lo versionado (H01).
 3. Lo verificó en un MLflow desechable: la primera corrida creó 12 corridas nuevas y la segunda, 0.
+4. El clon limpio de `4eada6e` lo confirmó: el registro del servicio `modelos` dice «AMM / mediana: importada» y «Pulso-Asistente: 12 corridas de evaluación (12 nuevas)». Ese registro de servicios no se versiona; V09 guarda solo el conteo de líneas y trazas por servicio.
+5. Después del commit, `reproducir.py` completo y `--rapido` se repitieron sobre `4eada6e` con el árbol limpio, con las mismas cifras (H01).
 
 **Revisión final (reparación).** Una revisión de todas las líneas encontró y corrigió, cada cosa con su prueba:
 1. `pruebas.py` terminaba con código 1 por `UnicodeEncodeError` al imprimir «→» cuando la salida no era UTF-8 (tubería, archivo, CI, Git Bash), aunque todo pasara; además repetía el `tearDownClass` de la última clase de cada módulo al empezar el siguiente. Nuevo `test_corredor.py`.
@@ -203,18 +207,20 @@ F7 se repartió en nueve líneas (A–I). Cada una tenía archivos propios y nin
 - La construcción en frío tomó 42 s para `Dockerfile` y 62 s para `Dockerfile.mlflow`. Un recién llegado descarga además la imagen de Airflow, unos 639 MB comprimidos.
 - La carpeta de esa prueba fue reescrita por otro paso mientras corría, así que la prueba se repitió.
 
-**Línea D (evidencia V09 y V10, 05/12/2026 08:26–09:10 GT, código de salida 0).**
+**Corrida vigente: clon limpio del commit de F7 (evidencia V09 y V10, 05/12/2026 09:55–10:10 GT, código de salida 0).** Los dos archivos declaran `"commit": "4eada6e"`, `sin_commit: []` y `completo: true`, sin errores ni `correccion_posterior`.
 
 | Paso | Resultado |
 |---|---|
-| Clon | 159 archivos versionados, sin `.env`, en 0.5 s |
-| `up -d --build` | Código 0 en 21.4 s. mlflow, modelos y pulso sanos a los 21.9 s, mcp a los 27.0 s y airflow a los 37.1 s |
-| Humo | `/docs` responde 200. `/openapi.json` tiene 27 rutas y 29 operaciones. `/api/days` devuelve `[]`. El tablero tiene la pestaña Asistente y `Cache-Control: no-cache`. Operación del 05/12 usa `WEB05122026V1.xlsx` con 8 horas de DEM SNI. El pronóstico tiene `source=amm`, el asistente `clave: false` y MLflow los tres modelos `operativo`. Airflow da token 201 y 401 con clave errónea; el DAG está activo, con `5 * * * *` y 0 errores de importación |
-| Cierres | El cierre de arranque (hora 07, DEM 1723.42184, igual que la pila principal) y el real de las 09:05 (hora 08, observar con 2 intentos) terminaron con las cinco etapas ok |
-| Desmontaje | `down` en 5.8 s, sin contenedores, volúmenes, redes ni imágenes del proyecto |
+| Clon | 182 archivos versionados de `4eada6e`, sin `.env` y sin cambios sin commit, en 0.5 s |
+| `up -d --build` | Código 0 en 23.9 s. mlflow, modelos y pulso sanos a los 24.5 s, mcp a los 29.5 s y airflow a los 39.7 s |
+| Humo | `/docs` responde 200. `/openapi.json` tiene 27 rutas y 29 operaciones. `/api/days` devuelve `[]`. El tablero tiene la pestaña Asistente y `Cache-Control: no-cache`. Operación del 05/12 usa `WEB05122026V1.xlsx` con 9 horas de DEM SNI. El pronóstico tiene `source=amm`, el asistente `clave: false` y MLflow los tres modelos `operativo`. Airflow da token 201 y 401 con clave errónea; el DAG está activo, con `5 * * * *` y 0 errores de importación |
+| MLflow | El registro del servicio `modelos` dice «AMM / mediana: importada» y «Pulso-Asistente: 12 corridas de evaluación (12 nuevas)»: la importación de la línea H funciona desde un clon limpio. Es el registro de servicios de la corrida, que no se versiona; V09 guarda solo el conteo de líneas y trazas por servicio |
+| Cierres | El cierre de arranque (hora 08, DEM SNI 1727.31, desvío +3.76 %) y el real de las 10:05 (hora 09, observar con 2 intentos, desvío +5.88 % con alerta simulada) terminaron con las cinco etapas ok |
+| Reinicio (V10) | `restart pulso` con código 0 en 1.7 s, sano a los 7.2 s. La cola, el origen, el programa del 06/12 pendiente y las marcas de UMD de las horas 08 y 09 quedaron iguales |
+| Desmontaje | `down` en 6.1 s, sin contenedores, volúmenes, redes ni imágenes del proyecto |
 | Pila principal | Mismos contenedores y arranques, misma imagen, `RestartCount` 0 |
 
-Esa corrida construyó solo el commit `a537acb`. Los cambios de F7 en `compose.yaml`, `.dockerignore`, `Dockerfile.mlflow` y `registro_mlflow.py` se verificaron por separado en contenedores desechables (líneas E y H). Repetir el clon limpio sobre el commit de F7 es X06.
+**Corrida anterior (historial): clon de `a537acb`, 05/12/2026 08:26–09:10 GT.** 159 archivos versionados; `up` en 21.4 s y todo sano a los 37.1 s; cierres de las horas 07 y 08; `down` en 5.8 s. Construyó solo `a537acb`, sin los cambios de F7 en `compose.yaml`, `.dockerignore`, `Dockerfile.mlflow` y `registro_mlflow.py` (verificados entonces por separado en contenedores desechables, líneas E y H), y su V09 llevaba `correccion_posterior`. La corrida sobre `4eada6e` reemplazó los dos archivos.
 
 ## 5. Medianoche: hallazgo y decisión del equipo
 
@@ -257,7 +263,7 @@ Esa corrida construyó solo el commit `a537acb`. Los cambios de F7 en `compose.y
 | Prueba o script | Red | Clave | Docker | Node | Costo |
 |---|---|---|---|---|---|
 | `python pruebas.py` (22 módulos, 303 pruebas; requiere `pip install -r requirements-comparacion.txt`, que agrega MLflow a `requirements.txt`) | no | no | no | sí, para 16 pruebas de 5 módulos (`--sin-node` las omite y las lista) | — |
-| `PULSO_EVIDENCIA=1 python pruebas.py test_e2e_cierre` (regenera S01) | no | no | no | obligatorio | — |
+| `PULSO_EVIDENCIA=1 python pruebas.py test_e2e_cierre -q` (regenera S01) | no | no | no | obligatorio | — |
 | `python entrenamiento/reproducir.py [--rapido]` | no (sockets bloqueados) | no | no | no | ≈10 min o ≈10 s de CPU |
 | `lightgbm_auditoria.py`, `sarimax_auditoria.py` | no | no | no | no | — |
 | `python entrenamiento/evaluar_llm.py --modo simulado` | no | no | no | no | — |
@@ -292,7 +298,7 @@ Esa corrida construyó solo el commit `a537acb`. Los cambios de F7 en `compose.y
 - **Ruido del MCP.** El contenedor registra un `ClosedResourceError` por consulta al cerrar la sesión (`DELETE /mcp` 200). No afecta las respuestas.
 
 **MLflow**
-- La pila principal verá las corridas importadas solo cuando se reconstruya el servicio `modelos`.
+- La pila principal verá las corridas importadas solo cuando se reconstruya el servicio `modelos`. En el clon limpio de `4eada6e` ya se importaron (§4).
 - Las corridas duplicadas «sin-commit» siguen en el `mlflow.db` local, que git ignora.
 - `entrenamiento/evaluar_llm.py` ya no puede correr dentro de la imagen, porque `.dockerignore` excluye las pruebas. Se corre localmente.
 
@@ -303,9 +309,9 @@ Esa corrida construyó solo el commit `a537acb`. Los cambios de F7 en `compose.y
 - En T07 los tres ciclos de recuperación llaman a `ar.ciclo` directamente, no por la etapa `recuperar`, y el reinicio ocurre dentro del mismo proceso.
 
 **Evidencia**
-- V09 lleva `correccion_posterior`: dos campos de resumen se recalcularon tras corregir dos filtros del script, y los datos crudos no cambiaron. V08 lleva otra: dos conclusiones reescritas como hipótesis, sin cambiar datos.
-- La evidencia nueva de F7 (H01, V04–V10) declara `commit` `a537acb`, pero se generó con scripts que no están en ese commit o que difieren. El índice lo marca fila por fila; la forma limpia de cerrarlo es volver a generarla después del commit de F7 (§10).
-- V03 (F6) no tiene `modo` y S01 (F4) no tiene `generado` ni `commit`.
+- V08 lleva `correccion_posterior`: dos conclusiones reescritas como hipótesis, sin cambiar datos. La V09 vigente, sobre `4eada6e`, ya no lleva ninguna (la de `a537acb` sí la llevaba).
+- V04–V08 declaran `commit` `a537acb`, pero se generaron con scripts que no están en ese commit o que difieren. El índice las marca fila por fila. V18 también declara `a537acb`, con 30 archivos en `sin_commit`, entre ellos su propio script. V04, V05 y V08 no se pueden repetir igual, porque dependen del estado de la pila principal del 04–05/12. V06 depende de que el AMM siga sirviendo `WEB04122026.xlsx` con el programa de otro día; a las 09:55 del 05/12 aún lo servía, según la cola de V09. V06, V07 (proxy muerto y base temporal, sin la pila principal) y V18 (necesita la clave y cuesta ≈US$ 0.016) se podían regenerar sobre `4eada6e`, pero no se regeneraron. H01, V09 y V10, que tenían la misma marca, ya se regeneraron sobre `4eada6e` con `sin_commit: []`.
+- V03 (F6) no tiene `modo`.
 - `aceptacion_recuperacion_vivo.py` escribe su JSON con fin de línea CRLF.
 - Algunos `modo` en vivo son descriptivos y no siguen la lista corta: V06, V11 y V18.
 
@@ -319,8 +325,8 @@ python pruebas.py
 python pruebas.py --sin-node
 python pruebas.py test_medianoche test_aceptacion_recuperacion
 
-# Evidencia simulada de la jornada (solo cuando se quiera reescribir el archivo versionado)
-PULSO_EVIDENCIA=1 python pruebas.py test_e2e_cierre
+# Evidencia simulada de la jornada (solo cuando se quiera reescribir el archivo versionado; S01 se regeneró así sobre 4eada6e)
+PULSO_EVIDENCIA=1 python pruebas.py test_e2e_cierre -q
 
 # Reproducción del entrenamiento sin red (≈10 min; --rapido ≈10 s)
 python entrenamiento/reproducir.py
@@ -330,13 +336,15 @@ python entrenamiento/reproducir.py --rapido
 ```bash
 # En vivo, solo GET sobre la pila en marcha (127.0.0.1:8000)
 python entrenamiento/auditoria/cotejo_salidas.py --dia 2026-12-04 --guardar --salida entrenamiento/auditoria/evidencia_cotejo_salidas_20261204.json
+# X01 (pendiente): espera el PD del 04/12; esta espera está en marcha y cerrará X01 cuando el AMM publique el archivo
 python entrenamiento/auditoria/aceptacion_recuperacion_vivo_2a5.py --esperar --hasta 20:00 --cada 300
 
 # En vivo con base temporal (no toca la pila)
 python entrenamiento/auditoria/aceptacion_recuperacion_vivo.py 2026-12-02
 HTTPS_PROXY=http://127.0.0.1:9 HTTP_PROXY=http://127.0.0.1:9 python entrenamiento/auditoria/aceptacion_recuperacion_vivo.py 2026-12-04 --repeticiones 3 --salida <archivo nuevo> --modo "en vivo (red bloqueada a propósito)"
 
-# Pila desechable desde un clon limpio (Docker; no toca la pila principal)
+# Pila desechable desde un clon limpio del último commit (Docker; no toca la pila principal).
+# El mismo día reemplaza V09/V10 solo con --sobrescribir; otro día genera archivos con otra fecha.
 python entrenamiento/auditoria/pila_desechable.py --carpeta <carpeta nueva fuera del repo> --proyecto pulso-f7 --puertos 200 --esperar-cierre auto
 
 # Con clave de OpenRouter (cuesta centavos)
@@ -358,9 +366,9 @@ Para comprobar el índice (que cada archivo existe y que su `modo` coincide), us
 - **¿Cómo saben que conciliar el posdespacho no cambia lo que ya se envió?**
   - `test_aceptacion_recuperacion` cierra horas reales, reinicia, publica el posdespacho y corre tres ciclos. Las tablas de cierre, reporte, mensajes y avisos quedan iguales fila por fila, con un solo mensaje por destinatario.
   - Las mutaciones a propósito (un mensaje duplicado, una cola borrada) hacen fallar la prueba.
-  - En vivo, las huellas de los 17 reportes y 44 mensajes del 04/12 se compararán cuando el AMM publique el PD (X01).
+  - En vivo, las huellas de los 17 reportes y 44 mensajes del 04/12 se compararán cuando el AMM publique el PD (X01, pendiente; la espera está en marcha).
 - **¿Arranca desde un clon limpio?**
-  - Sí: `docker compose up -d --build`, sin `.env`. Todo queda sano en 37 s con imágenes en caché, y el primer cierre corre al arrancar.
+  - Sí: `docker compose up -d --build`, sin `.env`. En el clon limpio del commit de F7 (`4eada6e`) todo quedó sano a los 39.7 s con imágenes en caché, el primer cierre corrió al arrancar y MLflow importó la línea base AMM y las 12 evaluaciones del asistente.
   - Lo probamos en una pila desechable con otro nombre de proyecto y otros puertos, y la pila principal no se tocó.
 - **¿Qué pasa si el AMM está caído?**
   - La fecha queda `pendiente` con `error_acceso`, y los reintentos se espacian: 263 s, 581 s, 1182 s.
@@ -373,15 +381,18 @@ Para comprobar el índice (que cada archivo existe y que su `modo` coincide), us
 1. Corte 0 con la hora 23 tardía: (a), (b) o (c) (§5, decisión 1). La recomendación es (a) ahora y (b) si se repite.
 2. Incidencias duplicadas a las 00:35 (§5, decisión 2).
 3. Mostrar la interconexión neta en las horas de exportación (§5, decisión 3).
-4. Regenerar `evidencia_cierre_simulado.json` después del commit de F7, para que lleve `generado`, `commit` y `comando` (X03).
-5. Aceptar V09 con su `correccion_posterior` o repetir la corrida, que en todo caso conviene repetir sobre el commit de F7 (X06).
-6. Aceptar los `modo` descriptivos fuera de la lista corta, o renombrarlos:
+4. Aceptar los `modo` descriptivos fuera de la lista corta, o renombrarlos:
    - «en vivo (AMM real, base temporal desechable; sin tocar la pila principal)»;
    - «en vivo (lista pública de OpenRouter, sin clave)»;
    - el del respaldo LLM.
-7. Si `--sin-node` debe seguir ocultando Node aunque esté instalado.
-8. Si el script del respaldo LLM debe leer `.env` como respaldo o solo el entorno.
-9. Si un id de modelo inválido (HTTP 400) debe clasificarse como «indisponible» en lugar de «error».
-10. Si el ruido `ClosedResourceError` del MCP se acepta documentado o se silencia.
-11. Cuándo reconstruir la pila principal para aplicar los cambios de F7: `compose.yaml`, la imagen de MLflow y la importación de evidencia. Recrea `mlflow` y `mcp`.
-12. Después del commit de F7, volver a generar la evidencia que hoy declara `a537acb` sin serlo, para que `commit` y `sin_commit: []` la identifiquen: como mínimo `python entrenamiento/reproducir.py --rapido` (H01) y X06 (V09/V10); las de la pila principal del 04–05/12 (V04–V08) no se pueden repetir igual y quedan marcadas en el índice.
+5. Si `--sin-node` debe seguir ocultando Node aunque esté instalado.
+6. Si el script del respaldo LLM debe leer `.env` como respaldo o solo el entorno.
+7. Si un id de modelo inválido (HTTP 400) debe clasificarse como «indisponible» en lugar de «error».
+8. Si el ruido `ClosedResourceError` del MCP se acepta documentado o se silencia.
+9. Cuándo reconstruir la pila principal para aplicar los cambios de F7: `compose.yaml`, la imagen de MLflow y la importación de evidencia. Recrea `mlflow` y `mcp`. Es decisión del equipo; el clon limpio de `4eada6e` ya mostró que esos cambios arrancan.
+
+Resueltas después del commit de F7 (`4eada6e`, árbol limpio):
+- `evidencia_cierre_simulado.json` ya lleva `generado`, `commit`, `sin_commit` y `comando` (antes X03; ahora S01).
+- El clon limpio se repitió sobre el commit de F7 y V09 ya no lleva `correccion_posterior` (antes X06).
+- H01, V09 y V10, que declaraban `a537acb` sin serlo, se regeneraron con `sin_commit: []`. V04, V05 y V08 dependen del estado de la pila principal del 04–05/12 y no se pueden repetir igual. V06 (mientras el AMM siga sirviendo `WEB04122026.xlsx` con el programa de otro día), V07 (proxy muerto y base temporal) y V18 (necesita la clave y cuesta ≈US$ 0.016) se podían repetir sobre `4eada6e`, pero no se repitieron. Todas quedan marcadas en el índice.
+- La suite completa se repitió sobre el commit (antes X04; ahora S04).

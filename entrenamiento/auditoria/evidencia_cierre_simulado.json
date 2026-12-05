@@ -1,5 +1,9 @@
 {
  "modo": "simulado",
+ "generado": "2026-12-05T09:58:23-06:00",
+ "commit": "4eada6e",
+ "sin_commit": [],
+ "comando": "PULSO_EVIDENCIA=1 python pruebas.py test_e2e_cierre -q",
  "descripcion": "Jornada 29/11/2026 con el navegador cerrado: DAG real + cliente real contra el servicio (fastapi.testclient, base temporal); fuente del AMM simulada con historico.csv y los libros WEB28112026V1/WEB29112026V1; clima de historico.csv; WhatsApp simulado.",
  "generado_por": "test_e2e_cierre.py",
  "ejecuciones": 24,

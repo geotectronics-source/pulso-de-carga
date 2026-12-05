@@ -37,7 +37,7 @@
   ];
   const tech=palette.slice(0,7);
   const LABEL={sin:"sin medición",vivo:"en vivo",medida:"medida",congelada:"congelada",reportada:"reportada",alerta:"alerta",tardia:"tardía"};
-  const MEANING={sin:"sin dato del AMM",vivo:"medición del AMM sin cierre",medida:"medición de la captura sin cierre",congelada:"valores fijados por el cierre",
+  const MEANING={sin:"sin dato del AMM",vivo:"medición del AMM sin cierre",medida:"medición de la captura; la captura no registra su cierre",congelada:"valores fijados por el cierre",
     reportada:"reporte creado",alerta:"desvío mayor a ±5 % frente al programa al cierre",tardia:"cerrada tarde; sus mensajes no se enviaron"};
   // Estados de mensaje del cierre (cierre_horario.py) con el texto de §5: simulación, aceptación del proveedor, entrega.
   const MSG={simulado:["SIMULADO","simulado"],pendiente:["pendiente de envío","pendiente"],en_proceso:["en envío","pendiente"],
@@ -256,7 +256,8 @@
   const umdText=u=>u?[u.nemo,u.planta,fmt(u.potencia_mw)+" MW",usd(u.costo_usd_mwh)].join(" · "):"pendiente de selección";
   function renderUnits(){
     const group=selectedGroup(), mark=currentMark(), c=cierre(hour);
-    say("opGroup",group?group.label+" · "+hh(group.start)+":00–"+hh(group.end)+":59":"Lista de mérito pendiente");
+    // Bloque de la LDM con los números del AMM: «Demanda máxima · Horas 19–21 · 18:00–21:00» (una sola: «Hora N · …»).
+    say("opGroup",group?group.label+" · "+(group.start===group.end?label(group.start):"Horas "+(group.start+1)+"–"+(group.end+1)+" · "+hh(group.start)+":00–"+hh(group.end+1)+":00"):"Lista de mérito pendiente");
     say("opFile",model?.plan?model.plan.file+" · "+(group?.units.length??0)+" unidades · LDM del programa vigente"+(c?.archivo&&c.archivo!==model.plan.file?" · el cierre de esta hora usó "+c.archivo:""):"Sin programa para la fecha seleccionada.");
     const picked=mark&&group?.units[mark.position-1];
     const unit=picked&&picked[0]===mark.nemo?picked:null, sent=c?.umd;
@@ -270,7 +271,7 @@
     let text=label(hour)+" GT · "+(unit?"UMD #"+mark.position+" · "+mark.nemo+" · "+unit[1]+" · "+fmt(unit[2])+" MW · "+usd(unit[3])+" · "+at(mark.marked):sent?"UMD del cierre · "+umdText(sent):"UMD pendiente de selección")+storageNote;
     const d=selected();
     if(c&&unit&&sent?.nemo!==unit[0])text+=" · El reporte de esta hora salió con «"+(sent?.nemo||"pendiente de selección")+"» y no se reenvía.";
-    else if(!frozen(hour)&&d&&isOpen(d,hour))text+=" · Se reporta con el cierre de las "+hh((hour+1)%24)+":05 GT.";
+    else if(!frozen(hour)&&d&&isOpen(d,hour))text+=" · Se reporta con el cierre de las "+hh((hour+1)%24)+":05 GT"+(hour===23?" del día siguiente":"")+".";
     // Guardando… o el error de la última marca de esta hora: un refresco no los borra.
     if(markNote?.d===d&&markNote.h===hour)text=markNote.text;
     say("opMark",text);
@@ -380,7 +381,8 @@
       const s=estado(h), c=frozen(h), bits=[label(h)+" GT",LABEL[s]];
       if(c?.desvio_texto!=null)bits.push("desvío "+c.desvio_texto+" %");
       if(c?.tardio&&s!=="tardia")bits.push("cierre tardío");
-      if(!c&&s!=="sin"&&d&&!isOpen(d,h))bits.push("sin cierre congelado");
+      // Sin el estado del cierre (copia sin cierres o servicio sin respuesta) no se afirma que no hubo cierre.
+      if(!c&&s!=="sin"&&d&&!isOpen(d,h))bits.push(model?.cierres===undefined?(portable?"cierre no incluido en la copia":"estado del cierre no disponible"):"sin cierre congelado");
       return node("button",{type:"button",class:"opHourChip","data-estado":s,"data-hour":h,"aria-pressed":String(h===hour),title:bits.join(" · "),"aria-label":bits.join(" · ")},
         node("b",{text:String(h+1)}),node("small",{text:LABEL[s]}));
     }));

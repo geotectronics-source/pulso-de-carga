@@ -59,10 +59,11 @@ function deviation(r) {
   return {text:(r.deviation_text??pctText(r.actual,r.program))+" %",alert:r.alert??exceeded(r.actual,r.program),closed:r.program_ref==="cierre"};
 }
 // Lecturas hasta el corte. En una jornada archivada se agregan las horas congeladas después del último guardado
-// (la 23 cierra a las 00:05 del día siguiente). La comparten la pestaña Pronóstico y el Excel.
-function knownReadings(day,cut,archived) {
-  const list=day.readings.slice(0,cut);
-  if(archived&&cut===day.readings.length)for(let h=cut;h<24;h++){
+// (la 23 cierra a las 00:05 del día siguiente): en la pestaña, solo las anteriores al corte (el corte 24:00 las
+// incluye todas y el 23:00 no da por medida la Hora 24); en el Excel (whole), todas desde el último guardado.
+function knownReadings(day,cut,archived,whole=false) {
+  const n=day.readings.length, list=day.readings.slice(0,cut);
+  if(archived&&cut>=n)for(let h=n;h<(whole?24:cut);h++){
     const c=day.cierres?.[h];
     if(c)list[h]={hour:h,actual:c.real,program:c.programa?.local,program_ref:"cierre",program_file:c.archivo,deviation_text:c.desvio_texto,alert:c.alerta};
   }
@@ -91,16 +92,18 @@ function advanceNotices(pre,adjusted,program) {
   }
   return items;
 }
+// Las gráficas de mañana y de los modelos siguen la convención de «Demanda de hoy» (app.js) y del AMM: cada valor
+// horario se dibuja al final de su hora (la Hora N del AMM en N:00); el eje es la hora de reloj.
 function nextChart(series) {
   const known=series.filter(s=>s.values);
   if(!known.length)return "";
   const vals=known.flatMap(s=>s.values),low=Math.floor(Math.min(...vals)/100)*100;
   const high=Math.max(low+200,Math.ceil(Math.max(...vals)/100)*100);
-  const x=h=>64+964*h/23,y=v=>206-168*(v-low)/(high-low);
-  let s='<svg viewBox="0 0 1060 244" role="img" aria-label="Pronósticos horarios y programa para mañana">';
+  const x=t=>64+964*t/24,y=v=>206-168*(v-low)/(high-low);
+  let s='<svg viewBox="0 0 1060 244" role="img" aria-label="Pronósticos horarios y programa para mañana; cada valor al final de su hora (la Hora 1 · 00:00–01:00 en 01:00)">';
   for(let v=low;v<=high;v+=100)s+='<path d="M64 '+y(v)+' H1028" stroke="#dce5df"/><text x="54" y="'+(y(v)+4)+'" text-anchor="end" fill="#496763" font-size="12">'+v+'</text>';
-  for(const h of [0,3,6,9,12,15,18,21,23])s+='<text x="'+x(h)+'" y="232" text-anchor="middle" fill="#496763" font-size="12">'+hour(h)+'</text>';
-  for(const c of known)s+='<polyline points="'+c.values.map((v,h)=>x(h)+','+y(v)).join(" ")+'" fill="none" stroke="'+c.color+'" stroke-width="3" stroke-dasharray="'+(c.dash||'')+'"/>';
+  for(const t of [1,3,6,9,12,15,18,21,24])s+='<text class="tick" x="'+x(t)+'" y="232" text-anchor="middle" fill="#496763" font-size="12">'+hour(t)+'</text>';
+  for(const c of known)s+='<polyline points="'+c.values.map((v,h)=>x(h+1)+','+y(v)).join(" ")+'" fill="none" stroke="'+c.color+'" stroke-width="3" stroke-dasharray="'+(c.dash||'')+'"/>';
   return s+'</svg>';
 }
 let lastCutKey="", previousChoice="";
@@ -157,15 +160,16 @@ function renderModels(event,plan) {
   const values=curves.flat().filter(Number.isFinite);
   if(!values.length){byId("modelPlot").innerHTML="";return;}
   const low=Math.floor(Math.min(...values)/100)*100, high=Math.max(low+100,Math.ceil(Math.max(...values)/100)*100);
-  const x=i=>62+960*i/(count-1),y=v=>196-156*(v-low)/(high-low);
-  const axis=(v,h)=>'<text x="'+v+'" y="224" text-anchor="middle">'+hour(h%24)+'</text>';
-  let svg='<svg viewBox="0 0 1060 242" role="img" aria-label="Pronósticos por modelo, en MW">';
+  // Eje en horas de reloj desde el corte (t = 0) hasta las 24:00 de mañana (t = count); el valor i (hora from+i) va en x(i+1).
+  const x=t=>62+960*t/count,y=v=>196-156*(v-low)/(high-low);
+  const axis=t=>'<text x="'+x(t)+'" y="224" text-anchor="middle">'+(t===count?"24:00":hour((from+t)%24))+'</text>';
+  let svg='<svg viewBox="0 0 1060 242" role="img" aria-label="Pronósticos por modelo, en MW; cada valor al final de su hora">';
   for(let v=low;v<=high;v+=100)svg+='<path d="M62 '+y(v)+' H1022" stroke="#dce5df"/><text x="52" y="'+(y(v)+4)+'" text-anchor="end">'+v+'</text>';
   svg+='<path d="M'+x(split)+' 26 V200" stroke="#506773" stroke-dasharray="3 3"/><text x="'+(x(split)+4)+'" y="22">Mañana</text>';
-  for(let i=0;i<count;i++)if((from+i)%6===0||i===count-1)svg+=axis(x(i),from+i);
+  for(let t=0;t<=count;t++)if((from+t)%6===0||t===count)svg+=axis(t);
   curves.forEach((c,k)=>{
     let path="",connected=false;
-    c.forEach((v,i)=>{if(Number.isFinite(v)){path+=(connected?" L":" M")+x(i)+" "+y(v);connected=true;}else connected=false;});
+    c.forEach((v,i)=>{if(Number.isFinite(v)){path+=(connected?" L":" M")+x(i+1)+" "+y(v);connected=true;}else connected=false;});
     svg+='<path d="'+path+'" fill="none" stroke="'+colors[k]+'" stroke-width="3"/>';
   });
   byId("modelPlot").innerHTML=svg+"</svg>";

@@ -60,8 +60,9 @@ function exportBook(day,cut,selectedIssue) {
   const label=amm?"DEM SNI · AMM":day.source==="synthetic"?"Sintéticos":day.simulated?"Reproducción":"Operativa";
   // Horas congeladas: programa al cierre y desvío del reporte; las demás, programa vigente (u original fuera del AMM).
   const log=[["Corte consultado (GT)","Objetivo (GT)","Fin objetivo (GT)","Hora AMM","Emisión a 1 h (GT)","Programa (MW)","Referencia del programa","Archivo del programa","Versión del archivo","Real conocido (MW)","Pronóstico a 1 h (MW)","Desvío (%)",amm?"Alerta >5 % (cierre)":"Aviso observado >5 %","Reporte y mensajes","Datos"]];
-  // Misma lista que la pestaña: en una jornada archivada suma las horas congeladas tras el último guardado (p. ej. la 23).
-  const readings=knownReadings(day,cut,day.archived===true||day.connection==="archived");
+  // Lecturas de la pestaña; en una jornada archivada, la hoja Jornada suma todas las horas congeladas tras el último
+  // guardado (p. ej. la Hora 24) aunque el corte elegido sea anterior: el libro se descarga desde un corte con emisión.
+  const readings=knownReadings(day,cut,day.archived===true||day.connection==="archived",true);
   day.program.forEach((value,h)=>{
     const r=readings[h]??null, c=closed(h), d=deviation(r);
     const issuance=availableIssues(day,h).at(-1);

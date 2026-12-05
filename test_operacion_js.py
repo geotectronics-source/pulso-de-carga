@@ -224,8 +224,13 @@ const scenarios={
     setHourByHand(5);
     check("hora pasada sin cierre",$("opCierre").textContent.includes("Sin cierre congelado"),$("opCierre").textContent);
     check("hora pasada sin cierre: aria-label",$("opHours").children[5].getAttribute("aria-label").includes("sin cierre congelado"));
+    check("LDM con las horas del AMM (bloque media)",$("opGroup").textContent==="Demanda media · Horas 1–18 · 00:00–18:00",$("opGroup").textContent);
+    setHourByHand(23);
+    check("LDM con las horas del AMM (bloque mínima, hasta 24:00)",$("opGroup").textContent==="Demanda mínima · Horas 22–24 · 21:00–24:00",$("opGroup").textContent);
+    check("Hora 24: se reporta a las 00:05 del día siguiente",$("opMark").textContent.includes("Se reporta con el cierre de las 00:05 GT del día siguiente."),$("opMark").textContent);
     $("opHours").dispatch("click",{target:$("opHours").children[19].children[0]});
     check("clic en la cinta elige la hora",$("opHour").value==="19");
+    check("LDM con las horas del AMM (bloque máxima)",$("opGroup").textContent==="Demanda máxima · Horas 19–21 · 18:00–21:00",$("opGroup").textContent);
     const before=calls.filter(x=>x.method==="PUT").length;
     const tdText=$("opUnits").children[0].children[1];
     $("opUnits").dispatch("click",{target:tdText});await flush();
@@ -394,6 +399,8 @@ const scenarios={
     check("portátil: chip de captura con fecha, hora y fuente",$("opUpdated").textContent.startsWith("Captura guardada · 2026-12-03 20:41 GT · AMM (copia incluida en el tablero)"),$("opUpdated").textContent);
     check("portátil: cinta «medida»",chips()[10]==="medida"&&chips()[20]==="sin",chips().join(","));
     check("portátil: tarjeta explica que falta el servicio",$("opCierre").textContent.includes("Esta copia no incluye el estado del cierre"),$("opCierre").textContent);
+    const chip10=$("opHours").children[10].getAttribute("aria-label");
+    check("portátil sin cierres: la cinta no afirma «sin cierre congelado»",chip10.includes("cierre no incluido en la copia")&&!chip10.includes("sin cierre congelado"),chip10);
     const amm=$("opAmm");amm.open=true;amm.dispatch("toggle");await flush();
     check("portátil: AMM con nota y sin consultas",$("opAmmBody").textContent.includes("Solo con el servicio de Pulso")&&calls.length===0,$("opAmmBody").textContent);
     confirmAnswer=true;clickPick(0);await flush();

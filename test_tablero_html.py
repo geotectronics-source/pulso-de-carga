@@ -52,6 +52,24 @@ class IndexHtml(unittest.TestCase):
         self.assertRegex(INDEX, r'<main id="asistente" hidden')
         self.assertRegex(INDEX, r'<main id="operacion" hidden')
 
+    def test_leyenda_de_la_grafica_de_hoy(self):
+        """La leyenda bajo «Demanda de hoy» describe la convención del AMM (Opción A), no la del inicio del intervalo.
+        Solo lee index.html: corre también con --sin-node."""
+        leyenda = re.search(r'<p class="opCaption" id="plotCaption">([^<]+)</p>', INDEX).group(1)
+        self.assertIn("al final de su hora", leyenda)
+        self.assertIn("la Hora 1 · 00:00–01:00 en 01:00 y la Hora 24 · 23:00–24:00 en 24:00; en 00:00, la Hora 24 del día anterior", leyenda)
+        # La hora que termina en el corte cae sobre la línea cuando ya tiene medición (el DEM SNI llega minutos después).
+        self.assertIn("cae sobre su línea en cuanto se publica su medición", leyenda)
+        self.assertNotIn("inicio", leyenda)
+        self.assertNotIn("la última hora cerrada cae", leyenda)
+        self.assertRegex(INDEX, r'<label for="slider">Corte</label><input type="range" min="0" max="24" id="slider"')
+        self.assertRegex(INDEX, r'<span id="forecastKey"><i class="line forecast"></i>Proyección del corte</span>')
+
+    def test_programa_de_manana_con_las_horas_del_amm(self):
+        """El formulario del programa de mañana nombra las 24 horas como el resto de la pestaña (Hora 1..24)."""
+        self.assertIn("24 valores en MW, de la Hora 1 · 00:00–01:00 a la Hora 24 · 23:00–24:00", INDEX)
+        self.assertNotIn("de 00 a 23 h", INDEX)
+
     def test_asistente_accesible(self):
         main = re.search(r'<main id="asistente".*?</main>', INDEX, re.S).group(0)
         self.assertRegex(main, r'<label for="aiQuestion">')
@@ -227,11 +245,14 @@ class RotuloDeLaHora(unittest.TestCase):
             html = Path(train.write_portable(out=Path(tmp) / "Demo_Pulso.html")).read_text(encoding="utf-8")
         for texto in ("function hourLabel(", "Hora AMM (fin del intervalo)", "en curso · parcial AMM", "AMM consolidado",
                       '"Hora AMM"', "hora del AMM (fin del intervalo)",
-                      # Pronóstico dibuja al inicio del intervalo y lo dice; a las 00:xx Operación avisa la Hora 1 en curso
-                      "Cada valor horario se dibuja al inicio de su intervalo (00:00 = Hora 1 del AMM, 00:00–01:00)",
-                      "Cada valor se dibuja al inicio de su intervalo (00:00 = Hora 1 del AMM)",
+                      # Opción A: Pronóstico también dibuja al final de la hora y lo dice (leyenda y <title> del SVG);
+                      # a las 00:xx Operación avisa la Hora 1 en curso
+                      "Cada valor horario se dibuja al final de su hora, como la gráfica del AMM y el cubrimiento de Operación",
+                      "Cada valor se dibuja al final de su hora, como la gráfica del AMM",
                       "está en curso: elige esa fecha para ver su generación parcial"):
             self.assertIn(texto, html)
+        for viejo in ("al inicio de su intervalo", "Hora de corte</label>", "la última hora cerrada cae sobre su línea", "de 00 a 23 h"):
+            self.assertNotIn(viejo, html)
 
 
 @unittest.skipUnless(NODE, "node no está instalado")

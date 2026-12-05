@@ -136,6 +136,16 @@ class TableroNavegador(T.Escenario):
         libro.close()
         return {n: [dict(zip(f[0], x)) for x in f[1:]] for n, f in hojas.items()}
 
+    def formatos(self, dia, cut):
+        """Formato de número de «Hora AMM» y «Programa (MW)» en la primera fila de la hoja Jornada."""
+        self.excel(dia, cut)
+        libro = load_workbook(self.tmp / f"Pulso_{cut}_.xlsx")
+        hoja = libro["Jornada"]
+        cab = {c.column: c.value for c in hoja[1]}
+        out = {cab[c.column]: c.number_format for c in hoja[2] if cab[c.column] in ("Hora AMM", "Programa (MW)")}
+        libro.close()
+        return out
+
     def tablero(self, dia, cut="", archivo=""):
         js = self.tmp / "dom.js"
         js.write_text(DOM, encoding="utf-8")
@@ -159,6 +169,7 @@ class TableroNavegador(T.Escenario):
             self.assertEqual(f["Alerta >5 % (cierre)"], "Alerta observada" if h == T.ALERTA else "Sin alerta", h)
             self.assertIn("WhatsApp simulado", f["Reporte y mensajes"])
             self.assertEqual(f["Fin objetivo (GT)"], f"{D29} {h + 1:02d}:00")
+            self.assertEqual(f["Hora AMM"], h + 1, h)                                 # número del AMM, entero
         self.assertEqual(jornada[T.EXACTA]["Desvío (%)"], "+5.00")
         self.assertEqual((jornada[8]["Referencia del programa"], jornada[8]["Archivo del programa"]), ("Programa vigente", T.V1["file"]))
         self.assertEqual(jornada[8]["Programa (MW)"], T.V1["hours"][8]["local"])
@@ -171,6 +182,17 @@ class TableroNavegador(T.Escenario):
         self.assertEqual({f["Emisión (GT)"] for f in hoy}, {f"{D29} 14:20:00"})
         self.assertEqual([f["Ridge (MW)"] for f in hoy], s["forecasts"][14])
         self.assertEqual({f["Estado de la proyección"] for f in hoy}, {"Emisión del corte 14:00"})
+        # «Hora AMM» junto al intervalo en las dos hojas: entero 1..24 (la 23:00–24:00 es la 24), con formato 0.
+        manana = [f for f in libro["Proyección"] if f["Período"] == "Mañana"]
+        for f in [*hoy, *manana, *libro["Jornada"]]:
+            inicio = f.get("Inicio objetivo (GT)") or f["Objetivo (GT)"]
+            self.assertEqual(f["Hora AMM"], int(inicio[11:13]) + 1, f)
+            self.assertIs(type(f["Hora AMM"]), int, f)
+        self.assertEqual([f["Hora AMM"] for f in manana], list(range(1, 25)))
+        for nombre in ("Proyección", "Jornada"):
+            cab = list(libro[nombre][0])
+            self.assertEqual(cab[cab.index("Fin objetivo (GT)") + 1], "Hora AMM", nombre)
+        self.assertEqual(self.formatos(dia, 14), {"Hora AMM": "0", "Programa (MW)": "#,##0.00"})
         self.assertEqual(hoy[0]["Programa (MW)"], T.V1["hours"][14]["local"])
         # «Emisión del corte» en la primera (14:10): hoy sigue en la última del corte y lo dice; mañana, la elegida.
         primera = self.excel(dia, 14, "primera")["Proyección"]
@@ -197,11 +219,18 @@ class TableroNavegador(T.Escenario):
         self.assertIn("emisión 14:20:00", v["predSub"])
         alertas = [a for a in v["alerts"] if a["cls"] == "notice"]                         # solo horas con cierre
         self.assertEqual(len(alertas), 1)
-        self.assertTrue(alertas[0]["text"].startswith(f"12:00 · {_texto_reporte(reportes[T.ALERTA])} % · alerta observada"))
+        self.assertTrue(alertas[0]["text"].startswith(f"Hora 13 · 12:00–13:00 · {_texto_reporte(reportes[T.ALERTA])} % · alerta observada"),
+                        alertas[0]["text"])
         self.assertIn("WhatsApp simulado", alertas[0]["text"])
-        abiertas = [a["text"][:5] for a in v["alerts"] if a["cls"] == "notice open"]
-        self.assertTrue(abiertas and not set(abiertas) & {f"{h:02d}:00" for h in T.CERRADAS})
+        # Rótulo «Hora N · HH:00–HH:00»: N es la hora del AMM (fin del intervalo), la del índice + 1.
+        abiertas = [re.match(r"Hora (\d+) · (\d\d):00–", a["text"]).groups() for a in v["alerts"] if a["cls"] == "notice open"]
+        self.assertTrue(abiertas and all(int(n) == int(h) + 1 for n, h in abiertas), abiertas)
+        self.assertFalse({int(h) for _, h in abiertas} & set(T.CERRADAS))
+        self.assertTrue(v["predSub"].startswith("Para la Hora 15 · 14:00–15:00 GT"), v["predSub"])
+        self.assertTrue(v["planSub"].startswith("Hora 14 · 13:00–14:00 GT"), v["planSub"])
         filas = v["rows"]
+        self.assertRegex(filas[0][0][0], r"^\d{4}-\d\d-\d\d · Hora 1 · 00:00–01:00$")                # registro: «día · Hora N · intervalo»
+        self.assertRegex(filas[23][0][0], r"^\d{4}-\d\d-\d\d · Hora 24 · 23:00–24:00$")
         self.assertEqual(filas[T.ALERTA][6], [_texto_reporte(reportes[T.ALERTA]) + " %", "warn"])
         self.assertEqual(filas[T.EXACTA][6], ["+5.00 %", ""])
         self.assertTrue(filas[T.EXACTA][2][0].startswith("Al cierre · " + T.V0["file"]))
@@ -210,6 +239,7 @@ class TableroNavegador(T.Escenario):
         v13 = self.tablero(dia, 13)
         self.assertEqual(v13["cut"], "13")
         self.assertIn("emisión 13:20:00", v13["predSub"])
+        self.assertTrue(v13["predSub"].startswith("Para la Hora 14 · 13:00–14:00 GT"), v13["predSub"])
 
     def test_d_jornada_archivada_incluye_horas_congeladas_tras_el_ultimo_guardado(self):
         """La hora 23 cierra a las 00:05 del día siguiente, después del último live_run del día. En la jornada

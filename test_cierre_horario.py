@@ -180,7 +180,7 @@ class Cierre(Base):
         for etiqueta in ("Demanda local observada", "Demanda programada", "Generación nacional",
                          "Interconexión observada", "SER-I programado", "MEX-I programado",
                          "Última máquina despachada: pendiente de selección", "POE programado",
-                         "Jornada 29/11/2026 · intervalo 14:00–15:00 GT", "MW", "US$/MWh", "DEM SNI · AMM"):
+                         "Jornada 29/11/2026 · Hora 15 · 14:00–15:00 GT", "MW", "US$/MWh", "DEM SNI · AMM"):
             self.assertIn(etiqueta, texto)
         self.assertIn(f"{sc['real']:,.1f} MW", texto)
         self.assertFalse(rep["tardio"])
@@ -292,7 +292,7 @@ class Cierre(Base):
         self.assertEqual({e: b["estado"] for e, (c, b) in res.items()}, {e: "ok" for e in ch.ETAPAS})
         rep = self.reporte(D28, 23)
         self.assertIsNotNone(rep)
-        self.assertIn("Jornada 28/11/2026 · intervalo 23:00–24:00 GT", rep["texto"])
+        self.assertIn("Jornada 28/11/2026 · Hora 24 · 23:00–24:00 GT", rep["texto"])
         self.assertEqual(rep["valores"]["campos"]["demanda_local_observada"], float(HIST[("2026-11-28", 23)]["actual"]))
         self.assertEqual(rep["valores"]["campos"]["demanda_programada"], PLANES[D28]["hours"][23]["local"])
         self.assertFalse(rep["tardio"])
@@ -491,7 +491,11 @@ class Planificador(Base):
                 self.fuente.ahora = reloj["t"]
                 return reloj["t"]
             out = ch.ejecutar_cierre("2026-11-29T14", reloj=ahora)
-        self.assertEqual(len(esperas), 6)                              # 15:05 … 15:35: siete intentos
+        # observar reintenta cada minuto: 15:05, 15:06 … 15:35 (31 intentos, 30 esperas de 60 s).
+        self.assertEqual(esperas, [60] * 30)
+        self.assertEqual(reloj["t"], t(D29, 15, 35))
+        self.assertEqual(self.contar("SELECT intentos FROM cierre_etapa WHERE hora=? AND etapa='observar'",
+                                     ("2026-11-29T14",)), 31)
         self.assertEqual([o["etapa"] for o in out], ["recuperar", "observar"])
         self.assertTrue(out[-1]["incidencia"])
         inc = self.filas("SELECT etapa,mensaje FROM cierre_incidencia")
@@ -499,6 +503,87 @@ class Planificador(Base):
         self.assertIn("DEM SNI de la hora", inc[0]["mensaje"])
         self.assertEqual(self.contar("SELECT count(*) FROM reporte"), 0)
         self.assertEqual(self.filas("SELECT tipo,estado FROM mensajes"), [dict(tipo="incidencia", estado="simulado")])
+
+    def test_observar_cada_minuto_y_las_demas_cada_5_min(self):
+        """El DEM SNI aparece a las 15:07 y falta el clima del cierre: observar lo toma al minuto
+        (15:05, 15:06, 15:07) y el reporte sale a las 15:17, tras los reintentos de 300 s de
+        pronosticar (15:07, 15:12, 15:17; su plazo es HH:20). El tablero va antes que el reporte."""
+        reloj = {"t": t(D29, 15)}
+        self.fuente.ocultas.add((D29, 14))
+        esperas = []
+
+        def esperar(s):
+            esperas.append(s)
+            reloj["t"] += timedelta(seconds=s)
+            return False
+
+        def ahora():
+            if reloj["t"] >= t(D29, 15, 7):
+                self.fuente.ocultas.clear()
+            self.fuente.ahora = reloj["t"]
+            return reloj["t"]
+        with patch.object(ch.PARADA, "wait", esperar), patch.object(pv, "weather", lambda d, n: {}):
+            out = ch.ejecutar_cierre("2026-11-29T14", reloj=ahora)
+        self.assertEqual(esperas, [60, 60, 300, 300])
+        self.assertEqual([(o["etapa"], o["estado"], bool(o.get("incidencia"))) for o in out],
+                         [("recuperar", "ok", False), ("observar", "ok", False), ("pronosticar", "pendiente", True),
+                          ("reportar", "ok", False), ("entregar", "ok", False)])
+        intentos = {r["etapa"]: r["intentos"] for r in self.filas("SELECT etapa,intentos FROM cierre_etapa")}
+        self.assertEqual((intentos["observar"], intentos["pronosticar"]), (3, 3))
+        self.assertEqual(self.reporte(D29, 14)["creado"], ch._iso(t(D29, 15, 17)))
+        self.assertFalse(self.reporte(D29, 14)["tardio"])
+
+
+class HoraAMM(Base):
+    """Rótulo «Hora N · HH:00–HH:00 GT»: número de hora del AMM (fin del intervalo; el periodo
+    00:01–01:00 del despacho es la hora 1) junto al intervalo del requisito."""
+
+    def test_rotulos(self):
+        self.assertEqual([ch.hora_amm(h) for h in (0, 9, 23)], [1, 10, 24])
+        self.assertEqual(ch.etiqueta(9), "Hora 10 · 09:00–10:00 GT")
+        self.assertEqual(ch.etiqueta(0), "Hora 1 · 00:00–01:00 GT")
+        self.assertEqual(ch.etiqueta(23), "Hora 24 · 23:00–24:00 GT")
+        self.assertEqual(ch.etiqueta(23, gt=False), "Hora 24 · 23:00–24:00")
+        self.assertEqual((ch.intervalo(9), ch.intervalo(23)), ("09:00–10:00", "23:00–24:00"))   # sin cambio
+
+    def test_alerta_incidencia_y_aviso(self):
+        texto = ch._texto_alerta(D29, 9, 1890.4, 1800.3, "WEB29112026V1.xlsx")
+        self.assertTrue(texto.startswith("Pulso · ALERTA de desvío · 29/11/2026 · Hora 10 · 09:00–10:00 GT\n"), texto)
+        ch.registrar_incidencia("2026-11-29T23", "observar", "sin DEM SNI", t(date(2026, 11, 30), 0, 35))
+        inc = self.filas("SELECT dia,hora,texto FROM mensajes WHERE tipo='incidencia'")
+        self.assertEqual((inc[0]["dia"], inc[0]["hora"]), ("2026-11-29", 23))
+        self.assertEqual(inc[0]["texto"],
+                         "Pulso · Incidencia del cierre 29/11/2026 · Hora 24 · 23:00–24:00 GT\nEtapa: observar\nsin DEM SNI")
+        p = PLANES[D29]["hours"]
+        fila = lambda h, f: dict(hora=h, pronostico=round(p[h]["local"] * f, 1), programa=p[h]["local"],
+                                 desvio_pct=ch._pct(round(p[h]["local"] * f, 1), p[h]["local"]))
+        det = ch._texto_anticipado(D29, 0, "2026-11-29T00:05:00-06:00", [fila(18, 1.08)])
+        self.assertIn("\nHora 19 · 18:00–19:00 GT: Pulso ", det)
+        grupo = ch._texto_anticipado(D29, 0, "2026-11-29T00:05:00-06:00", [fila(h, 1.07) for h in range(24)])
+        self.assertIn("\nHoras 1–24 · 00:00–24:00 GT (24 h): Pulso vs programa ", grupo)
+        alternas = ch._texto_anticipado(D29, 0, "2026-11-29T00:05:00-06:00",
+                                        [fila(h, 1.07 if h % 2 else 0.93) for h in range(1, 24)])
+        self.assertIn("\nHora 2 · 01:00–02:00 GT (1 h): Pulso vs programa ", alternas)
+        for x in (det, grupo, alternas):
+            self.assertLessEqual(len(ch.aplanado(x)), ch.MAX_PARAMETRO)
+
+    def test_reporte_y_consulta_del_cierre(self):
+        self.cierre("2026-11-29T09", t(D29, 10), ("observar", "reportar"))
+        self.assertEqual(self.reporte(D29, 9)["texto"].splitlines()[1], "Jornada 29/11/2026 · Hora 10 · 09:00–10:00 GT")
+        c = ch.consultar_cierre("2026-11-29T09")
+        self.assertEqual((c["intervalo"], c["hora_amm"], c["etiqueta"]), ("09:00–10:00 GT", 10, "Hora 10 · 09:00–10:00 GT"))
+        c = ch.consultar_cierre("2026-11-28T23")
+        self.assertEqual((c["dia"], c["intervalo"], c["hora_amm"], c["etiqueta"]),
+                         ("2026-11-28", "23:00–24:00 GT", 24, "Hora 24 · 23:00–24:00 GT"))
+
+    def test_reporte_archivado_conserva_su_texto(self):
+        """Los reportes anteriores al cambio de rótulo no se reescriben (tabla inmutable)."""
+        viejo = "Pulso · Reporte horario del SNI\nJornada 29/11/2026 · intervalo 05:00–06:00 GT"
+        with service.connect() as db:
+            db.execute("INSERT INTO reporte VALUES(?,?,?,?,?,?)",
+                       (str(D29), 5, viejo, json.dumps(dict(campos={}, anticipado={})), "2026-11-29T06:05:00-06:00", 0))
+        self.assertEqual(self.etapa("reportar", "2026-11-29T05", t(D29, 6, 10))[1]["detalle"]["ya_existia"], True)
+        self.assertEqual(ch.reportes(D29)[0]["texto"], viejo)
 
 
 class Revision(Base):

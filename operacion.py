@@ -215,6 +215,31 @@ def parse_scada(raw,day,when):
             hours[h]={}
     return hours
 
+EN_CURSO = (*TECH.values(),"inter","programada")
+
+def parse_en_curso(raw,day,when):
+    """Hora en curso (aún no cerrada) de la gráfica del AMM, solo para mostrarla aparte en Operación.
+    El AMM dibuja la hora que transcurre con generación parcial: su «hora N» es (N-1):01–N:00, así que
+    a las 10:35 publica la hora 11 (índice 10 de Pulso, 10:00–11:00). Se toman las siete tecnologías,
+    la interconexión y la demanda programada; el DEM SNI se ignora aunque aparezca, porque la hora no
+    ha cerrado. Devuelve None si la fecha no es la de la consulta o si las siete tecnologías no suman
+    generación positiva: el AMM no deja en nulo las horas que aún no llena, manda 0.0 en todas las
+    tecnologías (así salen las horas futuras del día). Un 0.0 suelto dentro de una hora con
+    generación se respeta (las turbinas de gas o la solar de noche valen 0 de verdad).
+    Nunca entra en scada: cierres, reportes, desvíos, alertas, Excel y asistente no la leen."""
+    if day!=when.date():
+        return None
+    h=when.hour
+    values=dict.fromkeys(EN_CURSO)
+    for row in json.loads(raw):
+        key=FIELDS.get(norm(row["tipo"]))
+        if key in values and int(row["hora"])-1==h and row["potencia"] is not None:
+            values[key]=number(row["potencia"])
+    if sum(max(0.0,values[k] or 0.0) for k in TECH.values())<=0:
+        return None
+    return dict(hora=h,hora_amm=h+1,etiqueta=f"Hora {h+1} · {h:02d}:00–{h+1:02d}:00 GT",
+                consultado=when.isoformat(timespec="seconds"),parcial=True,**values)
+
 def collect(day):
     now=datetime.now(GT)
     def plan():
@@ -230,13 +255,23 @@ def collect(day):
             return "sin conexión con el AMM (se reintenta en la próxima consulta)."
         return str(exc)[:180]
     def measurements():
-        return parse_scada(get(SCADA+day.strftime("%d/%m/%Y")),day,now)
-    out=dict(date=day.isoformat(),queried=now.isoformat(timespec="seconds"),warnings=[])
+        # Una sola descarga de la gráfica: horas cerradas (scada) y hora en curso (en_curso).
+        raw=get(SCADA+day.strftime("%d/%m/%Y"))
+        scada=parse_scada(raw,day,now)
+        try:
+            en_curso=parse_en_curso(raw,day,now)
+        except Exception:  # noqa: BLE001 — la hora en curso es informativa; no tumba la lectura
+            en_curso=None
+        return scada,en_curso
+    out=dict(date=day.isoformat(),queried=now.isoformat(timespec="seconds"),warnings=[],en_curso=None)
     with ThreadPoolExecutor(max_workers=2) as executor:
         jobs={key:executor.submit(fn) for key,fn in (("plan",plan),("scada",measurements))}
         for key,job in jobs.items():
             try:
-                out[key]=job.result()
+                if key=="scada":
+                    out["scada"],out["en_curso"]=job.result()
+                else:
+                    out[key]=job.result()
             except Exception as exc:
                 out[key]=None
                 out["warnings"].append(("Programa" if key=="plan" else "Generación real")+": "+motivo(exc))

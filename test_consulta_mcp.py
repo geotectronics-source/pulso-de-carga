@@ -99,6 +99,8 @@ class A_CongeladaIgualAlReporte(Consulta):
         c = x["cuadros"]
         self.assertEqual((x["estado"], x["supuesta"], x["intervalo"], x["dia"]),
                          ("congelada", False, "14:00–15:00 GT", "2026-11-29"))
+        # El AMM numera la hora por su final: 14:00–15:00 es su hora 15 («intervalo» no cambia).
+        self.assertEqual((x["hora_amm"], x["etiqueta"]), (15, "Hora 15 · 14:00–15:00 GT"))
         op = self.operacion(D29)
         sc, pl = op["scada"][14], op["plan"]["hours"][14]
         total = 0
@@ -138,6 +140,13 @@ class A_CongeladaIgualAlReporte(Consulta):
         self.assertEqual((h14["real"], h14["programa"], h14["desvio_pct"], h14["estado"]),
                          (campos["demanda_local_observada"], campos["demanda_programada"], d["pct"], "congelada"))
         self.assertEqual(len(j["horas"]), 24)
+        # Cada fila con su número de hora del AMM y su etiqueta; la jornada completa no lleva etiqueta.
+        self.assertEqual([(x["hora"], x["intervalo"], x["hora_amm"], x["etiqueta"]) for x in (j["horas"][0], h14, j["horas"][23])],
+                         [(0, "00:00–01:00 GT", 1, "Hora 1 · 00:00–01:00 GT"), (14, "14:00–15:00 GT", 15, "Hora 15 · 14:00–15:00 GT"),
+                          (23, "23:00–24:00 GT", 24, "Hora 24 · 23:00–24:00 GT")])
+        self.assertEqual((j["intervalo"], "etiqueta" in j, "hora_amm" in j), ("00:00–24:00 GT", False, False))
+        mx = j["resumen"]["max_desvio"]
+        self.assertEqual((mx["hora_amm"], mx["etiqueta"]), (mx["hora"] + 1, f"Hora {mx['hora'] + 1} · {mx['intervalo']}"))
         self.assertIn(14, j["procedencia"]["congeladas"])
         self.assertEqual(j["procedencia"]["modo"], "mixto")
 
@@ -158,10 +167,13 @@ class B_UltimaCerrada(Consulta):
         a = self.api.get("/api/consulta/ahora").json()
         self.assertEqual((a["dia"], a["ultima_cerrada"], a["hora"], a["intervalo"], a["estado"]),
                          ("2026-11-29", "2026-11-29T14", 14, "14:00–15:00 GT", "pendiente"))
+        self.assertEqual((a["hora_amm"], a["etiqueta"]), (15, "Hora 15 · 14:00–15:00 GT"))
         self.assertTrue(a["ahora"].startswith("2026-11-29T15:20:00") and a["ahora"].endswith("-06:00"))
         x = self.hora()
         self.assertEqual((x["hora"], x["supuesta"], x["estado"]), ("2026-11-29T14", True, "observada"))
-        self.assertTrue(x["nota"].startswith("Se usó la última hora cerrada: 2026-11-29 14:00–15:00 GT"))
+        self.assertTrue(x["nota"].startswith("Se usó la última hora cerrada: 2026-11-29 Hora 15 · 14:00–15:00 GT."),
+                        x["nota"])
+        self.assertEqual((x["intervalo"], x["hora_amm"], x["etiqueta"]), ("14:00–15:00 GT", 15, "Hora 15 · 14:00–15:00 GT"))
         self.assertEqual(x["cuadros"]["demanda_local_observada"]["valor"], float(HIST[("2026-11-29", 14)]["actual"]))
         self.assertEqual(x["procedencia"]["modo"], "en vivo")
         self.cierre("2026-11-29T14", t(D29, 15), ("observar", "reportar"))
@@ -174,7 +186,10 @@ class B_UltimaCerrada(Consulta):
         a = self.api.get("/api/consulta/ahora").json()
         self.assertEqual((a["dia"], a["ultima_cerrada"], a["dia_cerrada"], a["intervalo"]),
                          ("2026-11-30", "2026-11-29T23", "2026-11-29", "23:00–24:00 GT"))
+        # Medianoche: la 23 del día anterior es la hora 24 del AMM de ese mismo día.
+        self.assertEqual((a["hora_amm"], a["etiqueta"]), (24, "Hora 24 · 23:00–24:00 GT"))
         self.assertEqual(self.hora()["intervalo"], "23:00–24:00 GT")
+        self.assertEqual(self.hora()["etiqueta"], "Hora 24 · 23:00–24:00 GT")
 
 
 class C_Umd(Consulta):
@@ -359,8 +374,9 @@ class H_Mcp(Consulta):
         dem = self.herramienta("demanda", fecha="2026-11-29", hora=14)
         for k in ("demanda_local_observada", "demanda_programada", "generacion_nacional", "interconexion_observada"):
             self.assertEqual(dem[k], api["cuadros"][k])
-        for k in ("hora", "dia", "intervalo", "estado", "procedencia"):
+        for k in ("hora", "dia", "intervalo", "hora_amm", "etiqueta", "estado", "procedencia"):
             self.assertEqual(dem[k], api[k])
+        self.assertEqual((dem["hora_amm"], dem["etiqueta"]), (15, "Hora 15 · 14:00–15:00 GT"))
         self.assertNotIn("nota", dem)
         des = self.herramienta("desvio", fecha="2026-11-29", hora=14)
         self.assertEqual(des["desvio"], api["desvio"])
@@ -375,7 +391,9 @@ class H_Mcp(Consulta):
         self.assertEqual((solo["hora"], solo["dia"]), ("2026-11-29T09", "2026-11-29"))
         self.assertIn("se usó hoy", solo["nota"])
         # Solo fecha pasada: el último intervalo de esa jornada.
-        self.assertEqual(self.herramienta("demanda", fecha="2026-11-28")["intervalo"], "23:00–24:00 GT")
+        ultimo = self.herramienta("demanda", fecha="2026-11-28")
+        self.assertEqual((ultimo["intervalo"], ultimo["etiqueta"]), ("23:00–24:00 GT", "Hora 24 · 23:00–24:00 GT"))
+        self.assertIn("(Hora 24 · 23:00–24:00 GT)", ultimo["nota"])
         ahora = self.herramienta("fecha_hora_actual")
         self.assertEqual(ahora, self.api.get("/api/consulta/ahora").json())
         jor = self.herramienta("resumen_jornada", fecha="2026-11-29")
@@ -384,11 +402,19 @@ class H_Mcp(Consulta):
         rep = self.herramienta("reporte_hora", fecha="2026-11-29", hora=14)
         self.assertEqual(rep["texto"], self.reporte(D29, 14)["texto"])
         self.assertEqual(rep["procedencia"]["programa"]["archivo"], "WEB29112026V1.xlsx")
+        self.assertEqual((rep["intervalo"], rep["hora_amm"], rep["etiqueta"]), ("14:00–15:00 GT", 15, "Hora 15 · 14:00–15:00 GT"))
+        sin = self.herramienta("reporte_hora")
+        self.assertEqual((sin["hora"], sin["etiqueta"]), ("2026-11-29T14", "Hora 15 · 14:00–15:00 GT"))
+        self.assertEqual(sin["nota"], "Se usó la última hora cerrada: 2026-11-29 Hora 15 · 14:00–15:00 GT.")
         nada = self.herramienta("reporte_hora", fecha="2026-11-29", hora=3)
         self.assertIsNone(nada["texto"])
         self.assertIn("No hay reporte", nada["nota"])
+        self.assertEqual((nada["intervalo"], nada["hora_amm"], nada["etiqueta"]), ("03:00–04:00 GT", 4, "Hora 4 · 03:00–04:00 GT"))
         for r in (dem, des, cyp, sup, solo, ahora, jor, rep, nada):
             self.assertTrue({"intervalo", "dia", "procedencia"} <= set(r), r)
+        for r in (dem, des, cyp, sup, solo, ahora, rep, nada):
+            self.assertTrue({"hora_amm", "etiqueta"} <= set(r), r)
+            self.assertTrue(r["etiqueta"].endswith(" · " + r["intervalo"]), r)
 
 
 class I_SoloGet(Consulta):
@@ -529,7 +555,8 @@ class K_Correcciones(Consulta):
         x = self.herramienta("demanda", fecha="2026-11-30")
         self.assertEqual((x["hora"], x["dia"]), ("2026-11-30T00", "2026-11-30"))   # no salta a otra jornada
         self.assertIn("La jornada de hoy (2026-11-30) aún no tiene horas cerradas", x["nota"])
-        self.assertIn("La última hora cerrada es 2026-11-29 23:00 GT", x["nota"])
+        self.assertIn("se muestra el intervalo en curso Hora 1 · 00:00–01:00 GT", x["nota"])
+        self.assertIn("La última hora cerrada es 2026-11-29 Hora 24 · 23:00–24:00 GT", x["nota"])
         y = self.herramienta("demanda", hora=23)
         self.assertEqual(y["hora"], "2026-11-30T23")
         self.assertIn("Ese intervalo de hoy aún no ha cerrado; si se refería a la jornada anterior, indique la fecha 2026-11-29",
@@ -600,10 +627,12 @@ class M_UltimaMedicion(Consulta):
         self.assertEqual((x["estado"], x["demanda_local_observada"]["valor"]), ("pendiente", None))
         u = x["ultima_medicion_disponible"]
         self.assertEqual((u["hora"], u["dia"], u["intervalo"]), ("2026-11-29T13", "2026-11-29", "13:00–14:00 GT"))
+        self.assertEqual((u["hora_amm"], u["etiqueta"]), (14, "Hora 14 · 13:00–14:00 GT"))
         self.assertEqual(u["demanda_local_observada"]["valor"], float(HIST[("2026-11-29", 13)]["actual"]))
         self.assertEqual(u["demanda_local_observada"], self.hora("2026-11-29T13")["cuadros"]["demanda_local_observada"])
         self.assertIn("pendiente", x["nota"])
-        self.assertIn("13:00–14:00 GT", x["nota"])
+        self.assertIn("Medición de Hora 15 · 14:00–15:00 GT pendiente; la última hora con medición publicada es "
+                      "Hora 14 · 13:00–14:00 GT de la jornada 2026-11-29", x["nota"])
         # Una hora observada no la trae ni hace llamadas extra.
         self.metodos.clear()
         y = self.herramienta("demanda", fecha="2026-11-29", hora=13)

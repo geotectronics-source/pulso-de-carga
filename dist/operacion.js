@@ -13,6 +13,20 @@
   const addDay=d=>new Date(Date.parse(d+"T12:00:00Z")+86400000).toISOString().slice(0,10);
   const hh=n=>String(n).padStart(2,"0");
   const span=h=>hh(h)+":00–"+hh(h+1)+":00";
+  // Hora del AMM e intervalo, como next.js hourLabel y cierre_horario.etiqueta: la 9 es «Hora 10 · 09:00–10:00».
+  const label=h=>"Hora "+(h+1)+" · "+span(h);
+  const hm=t=>String(t||"").slice(11,16);
+  // Diferencia con signo: dos decimales bajo 0.1 MW para que un ±0.05 no se lea «0.0».
+  const signedMw=d=>(d>0?"+":d<0?"-":"")+new Intl.NumberFormat("es-GT",{minimumFractionDigits:Math.abs(d)<.1?2:1,maximumFractionDigits:Math.abs(d)<.1?2:1}).format(Math.abs(d))+" MW";
+  // Valor consolidado del AMM de una hora congelada, solo si difiere del cierre en 0.05 MW o más
+  // (el AMM reescribe de 5 a 2 decimales y esas diferencias de redondeo no se muestran).
+  function consolidated(h){
+    const c=cierre(h), v=model?.consolidado?.[h];
+    if(!c||!Number.isFinite(v?.real)||!Number.isFinite(c.real))return null;
+    const dif=Number.isFinite(v.dif_real)?v.dif_real:Math.round((v.real-c.real)*100)/100;
+    return Math.abs(dif)>=.05-1e-9?{real:v.real,dif,consultado:v.consultado}:null;
+  }
+  const consolidatedValue=k=>fmt(k.real)+" MW (dif "+signedMw(k.dif)+" frente al cierre)", consolidatedText=k=>"AMM consolidado: "+consolidatedValue(k);
   const nf=new Intl.NumberFormat("es-GT",{maximumFractionDigits:1,minimumFractionDigits:1});
   const fmt=n=>Number.isFinite(n)?nf.format(n):"—";
   const usd=n=>Number.isFinite(n)?n.toFixed(2)+" US$/MWh":"—";
@@ -117,7 +131,7 @@
     return items.reduce((v,[k])=>v+row[k],0);
   }
   function mix(row,total){
-    el("opMixTitle").textContent="Mix de la hora "+hh(hour)+" por tecnología";
+    el("opMixTitle").textContent="Mix por tecnología · "+label(hour)+" GT";
     const sorted=[...tech].sort((a,b)=>(row?.[b[0]]??-1)-(row?.[a[0]]??-1));
     const max=Math.max(1,...sorted.map(([k])=>row?.[k]??0));
     el("opMix").innerHTML=!row||!Number.isFinite(row.real)?'<p class="opEmpty">Pendiente de medición para esta hora.</p>':sorted.map(([k,label,color])=>{
@@ -125,48 +139,74 @@
       return '<div class="opBarRow"><div>'+label+'</div><div class="opTrack"><i style="width:'+100*(value||0)/max+'%;background:'+color+'"></i></div><strong>'+fmt(value)+'</strong><small>'+fmt(total>0&&Number.isFinite(value)?100*value/total:null)+' %</small></div>';
     }).join("");
   }
+  // Hora en curso de hoy con la generación parcial del AMM: solo para el gráfico de cubrimiento.
+  // Nunca entra en mix(), estado(), los cuadros, los cierres ni los reportes; sin DEM SNI no se dibuja su punto.
+  function inProgress(){
+    const e=model?.en_curso, h=e?.hora;
+    if(!e||!Number.isInteger(h)||h<0||h>23||!model.date)return null;
+    if(model.date!==clock.dia&&model.date!==today())return null;
+    if(!isOpen(model.date,h)||frozen(h)||Number.isFinite(model.scada?.[h]?.real))return null;
+    // El AMM manda 0.0 (no null) en las horas que aún no llena: sin generación positiva, la hora no ha empezado.
+    return tech.reduce((s,[k])=>s+(Number.isFinite(e[k])?Math.max(0,e[k]):0),0)>0?e:null;
+  }
   function coverage(){
     const pct=el("opScale").value==="%";
     const rows=Array.from({length:24},(_,h)=>model?.scada?.[h]||{});
     const valid=rows.map(r=>Number.isFinite(r.real)&&palette.every(([k])=>Number.isFinite(r[k])));
     const pos=rows.map((r,h)=>valid[h]?palette.reduce((s,[k])=>s+Math.max(0,r[k]),0):0);
     const prog=rows.map((r,h)=>progOf(h).local??r.programada);
-    const min=Math.min(0,...rows.map((r,h)=>valid[h]?(pct&&pos[h]?100*Math.min(0,r.inter)/pos[h]:Math.min(0,r.inter)):0));
+    // En curso: aportes parciales (una tecnología sin dato cuenta 0) y su propia suma positiva en la escala %.
+    const found=inProgress(), part=k=>Number.isFinite(found?.[k])?found[k]:0;
+    const curPos=found?palette.reduce((s,[k])=>s+Math.max(0,part(k)),0):0;
+    const cur=found&&(!pct||curPos>0)?found:null, e=cur?.hora;
+    const marks=pct?[]:Array.from({length:24},(_,h)=>{const k=consolidated(h);return k&&{h,...k};}).filter(Boolean);
+    const min=Math.min(0,...rows.map((r,h)=>valid[h]?(pct&&pos[h]?100*Math.min(0,r.inter)/pos[h]:Math.min(0,r.inter)):0),
+      cur?(pct?100*Math.min(0,part("inter"))/curPos:Math.min(0,part("inter"))):0);
     const step=pct?25:500, low=Math.floor(min/step)*step;
-    const high=pct?100:Math.max(step,Math.ceil(Math.max(...pos,...prog.filter(Number.isFinite),...rows.map(r=>r.real||0))/step)*step);
+    const high=pct?100:Math.max(step,Math.ceil(Math.max(...pos,cur?curPos:0,...prog.filter(Number.isFinite),...rows.map(r=>r.real||0),...marks.map(m=>m.real))/step)*step);
     const x=h=>60+h*680/24,y=v=>214-(v-low)*180/(high-low);
-    let svg='<svg viewBox="0 0 755 248" role="img" aria-label="Cubrimiento horario de la demanda en '+(pct?'porcentaje':'megavatios')+'. Para elegir la hora con el teclado usa la cinta de 24 horas.">';
+    let svg='<svg viewBox="0 0 755 262" role="img" aria-label="Cubrimiento horario de la demanda en '+(pct?'porcentaje':'megavatios')+'. Cada valor horario se dibuja al final de su intervalo, como la hora del AMM. Para elegir la hora con el teclado usa la cinta de 24 horas.">';
+    svg+='<defs><pattern id="opHatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0 V6" stroke="#21333c" stroke-width="1.6" stroke-opacity=".6"/></pattern></defs>';
     svg+='<text x="51" y="20" text-anchor="end">'+(pct?'%':'MW')+'</text>';
     for(let v=low;v<=high;v+=step)svg+='<path d="M60 '+y(v)+' H740" stroke="#cedbd9"/><text x="51" y="'+(y(v)+4)+'" text-anchor="end">'+v+'</text>';
-    for(let h=0;h<=24;h+=3)svg+='<text x="'+x(h)+'" y="237" text-anchor="middle">'+hh(h)+'</text>';
-    // Anchor hourly averages at the interval centers. All stacked boundaries use
-    // the same interpolation weights to preserve their ordering between samples.
+    // Eje en horas del AMM: la hora N cierra el intervalo (N-1):00–N:00 (la 1 es 00:00–01:00; la 24, 23:00–24:00).
+    for(const n of [1,3,6,9,12,15,18,21,24])svg+='<text x="'+x(n)+'" y="237" text-anchor="middle">'+n+'</text>';
+    svg+='<text class="opAxisCaption" x="'+x(12)+'" y="256" text-anchor="middle">Hora AMM (fin del intervalo)</text>';
+    // Cada valor horario va al final de su intervalo (la hora h de Pulso en x(h+1)), como la gráfica del AMM.
+    // Todas las fronteras apiladas usan los mismos pesos de interpolación para conservar su orden entre muestras.
     function boundary(values,first,last,direction,command){
-      const edge=direction===1?first:last+1;
       let h=direction===1?first:last;
-      let path=command+x(edge)+" "+y(values[h])+" L"+x(h+.5)+" "+y(values[h]);
+      let path=command+x(h+1)+" "+y(values[h]);
       while(h!==(direction===1?last:first)){
         const next=h+direction;
-        path+=" C"+x(h+.5+direction/3)+" "+y(values[h])+" "+x(next+.5-direction/3)+" "+y(values[next])+" "+x(next+.5)+" "+y(values[next]);
+        path+=" C"+x(h+1+direction/3)+" "+y(values[h])+" "+x(next+1-direction/3)+" "+y(values[next])+" "+x(next+1)+" "+y(values[next]);
         h=next;
-      }
-      return path+" L"+x(direction===1?last+1:first)+" "+y(values[h]);
-    }
-    function smoothPath(top,bottom){
-      let path="";
-      for(let h=0;h<24;h++){
-        if(!Number.isFinite(top[h]))continue;
-        const first=h;
-        while(h+1<24&&Number.isFinite(top[h+1]))h++;
-        path+=boundary(top,first,h,1," M");
-        if(bottom)path+=boundary(bottom,first,h,-1," L")+" Z";
       }
       return path;
     }
-    function line(vals,color,dash){
-      return '<path d="'+smoothPath(vals)+'" fill="none" stroke="'+color+'" stroke-width="2.5" stroke-dasharray="'+dash+'"/>';
+    // Tramos de horas consecutivas con dato.
+    function runs(values){
+      const out=[];
+      for(let h=0;h<24;h++){
+        if(!Number.isFinite(values[h]))continue;
+        const first=h;
+        while(h+1<24&&Number.isFinite(values[h+1]))h++;
+        out.push([first,h]);
+      }
+      return out;
     }
-    const level=Array(24).fill(0);
+    // Una hora aislada es una columna de x(h+2/3) a x(h+1) en las áreas y un punto en las líneas.
+    function smoothPath(top,bottom){
+      return runs(top).map(([a,b])=>a===b?
+        " M"+x(a+2/3)+" "+y(top[a])+" L"+x(a+1)+" "+y(top[a])+" L"+x(a+1)+" "+y(bottom[a])+" L"+x(a+2/3)+" "+y(bottom[a])+" Z":
+        boundary(top,a,b,1," M")+boundary(bottom,a,b,-1," L")+" Z").join("");
+    }
+    function line(vals,color,dash){
+      const parts=runs(vals);
+      return '<path d="'+parts.filter(([a,b])=>a!==b).map(([a,b])=>boundary(vals,a,b,1," M")).join("")+'" fill="none" stroke="'+color+'" stroke-width="2.5" stroke-dasharray="'+dash+'"/>'+
+        parts.filter(([a,b])=>a===b).map(([a])=>'<circle cx="'+x(a+1)+'" cy="'+y(vals[a])+'" r="3" fill="'+color+'"/>').join("");
+    }
+    const level=Array(24).fill(0), bands=[];
     palette.forEach(([k,,color])=>{
       const upper=[],lower=[],negative=[];
       for(let h=0;h<24;h++){
@@ -175,16 +215,43 @@
         lower.push(level[h]);level[h]+=Math.max(0,v);upper.push(level[h]);
         negative.push(Math.min(0,v));
       }
+      bands.push({k,color,upper,lower,negative});
       svg+='<path d="'+smoothPath(upper,lower)+'" fill="'+color+'"/>';
       if(negative.some(v=>v<0))svg+='<path d="'+smoothPath(negative,Array(24).fill(0))+'" fill="'+color+'"/>';
     });
+    const tip=cur?label(e)+" GT · en curso · parcial AMM"+(cur.consultado?" · consultado "+hm(cur.consultado)+" GT":""):"";
+    if(cur){
+      // Desde los niveles de la hora anterior en x(e) (o una columna desde x(e+2/3) si no hay) hasta los parciales en x(e+1).
+      const prev=e>0&&valid[e-1]&&(!pct||pos[e-1])?e-1:null, x0=x(prev==null?e+2/3:e), x1=x(e+1);
+      const quad=(a,b,c,d)=>'M'+x0+' '+y(a)+' L'+x1+' '+y(b)+' L'+x1+' '+y(c)+' L'+x0+' '+y(d)+' Z';
+      let g="", top=0, bottom=0, bottomPrev=0;
+      for(const b of bands){
+        const v=pct?100*part(b.k)/curPos:part(b.k), lo=top;top+=Math.max(0,v);
+        g+='<path d="'+quad(prev==null?top:b.upper[prev],top,lo,prev==null?lo:b.lower[prev])+'" fill="'+b.color+'"/>';
+        const n=Math.min(0,v), pn=prev==null?n:b.negative[prev];
+        if(n<0||pn<0)g+='<path d="'+quad(0,0,n,pn)+'" fill="'+b.color+'"/>';
+        bottom=Math.min(bottom,n);bottomPrev=Math.min(bottomPrev,pn);
+      }
+      const anchor=e>=20?"end":e<=2?"start":"middle", tx=anchor==="end"?x1:anchor==="start"?x0:(x0+x1)/2;
+      svg+='<g class="opEnCurso" data-en-curso="'+e+'"><title>'+tip+'</title><g fill-opacity=".4">'+g+'</g>'+
+        '<path d="'+quad(prev==null?top:level[prev],top,bottom,prev==null?bottom:bottomPrev)+'" fill="url(#opHatch)"/>'+
+        '<text class="opEnCursoLabel" x="'+tx+'" y="'+Math.max(28,y(top)-6)+'" text-anchor="'+anchor+'">en curso · parcial AMM</text></g>';
+    }
     if(!pct)svg+=line(prog,"#172e39","6 4")+line(rows.map(r=>r.real),"#8b2456","");
+    // Banda de la hora elegida y zonas de clic: el intervalo completo, de x(h) a x(h+1).
     svg+='<rect x="'+x(hour)+'" y="32" width="'+(680/24)+'" height="182" fill="#21333c" fill-opacity=".06" stroke="#40595a" stroke-dasharray="3 3"/>';
-    rows.forEach((r,h)=>{svg+='<rect data-hour="'+h+'" x="'+x(h)+'" y="30" width="'+(680/24)+'" height="185" fill="transparent"><title>'+span(h)+' GT · '+LABEL[estado(h)]+' · DEM SNI '+fmt(r.real)+' MW · Demanda programada '+fmt(prog[h])+' MW'+(cierre(h)?' (al cierre)':'')+' · Interconexión '+fmt(r.inter)+' MW</title></rect>';});
+    rows.forEach((r,h)=>{svg+='<rect data-hour="'+h+'" x="'+x(h)+'" y="30" width="'+(680/24)+'" height="185" fill="transparent"><title>'+(h===e?tip+' · Generación parcial '+fmt(tech.reduce((s,[k])=>s+part(k),0))+' MW · Demanda programada '+fmt(prog[h])+' MW':label(h)+' GT · '+LABEL[estado(h)]+' · DEM SNI '+fmt(r.real)+' MW · Demanda programada '+fmt(prog[h])+' MW'+(cierre(h)?' (al cierre)':'')+' · Interconexión '+fmt(r.inter)+' MW')+'</title></rect>';});
+    // Valor actual del AMM en las horas congeladas que difieren del cierre (escala MW): el cierre y el reporte no cambian.
+    for(const m of marks)svg+='<circle data-consolidado="'+m.h+'" data-hour="'+m.h+'" cx="'+x(m.h+1)+'" cy="'+y(m.real)+'" r="4.5" fill="#fff" stroke="#8b2456" stroke-width="2"><title>'+label(m.h)+' GT · AMM consolidado '+fmt(m.real)+' MW (dif '+signedMw(m.dif)+' frente al cierre)</title></circle>';
     el("opCover").innerHTML=svg+"</svg>";
-    const legend=pct?palette:[...palette,["","DEM SNI","#8b2456"],["","Demanda programada (al cierre en horas cerradas)","#172e39"]];
-    el("opLegend").innerHTML=legend.map(([,label,color])=>'<span><i style="background:'+color+'"></i>'+label+'</span>').join("")+
-      (pct?'<small>Porcentaje sobre los aportes positivos de cada hora.</small>':"");
+    const legend=(pct?palette:[...palette,["","DEM SNI","#8b2456"],["","Demanda programada (al cierre en horas cerradas)","#172e39"]]).map(([,name,color])=>'<span><i style="background:'+color+'"></i>'+name+'</span>');
+    if(cur)legend.push('<span><i class="opKeyEnCurso"></i>En curso · parcial AMM</span>');
+    if(marks.length)legend.push('<span><i class="opKeyConsolidado"></i>AMM consolidado (difiere del cierre)</span>');
+    el("opLegend").innerHTML=legend.join("")+(pct?'<small>Porcentaje sobre los aportes positivos de cada hora.</small>':"")+
+      (cur?'<small>La hora en curso muestra la generación parcial que publica el AMM; no entra en cierres, reportes ni alertas.</small>':"")+
+      (marks.length?'<small>Los cierres y reportes conservan el valor congelado; el círculo marca el DEM SNI que el AMM publica ahora.</small>':"")+
+      // De 00:00 a 00:59 se sigue la Hora 24 del día anterior: la hora en curso es la Hora 1 de la jornada nueva.
+      (clock?.dia&&clock.dia!==clock.dia_cerrada&&model?.date===clock.dia_cerrada?'<small data-en-curso-otro-dia>La '+label(0)+' GT del '+clock.dia+' está en curso: elige esa fecha para ver su generación parcial.</small>':"");
   }
   const umdText=u=>u?[u.nemo,u.planta,fmt(u.potencia_mw)+" MW",usd(u.costo_usd_mwh)].join(" · "):"pendiente de selección";
   function renderUnits(){
@@ -200,7 +267,7 @@
       el("opUmdCost").textContent=unit?"Costo "+usd(unit[3]):sent?"Costo "+usd(sent.costo_usd_mwh)+" · del cierre":"";
     }
     const storageNote=temporaryMarks.has(key())?" · Solo en esta sesión (almacenamiento bloqueado)":portable?" · Marcas locales del navegador":"";
-    let text="Hora "+hh(hour)+" · "+(unit?"UMD #"+mark.position+" · "+mark.nemo+" · "+unit[1]+" · "+fmt(unit[2])+" MW · "+usd(unit[3])+" · "+at(mark.marked):sent?"UMD del cierre · "+umdText(sent):"UMD pendiente de selección")+storageNote;
+    let text=label(hour)+" GT · "+(unit?"UMD #"+mark.position+" · "+mark.nemo+" · "+unit[1]+" · "+fmt(unit[2])+" MW · "+usd(unit[3])+" · "+at(mark.marked):sent?"UMD del cierre · "+umdText(sent):"UMD pendiente de selección")+storageNote;
     const d=selected();
     if(c&&unit&&sent?.nemo!==unit[0])text+=" · El reporte de esta hora salió con «"+(sent?.nemo||"pendiente de selección")+"» y no se reenvía.";
     else if(!frozen(hour)&&d&&isOpen(d,hour))text+=" · Se reporta con el cierre de las "+hh((hour+1)%24)+":05 GT.";
@@ -213,7 +280,7 @@
       const active=mark?.position===i+1&&mark.nemo===n;
       return node("tr",{"data-index":i,class:active?"opPicked":null},node("td",{text:i+1}),node("td",null,node("b",{text:n}),node("small",{text:name})),
         node("td",{text:fmt(p)}),node("td",{text:cost.toFixed(2)}),node("td",{text:Number.isFinite(markedCost)?(cost-markedCost).toFixed(2):"—"}),
-        node("td",null,node("button",{type:"button",class:"opPick","aria-label":(active?"UMD marcada: ":"Marcar ")+n+(active?"":" como UMD de la hora "+hh(hour)),"aria-pressed":String(active),text:active?"✓ UMD":"Marcar"})));
+        node("td",null,node("button",{type:"button",class:"opPick","aria-label":(active?"UMD marcada: ":"Marcar ")+n+(active?"":" como UMD de la "+label(hour)+" GT"),"aria-pressed":String(active),text:active?"✓ UMD":"Marcar"})));
     }).filter(Boolean);
     el("opUnits").replaceChildren(...(rows.length?rows:[node("tr",null,node("td",{colspan:6,text:"Sin unidades para mostrar."}))]));
   }
@@ -222,10 +289,10 @@
     const name=unit[0]+" · "+unit[1];
     if(c){
       const sent=c.umd?.nemo?"«"+c.umd.nemo+"»":"«pendiente de selección»";
-      return "La hora "+span(h)+" GT ya se cerró"+(c.congelado?" ("+at(c.congelado)+")":"")+(c.hora==null?"":c.reportado===false?" con UMD "+sent:" y su reporte ya salió con UMD "+sent)+".\n\n"+
+      return "La "+label(h)+" GT ya se cerró"+(c.congelado?" ("+at(c.congelado)+")":"")+(c.hora==null?"":c.reportado===false?" con UMD "+sent:" y su reporte ya salió con UMD "+sent)+".\n\n"+
         "La marca "+name+" se guarda para el tablero y el asistente (que la informa con una nota), pero el reporte no se reenvía ni cambia.\n\n¿Guardar la marca?";
     }
-    if(prev)return "La hora "+span(h)+" GT ya tiene marcada la UMD "+prev.nemo+".\n\n¿Reemplazarla por "+name+"?";
+    if(prev)return "La "+label(h)+" GT ya tiene marcada la UMD "+prev.nemo+".\n\n¿Reemplazarla por "+name+"?";
     return null;
   }
   const token=()=>{try{return sessionStorage.getItem(TOKEN)||memToken;}catch{return memToken;}};
@@ -266,7 +333,7 @@
     const g=selectedGroup();
     if(!g?.units[i]||!model?.plan)return;
     const d=selected(), h=hour, unit=g.units[i], prev=currentMark();
-    if(prev?.position===i+1&&prev.nemo===unit[0]){say("opMark","Hora "+hh(h)+" · "+unit[0]+" ya es la UMD marcada.");return;}
+    if(prev?.position===i+1&&prev.nemo===unit[0]){say("opMark",label(h)+" GT · "+unit[0]+" ya es la UMD marcada.");return;}
     const ask=confirmText(h,unit,prev,frozen(h));
     if(ask&&typeof confirm==="function"&&!confirm(ask))return;
     const choice={nemo:unit[0],position:i+1,file:model.plan.file};
@@ -309,18 +376,19 @@
     say("opStripTitle","Estado de las 24 horas"+(d?" · "+d:""));
     const focused=document.activeElement?.closest?.("#opHours")?document.activeElement.getAttribute("data-hour"):null;
     el("opHours").replaceChildren(...Array.from({length:24},(_,h)=>{
-      const s=estado(h), c=frozen(h), bits=[span(h)+" GT",LABEL[s]];
+      // El chip muestra el número de la hora del AMM (1..24); el intervalo va en title y aria-label.
+      const s=estado(h), c=frozen(h), bits=[label(h)+" GT",LABEL[s]];
       if(c?.desvio_texto!=null)bits.push("desvío "+c.desvio_texto+" %");
       if(c?.tardio&&s!=="tardia")bits.push("cierre tardío");
       if(!c&&s!=="sin"&&d&&!isOpen(d,h))bits.push("sin cierre congelado");
       return node("button",{type:"button",class:"opHourChip","data-estado":s,"data-hour":h,"aria-pressed":String(h===hour),title:bits.join(" · "),"aria-label":bits.join(" · ")},
-        node("b",{text:hh(h)}),node("small",{text:LABEL[s]}));
+        node("b",{text:String(h+1)}),node("small",{text:LABEL[s]}));
     }));
     if(focused!=null)el("opHours").children[Number(focused)]?.focus();
     el("opFollow").hidden=follow;
     const capture=portable&&!serviceRequested&&!sources[clock.dia_cerrada];
     say("opFollowNote",!follow?"Hora elegida a mano.":capture?"Muestra la última hora con medición de la captura.":
-      "Sigue la última hora cerrada ("+span(clock.hora)+" GT"+(clock.dia_cerrada!==clock.dia?" del "+clock.dia_cerrada:"")+")"+(serviceRequested?" y se actualiza cada minuto.":" según el reloj de este equipo."));
+      "Sigue la última hora cerrada ("+label(clock.hora)+" GT"+(clock.dia_cerrada!==clock.dia?" del "+clock.dia_cerrada:"")+")"+(serviceRequested?" y se actualiza cada minuto.":" según el reloj de este equipo."));
   }
   function msgList(list,summary){
     const items=list?list.filter(m=>m.tipo!=="incidencia").map(m=>{const [t,e]=MSG[m.estado]||[m.estado||"sin estado","pendiente"];
@@ -333,7 +401,7 @@
   const CLASE={original:"original",V:"nueva versión",R:"redespacho"};
   function renderCard(){
     const d=selected(), h=hour, c=frozen(h), x=extra.day===d?extra:null, r=x?.reportes?.[h], msgs=x?.mensajes?.[h];
-    const out=[node("h3",{text:"Cierre de la hora "+hh(h)+" · "+span(h)+" GT"})];
+    const out=[node("h3",{text:"Cierre de la "+label(h)+" GT"})];
     if(!c&&!r){
       if(!model)out.push(note("Sin datos para esta jornada."));
       else if(model.cierres===undefined&&!x?.ok)out.push(note(portable?"Esta copia no incluye el estado del cierre, del reporte ni de los mensajes: se consultan en el servicio de Pulso (http://localhost:8000).":"El servicio no devolvió el estado del cierre de esta jornada."));
@@ -348,6 +416,9 @@
     if(c?.hora!=null){
       fact("Programa al cierre",[c.archivo||"archivo sin nombre",c.version!=null?"versión "+c.version:null,CLASE[c.clase]||c.clase,c.recepcion?"recibido "+at(c.recepcion):null].filter(Boolean).join(" · "));
       fact("Demanda","Real "+fmt(c.real)+" MW · programada al cierre "+fmt(c.programa?.local)+" MW");
+      // El AMM revisó la hora después del cierre: se informa aparte; el cierre y el reporte conservan el valor congelado.
+      const k=consolidated(h);
+      if(k)fact("AMM consolidado",consolidatedValue(k)+(k.consultado?" · consultado "+at(k.consultado):"")+" · el cierre y el reporte conservan el valor congelado");
       fact("Desvío real vs programa",c.desvio_texto!=null?chip(c.desvio_texto+" % · "+(c.alerta?"ALERTA: supera ±5 %":"dentro del margen de ±5 %"),c.alerta?"alerta":"ok"):"sin dato");
       fact("UMD en el reporte",umdText(c.umd));
     }
@@ -395,13 +466,13 @@
       e?chip("Recuperación automática "+(e.activo?"activa":"detenida"),e.activo?"vivo":"error"):null,e?.consultado?" Consultado "+at(e.consultado):null));
     if(a){
       const used={};
-      for(const [h,x] of Object.entries(model?.date===a.fecha&&model.cierres||{}))if(x.archivo)(used[x.archivo]??=[]).push(hh(h));
+      for(const [h,x] of Object.entries(model?.date===a.fecha&&model.cierres||{}))if(x.archivo)(used[x.archivo]??=[]).push(Number(h)+1);
       out.push(node("h3",{text:"Archivos de la jornada "+a.fecha}));
       out.push(files.length?table(["Tipo","Archivo","Clase y versión","Recibido por Pulso","Tamaño","Estado","Archivo crudo"],files.map(f=>{
         const hora=f.lectura?.hora, cls=f.clase==="R"?"Redespacho R"+f.version+(/^\d{4}$/.test(hora||"")?" · "+hora.slice(0,2)+":"+hora.slice(2):""):f.clase==="V"?"Nueva versión V"+f.version:f.clase==="original"?"Original · versión "+f.version:(f.clase||"—")+" · versión "+f.version;
         const state=f.vigente?chip("Vigente","ok"):chip(f.clase==="R"?"Redespacho (referencia)":"Versión anterior","simulado");
         return trow([f.tipo==="posdespacho"?"Posdespacho":"Programa",f.nombre,cls,at(f.primera_recepcion),Number.isFinite(f.bytes)?(f.bytes/1048576).toFixed(1)+" MB":"—",
-          node("span",null,state,used[f.nombre]?" Usado en los cierres de "+used[f.nombre].join(", "):null),node("a",{href:api+"/api/amm/archivo/"+f.id,download:f.nombre,text:"Descargar"})],f.vigente?"opPicked":null);
+          node("span",null,state,used[f.nombre]?" Usado en los cierres de "+(used[f.nombre].length===1?"la hora ":"las horas ")+used[f.nombre].join(", "):null),node("a",{href:api+"/api/amm/archivo/"+f.id,download:f.nombre,text:"Descargar"})],f.vigente?"opPicked":null);
       })):note("Sin archivos recuperados para esta fecha."));
       const cola=a.cola||[];
       out.push(node("h3",{text:"Cola de recuperación"}));
@@ -416,7 +487,7 @@
       if(!vs.length)out.push(note("Sin posdespacho para esta fecha: el AMM lo publica después de la jornada."));
       for(const v of vs)out.push(node("p",null,v.nombre+" · versión "+v.version+" · recibido "+at(v.primera_recepcion)+" · MAE "+fmt(v.mae_mw)+" MW · máximo "+fmt(v.max_abs_mw)+" MW · "+v.horas_observadas+" horas observadas"),
         fold("conc."+c.fecha+"."+v.sha256_posdespacho,"Ver las 24 horas de "+v.nombre,table(["Hora","DEM SNI observado (MW)","Posdespacho (MW)","Diferencia (MW)","Fuente"],
-          (v.horas||[]).map(x=>trow([span(x.hora),fmt(x.observado_dem_sni),fmt(x.posdespacho),fmt(x.diferencia),x.fuente])))));
+          (v.horas||[]).map(x=>trow([label(x.hora),fmt(x.observado_dem_sni),fmt(x.posdespacho),fmt(x.diferencia),x.fuente])))));
     }
     const tries=a?.intentos||[];
     if(tries.length)out.push(fold("int."+a.fecha,"Intentos recientes ("+tries.length+")",table(["Consultado","Tipo","Resultado","HTTP","Mensaje","Origen"],
@@ -427,9 +498,9 @@
     const row=model?.scada?.[hour]||{}, c=cierre(hour), plan=progOf(hour);
     const total=sum(row,tech);
     const ref=c?"Programa al cierre · "+(c.archivo||"archivo sin nombre"):"Programa vigente"+(model?.plan?" · "+model.plan.file:"");
-    const obs=frozen(hour)?" · al cierre":"";
+    const obs=frozen(hour)?" · al cierre":"", cons=consolidated(hour);
     const cards=[
-      ["Demanda local observada",row.real,"DEM SNI · AMM"+obs],
+      ["Demanda local observada",row.real,"DEM SNI · AMM"+obs,cons?consolidatedText(cons):null],
       ["Demanda programada",plan.local,ref+" · DEM/Local"],
       ["Generación nacional",total,"Suma de 7 tecnologías"+obs],
       ["Interconexión observada",row.inter,"INTERCONEXIÓN · AMM"+obs],
@@ -437,14 +508,14 @@
       ["MEX-I programado",plan.mex,ref]
     ];
     const hasPrice=Number.isFinite(plan.poe);
-    el("opCards").replaceChildren(...cards.map(([k,v,s])=>node("article",{class:s.startsWith("Programa al cierre")?"opAtClose":null},node("span",{text:k}),node("strong",null,fmt(v)+" ",node("small",{text:"MW"})),node("small",{text:s}))),
+    el("opCards").replaceChildren(...cards.map(([k,v,s,more])=>node("article",{class:s.startsWith("Programa al cierre")?"opAtClose":null},node("span",{text:k}),node("strong",null,fmt(v)+" ",node("small",{text:"MW"})),node("small",{text:s}),more?node("small",{class:"opConsolidado",text:more}):null)),
       node("article",null,node("span",{text:"Última máquina despachada"}),node("strong",{id:"opUmdValue"}),node("small",{id:"opUmdPlant"}),node("small",{id:"opUmdCost"})),
       node("article",{class:c?"opAtClose":null},node("span",{text:"POE programado"}),node("strong",{id:"opPoeValue"},hasPrice?plan.poe.toFixed(2)+" ":"—",hasPrice?node("small",{text:"US$/MWh"}):null),
         node("small",{text:(hasPrice?plan.poe_plant||"Hoja POE":"Sin dato en el programa")+" · "+(c?"al cierre":"vigente")})));
     const saved=kept.length?" · conserva la captura de "+kept.map(k=>k==="plan"?"programa":"mediciones").join(" y "):"";
     const tag=!model?null:live?chip("En vivo · AMM"+saved,saved?"pendiente":"vivo","Consultado "+at(model.queried)):
       chip("Captura guardada · "+(at(model.scada_at||model.queried)||"sin fecha")+" · AMM"+(origin==="snapshot"?" (copia incluida en el tablero)":" (última consulta al servicio de Pulso)"),"captura");
-    const info=span(hour)+" GT"+(model?" · Mediciones: "+(model.scada?at(model.scada_at||model.queried):"pendientes")+" · Programa: "+(model.plan?at(model.plan_at||model.queried):"pendiente"):"");
+    const info=label(hour)+" GT"+(model?" · Mediciones: "+(model.scada?at(model.scada_at||model.queried):"pendientes")+" · Programa: "+(model.plan?at(model.plan_at||model.queried):"pendiente"):"");
     paint("opUpdated",(tag?tag.textContent+"|"+tag.title:"")+"|"+info,()=>[tag," "+info].filter(Boolean));
     mix(row,total);coverage();renderUnits();renderStrip();renderCard();
   }
@@ -524,7 +595,7 @@
   const dates=Object.keys(sources).sort().reverse();
   el("opDate").value=!portable||sources[clock.dia_cerrada]?clock.dia_cerrada:(dates.find(d=>sources[d].scada?.some(r=>Number.isFinite(r?.real)))||clock.dia_cerrada);
   el("opDates").replaceChildren(...dates.map(d=>new Option(d,d)));
-  el("opHour").replaceChildren(...Array.from({length:24},(_,h)=>new Option(span(h),h)));
+  el("opHour").replaceChildren(...Array.from({length:24},(_,h)=>new Option(label(h),h)));
   applyClock();el("opHour").value=String(hour);
   el("opHour").onchange=e=>setHour(e.target.value,true);el("opDate").onchange=()=>{follow=false;refreshOp();};
   el("opCover").onclick=e=>{const h=e.target.getAttribute("data-hour");if(h!==null)setHour(h,true);};

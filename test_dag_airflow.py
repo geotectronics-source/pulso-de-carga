@@ -224,6 +224,14 @@ class DagAirflow(unittest.TestCase):
         self.assertEqual(a["retries"], 6)
         self.assertEqual(a["retry_delay"], timedelta(minutes=5))
         self.assertIs(a["on_failure_callback"], self.mod._incidencia)
+        # observar reintenta cada minuto (el AMM publica el DEM SNI entre HH:05 y HH:10): 30 × 1 min,
+        # último intento hacia HH:35 como antes. Las demás etapas conservan 6 × 5 min.
+        obs = self.t["observar"].kwargs
+        self.assertEqual((obs["retries"], obs["retry_delay"]), (30, timedelta(minutes=1)))
+        self.assertEqual(obs["retries"] * obs["retry_delay"], a["retries"] * a["retry_delay"])
+        self.assertEqual({k for k, v in self.t.items() if "retry_delay" in v.kwargs}, {"observar"})
+        self.assertEqual({k: v.kwargs.get("retries", a["retries"]) for k, v in self.t.items()},
+                         dict(recuperar=2, observar=30, pronosticar=6, reportar=6, entregar=6))
 
     def test_orden_y_reglas(self):
         t = self.t

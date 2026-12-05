@@ -26,10 +26,15 @@ PROGRAMA = dict(local=PROG, ser=69.496, mex=-166.0, poe=166.958565348, poe_plant
 FUENTE_PROG = dict(archivo="WEB04122026.xlsx", version=0, clase="original")
 
 
-def texto_reporte(desvio="+5.34", alerta=True, archivo="WEB04122026.xlsx", umd="ARIZONA · ARIZONA · 160.0 MW · 150.25 US$/MWh · LDM Demanda media 06:00–17:59"):
+CABECERA_ANTERIOR = "Jornada 04/12/2026 · intervalo 13:00–14:00 GT"   # reportes archivados antes del rótulo «Hora N»
+CABECERA_NUEVA = "Jornada 04/12/2026 · Hora 14 · 13:00–14:00 GT"
+
+
+def texto_reporte(desvio="+5.34", alerta=True, archivo="WEB04122026.xlsx", umd="ARIZONA · ARIZONA · 160.0 MW · 150.25 US$/MWh · LDM Demanda media 06:00–17:59",
+                  cabecera=CABECERA_ANTERIOR):
     return "\n".join([
         "Pulso · Reporte horario del SNI",
-        "Jornada 04/12/2026 · intervalo 13:00–14:00 GT",
+        cabecera,
         f"1) Demanda local observada: {cs.py_mw(REAL)} · DEM SNI · AMM",
         f"2) Demanda programada: {cs.py_mw(PROG)} · PROGRAMA DEM/Local · {archivo}",
         f"3) Generación nacional: {cs.py_mw(GEN)} · suma de 7 tecnologías · AMM",
@@ -157,6 +162,16 @@ class Formatos(unittest.TestCase):
         self.assertEqual(cs.intervalo_de_texto(DIA, "23:00–24:00 GT"), "2026-12-04 23:00–24:00")
         self.assertEqual(cs.intervalo_excel("2026-12-04 23:00", "2026-12-05 00:00"), "2026-12-04 23:00–24:00")
 
+    def test_cabecera_de_consola_con_hora_del_amm(self):
+        from contextlib import redirect_stdout
+        for h, esperado in ((1, "Hora 2 · 2026-12-04 01:00–02:00 · congelada"),
+                            (23, "Hora 24 · 2026-12-04 23:00–24:00 · congelada")):
+            with self.subTest(h=h):
+                salida = io.StringIO()
+                with redirect_stdout(salida):
+                    cs.tabla(h, dict(intervalo=cs.intervalo(DIA, h), estado="congelada"), [], [], False)
+                self.assertEqual(salida.getvalue().splitlines()[1], esperado)
+
 
 class Lectura(unittest.TestCase):
     def test_texto_del_reporte(self):
@@ -170,6 +185,32 @@ class Lectura(unittest.TestCase):
         sin = cs.parse_reporte_texto(texto_reporte(umd="pendiente de selección", alerta=False))
         self.assertIsNone(sin["umd_cierre"])
         self.assertFalse(sin["alerta"])
+
+    def test_cabecera_con_hora_del_amm(self):
+        t = cs.parse_reporte_texto(texto_reporte(cabecera=CABECERA_NUEVA))
+        self.assertEqual((t["intervalo"], t["hora_amm"], t["tardio"]), ("2026-12-04 13:00–14:00", 14, False))
+        self.assertNotIn("hora_amm", cs.parse_reporte_texto(texto_reporte()))          # cabecera anterior
+        tardio = cs.parse_reporte_texto(texto_reporte(cabecera=CABECERA_NUEVA + " · cierre tardío"))
+        self.assertEqual((tardio["intervalo"], tardio["tardio"]), ("2026-12-04 13:00–14:00", True))
+        media = "Jornada 03/12/2026 · Hora 24 · 23:00–24:00 GT"
+        self.assertEqual(cs.parse_reporte_texto(media)["intervalo"], "2026-12-03 23:00–24:00")
+        # Ambas cabeceras cotejan igual con las demás salidas.
+        for cab in (CABECERA_ANTERIOR, CABECERA_NUEVA):
+            rep = reporte_api()
+            rep["texto"] = texto_reporte(cabecera=cab)
+            fuentes = dict(cierre=cs.extraer_cierre(cierre_api()), reporte=cs.extraer_reporte(rep),
+                           consulta=cs.extraer_consulta(consulta_api()))
+            self.assertEqual([f["campo"] for f in cs.comparar(fuentes) if not f["ok"]], [], cab)
+
+    def test_numero_de_hora_equivocado_es_diferencia(self):
+        rep = reporte_api()
+        rep["texto"] = texto_reporte(cabecera="Jornada 04/12/2026 · Hora 13 · 13:00–14:00 GT")
+        self.assertEqual(cs.parse_reporte_texto(rep["texto"])["hora_amm"], 13)
+        fuentes = dict(cierre=cs.extraer_cierre(cierre_api()), reporte=cs.extraer_reporte(rep))
+        fila = next(f for f in cs.comparar(fuentes) if f["campo"] == "intervalo")
+        self.assertFalse(fila["ok"])
+        self.assertEqual((fila["difieren"], fila["clase"]), (["reporte"], "revisar"))
+        self.assertIn("≠", fila["valores"]["reporte"])
 
     def test_reporte_con_texto_distinto_a_lo_guardado_no_iguala(self):
         r = cs.extraer_reporte(reporte_api(archivo="OTRO.xlsx"))
@@ -239,6 +280,16 @@ class Lectura(unittest.TestCase):
         e = cs.extraer_excel(cs.parse_xlsx(xlsx([vieja, ["x", "2026-12-04 13:00", None, VIG, REAL, 2000.5, "Sí", "AMM"]]))["Jornada"], DIA, H)
         self.assertEqual((e["programa"], e["referencia"], e["alerta"]), (VIG, "Programa vigente", True))
         self.assertNotIn("archivo", e)
+
+    def test_excel_con_columna_hora_amm(self):
+        cab = CAB_NUEVA[:2] + ["Hora AMM"] + CAB_NUEVA[2:]
+        fila = ["2026-12-04 15:00", "2026-12-04 13:00", 14, "2026-12-04 14:00", PROG, "Programa al cierre",
+                "WEB04122026.xlsx", "v0", REAL, "+5.34", "Alerta observada"]
+        e = cs.extraer_excel(cs.parse_xlsx(xlsx([cab, fila]))["Jornada"], DIA, H)
+        self.assertEqual((e["intervalo"], e["programa"], e["dem_sni"]), ("2026-12-04 13:00–14:00", PROG, REAL))
+        fila[2] = 13
+        e = cs.extraer_excel(cs.parse_xlsx(xlsx([cab, fila]))["Jornada"], DIA, H)
+        self.assertEqual(e["intervalo"], "2026-12-04 13:00–14:00 ≠ Hora 13")
 
 
 class ClienteFalso(cs.Cliente):

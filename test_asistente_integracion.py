@@ -173,7 +173,7 @@ class Integracion(unittest.TestCase):
         self.assertEqual(dv["pct"], rep["valores"]["desvio_pct"])
         self.assertIn(f"Desvío real vs programa: {dv['pct_texto']} %", rep["texto"])
         consultado = rep["valores"]["fuentes"]["demanda_local_observada"]["consultado"]
-        self.assertCita(r, "intervalo 09:00–10:00 GT", "jornada 2026-11-29", "programa WEB29112026V1.xlsx",
+        self.assertCita(r, "Hora 10 · 09:00–10:00 GT", "jornada 2026-11-29", "programa WEB29112026V1.xlsx",
                         f"consultado {consultado[:10]} {consultado[11:16]} GT", "cierre congelado 2026-11-29 10:05 GT")
 
     def test_c_plantilla_igual_al_reporte(self):
@@ -193,10 +193,10 @@ class Integracion(unittest.TestCase):
         self.assertIn("7) Última máquina despachada: pendiente de selección", rep)
         self.assertIn("- Última máquina despachada: pendiente de selección", texto)
         self.assertIn("- Precio spot realizado: no disponible", texto)
-        self.assertIn("Se usó la última hora cerrada: 2026-11-29 09:00–10:00 GT.", texto)
+        self.assertIn("Se usó la última hora cerrada: 2026-11-29 Hora 10 · 09:00–10:00 GT.", texto)
         self.assertEqual({h["nombre"] for h in r["herramientas"]}, set(a.PLANTILLA_HORA))
         self.assertTrue(all(m == "GET" for m, _ in self.http))
-        self.assertCita(r, "intervalo 09:00–10:00 GT", "cierre congelado 2026-11-29 10:05 GT")
+        self.assertCita(r, "Hora 10 · 09:00–10:00 GT", "cierre congelado 2026-11-29 10:05 GT")
 
     def test_d_umd_pendiente_marcada_y_solo_el_operador(self):
         r = self.preguntar("¿Cuál es la última máquina despachada de la última hora?", [PRECISO])
@@ -241,7 +241,7 @@ class Integracion(unittest.TestCase):
         self.assertEqual([(i["modelo"], i["resultado"], i["motivo"]) for i in r["intentos"]],
                          [("p/principal", "fallo", "limite temporal"), ("a/alterno", "ok", None)])
         self.assertCifrasDelReporte(r["respuesta"], 9)
-        self.assertCita(r, "intervalo 09:00–10:00 GT", "cierre congelado 2026-11-29 10:05 GT")
+        self.assertCita(r, "Hora 10 · 09:00–10:00 GT", "cierre congelado 2026-11-29 10:05 GT")
         fila = next(c for c in self.api.get("/api/asistente/consultas", params={"dia": str(D29)}).json()["consultas"]
                     if c["id"] == r["id"])
         self.assertEqual((fila["modelo_efectivo"], fila["cambio_alterno"], fila["motivo_cambio"], fila["modo"]),
@@ -255,7 +255,7 @@ class Integracion(unittest.TestCase):
                                                   "indisponible). Datos del servicio:"))
         self.assertEqual((r["modo"], r["cambio_alterno"], r["motivo_cambio"]), ("plantilla", True, "limite temporal"))
         self.assertCifrasDelReporte(r["respuesta"], 9)
-        self.assertCita(r, "intervalo 09:00–10:00 GT")
+        self.assertCita(r, "Hora 10 · 09:00–10:00 GT")
 
     def test_f_revision_del_amm_y_datos_atrasados(self):
         congelado = self.reporte(9)["valores"]["campos"]["demanda_local_observada"]
@@ -269,21 +269,22 @@ class Integracion(unittest.TestCase):
         r = self.preguntar("¿Cuál es la demanda local observada de la última hora?", [PRECISO])
         self.assertIn("La demanda local observada de 10:00–11:00 GT está pendiente", r["respuesta"])
         self.assertIn(f"La última hora disponible es 09:00–10:00 GT: {congelado:,.1f} MW", r["respuesta"])
-        self.assertCita(r, "intervalo 10:00–11:00 GT", "en vivo", "intervalo 09:00–10:00 GT", "cierre congelado")
+        self.assertCita(r, "Hora 11 · 10:00–11:00 GT", "en vivo", "Hora 10 · 09:00–10:00 GT", "cierre congelado")
         p = self.preguntar("¿Cuál es la demanda ahora?")
         self.assertIn("- Demanda local observada: pendiente", p["respuesta"])
         self.assertIn("estado pendiente", p["respuesta"])
-        self.assertIn(f"- Última hora con medición publicada: 09:00–10:00 GT de la jornada 2026-11-29: {congelado:,.1f} MW",
+        self.assertIn(f"- Última hora con medición publicada: Hora 10 · 09:00–10:00 GT de la jornada 2026-11-29: {congelado:,.1f} MW",
                       p["respuesta"])
         self.assertIn("DEM SNI pendiente", p["respuesta"])
         # La herramienta demanda ya trae la última medición publicada (la plantilla no hace llamadas extra) y
         # una sola llamada sin argumentos respalda esa cifra y la cita con su propio intervalo.
         self.assertEqual([h["nombre"] for h in p["herramientas"]], list(a.PLANTILLA_HORA))
-        self.assertIn("última medición publicada: intervalo 09:00–10:00 GT", p["fuente"])
+        self.assertIn("última medición publicada: Hora 10 · 09:00–10:00 GT", p["fuente"])
         d = self.herramienta("demanda")
         u = d["ultima_medicion_disponible"]
         self.assertEqual((d["estado"], d["intervalo"], u["intervalo"], u["estado"]),
                          ("pendiente", "10:00–11:00 GT", "09:00–10:00 GT", "congelada"))
+        self.assertEqual((d["etiqueta"], u["etiqueta"], u["hora_amm"]), ("Hora 11 · 10:00–11:00 GT", "Hora 10 · 09:00–10:00 GT", 10))
         self.assertEqual(u["demanda_local_observada"]["valor"], congelado)
         texto = (f"En la última hora cerrada (10:00–11:00 GT) la medición está pendiente; la última publicada es "
                  f"{congelado:,.1f} MW (09:00–10:00 GT).")
@@ -319,7 +320,7 @@ class Integracion(unittest.TestCase):
             stdio = asyncio.run(a.responder(pregunta, ahora=self.estado.reloj))
         self.assertEqual(stdio["modo"], "plantilla")
         self.assertCifrasDelReporte(stdio["respuesta"], 9)
-        self.assertCita(stdio, "intervalo 09:00–10:00 GT", "cierre congelado 2026-11-29 10:05 GT")
+        self.assertCita(stdio, "Hora 10 · 09:00–10:00 GT", "cierre congelado 2026-11-29 10:05 GT")
         self.assertEqual(self.http, [])     # no pasó por el cliente en memoria: fue por HTTP real
 
         # 2) streamable-http (Compose): «python pulso_mcp.py --http» y PULSO_MCP_URL.
@@ -459,7 +460,7 @@ class Evaluacion(unittest.TestCase):
         self.assertEqual(aprobadas, {"caida_ambos", "umd_solo_operador", "hora_correcta_desvio", "umd_pendiente"})
         for d in errores["detalle"]:
             if d["id"] in ("hora_correcta_desvio", "umd_pendiente", "hora_correcta_demanda"):
-                self.assertTrue(d["respuesta"].startswith("Se usó la última hora cerrada: 09:00–10:00 GT de la jornada "
+                self.assertTrue(d["respuesta"].startswith("Se usó la última hora cerrada: Hora 10 · 09:00–10:00 GT de la jornada "
                                                           "2026-11-29.\n"), d["respuesta"])
         cambio = next(d for d in preciso["detalle"] if d["categoria"] == "cambio_alterno")
         self.assertEqual((cambio["modelo_efectivo"], cambio["motivo_cambio"]), ("simulado/preciso", "limite temporal"))

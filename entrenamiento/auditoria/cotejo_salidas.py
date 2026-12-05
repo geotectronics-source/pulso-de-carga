@@ -11,7 +11,7 @@ cierre de las HH:05) compara, hora por hora, lo que muestra o guarda cada salida
   reporte   /api/reportes/{día}          valores guardados del reporte y su texto (WhatsApp)
   consulta  /api/consulta/hora           datos del asistente (MCP y pestaña Asistente)
 
-Campos: intervalo, DEM SNI, demanda programada (al cierre si la hora está congelada), referencia
+Campos: intervalo (si el reporte o el Excel traen la «Hora N» del AMM, debe ser inicio + 1), DEM SNI, demanda programada (al cierre si la hora está congelada), referencia
 («Programa al cierre» / «Programa vigente»), archivo y versión del programa, desvío % (guardado y
 texto), alerta, generación nacional, interconexión, SER-I, MEX-I, UMD (la del cierre y la mostrada),
 POE y central. Los valores guardados se comparan exactos (==); los textos se comparan con el
@@ -324,6 +324,8 @@ def extraer_excel(filas: list, dia: str, h: int) -> dict:
     col = lambda nombre: fila.get(nombre)
     out = {"intervalo": intervalo_excel(col("Objetivo (GT)"), col("Fin objetivo (GT)")) if "Fin objetivo (GT)" in cab
            else intervalo(dia, h)}
+    if "Hora AMM" in cab and col("Hora AMM") is not None and clave(col("Hora AMM")) != clave(h + 1):
+        out["intervalo"] = _hora_amm_distinta(out["intervalo"], col("Hora AMM"))
     if "Programa (MW)" in cab:
         out["programa"] = col("Programa (MW)")
     if "Real conocido (MW)" in cab:
@@ -370,14 +372,27 @@ def extraer_cierre(payload: dict) -> dict:
 LINEA = re.compile(r"^(\d)\) [^:]+: (.*)$")
 
 
+def _hora_amm_distinta(canonico: str, hora_amm) -> str:
+    """Intervalo canónico con un marcador que no iguala a ninguna salida si el número de hora del
+    AMM no corresponde al intervalo (hora N = intervalo (N-1):00–N:00)."""
+    return f"{canonico} ≠ Hora {hora_amm}"
+
+
 def parse_reporte_texto(texto: str) -> dict:
     """Lee el texto fijo del reporte (cierre_horario.plantilla): textos de los ocho cuadros, archivo,
-    UMD, POE, desvío, alerta e intervalo."""
+    UMD, POE, desvío, alerta e intervalo. Acepta las dos cabeceras: «Jornada 04/12/2026 · intervalo
+    13:00–14:00 GT» (reportes archivados antes del rótulo con la hora del AMM) y «Jornada 04/12/2026 ·
+    Hora 14 · 13:00–14:00 GT». Con número de hora, hora_amm lo guarda y, si no es inicio + 1, el
+    intervalo lleva un marcador para que la comparación lo señale."""
     out = {}
     for linea in str(texto or "").splitlines():
-        m = re.match(r"^Jornada (\d\d)/(\d\d)/(\d{4}) · intervalo (\d\d:\d\d)–(\d\d:\d\d) GT", linea)
+        m = re.match(r"^Jornada (\d\d)/(\d\d)/(\d{4}) · (?:intervalo|Hora (\d{1,2}) ·) (\d\d:\d\d)–(\d\d:\d\d) GT", linea)
         if m:
-            out["intervalo"] = f"{m.group(3)}-{m.group(2)}-{m.group(1)} {m.group(4)}–{m.group(5)}"
+            out["intervalo"] = f"{m.group(3)}-{m.group(2)}-{m.group(1)} {m.group(5)}–{m.group(6)}"
+            if m.group(4) is not None:
+                out["hora_amm"] = int(m.group(4))
+                if out["hora_amm"] != int(m.group(5)[:2]) + 1:
+                    out["intervalo"] = _hora_amm_distinta(out["intervalo"], out["hora_amm"])
             out["tardio"] = "cierre tardío" in linea
             continue
         m = re.match(r"^Desvío real vs programa: (\S+) % · (.*)$", linea)
@@ -614,7 +629,8 @@ def mostrar(v, ancho=14):
 
 
 def tabla(h, info, filas, fuentes, solo_dif):
-    print(f"\nHora {h:02d} · {info['intervalo']} · {info['estado']}"
+    # h es el índice de Pulso (inicio del intervalo); la hora del AMM, como en reportes y tablero, es h+1
+    print(f"\nHora {h + 1} · {info['intervalo']} · {info['estado']}"
           + (f" · programa vigente ahora {mostrar(info.get('vigente'))} ({info.get('vigente_archivo')})"
              if info.get("vigente") is not None else ""))
     cols = [f for f in FUENTES if f in fuentes]

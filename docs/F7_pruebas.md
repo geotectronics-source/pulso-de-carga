@@ -8,7 +8,7 @@ Cada requisito de aceptación tiene una prueba sin red que lo fija y, cuando se 
 
 Hay tres clases de evidencia y nunca se mezclan:
 
-- **Simulado (sin red):** AMM, clima, LLM y WhatsApp falsos. Son 22 módulos con 303 pruebas, más la jornada simulada y la evaluación simulada del asistente.
+- **Simulado (sin red):** AMM, clima, LLM y WhatsApp falsos. Son 23 módulos con 327 pruebas desde F7b (22 módulos y 303 pruebas al cerrar F7), más la jornada simulada y la evaluación simulada del asistente.
 - **Datos reales sin red:** el histórico real del AMM (`historico.csv`, 8,808 h). Cubre el reentrenamiento y las auditorías de los modelos.
 - **En vivo:** AMM, Open-Meteo u OpenRouter reales, la pila principal (solo GET) o una pila desechable levantada desde un clon limpio. El texto de `modo` dice cuál de ellas.
 
@@ -35,11 +35,11 @@ La matriz parte de la investigación de la fase A. Incluye las correcciones de l
 |---|---|---|---|
 | A1 | Jornada con cambio de programa | ambos | **Sin red:** T11 (`test_c`: V0 a las 11:05, V1 a las 16:05, ambas conservadas) y T16 (V0 en horas cerradas, V1 en abiertas). **En vivo:** V05, el 05/12 tuvo V0 a las 18:42 y V1 a las 20:12, y el corte 20 se conserva bajo las dos versiones |
 | A2 | Medianoche | **parcial** | **Sin red:** T08, T10, T11 y el nuevo T09 (medianoche con la fuente tardía y el DAG real). **En vivo:** V04 cotejó el cambio de jornada con 0 diferencias. V08 muestra que el cierre de 23:00 del 04/12 llegó a las 02:05 por la fuente y que no hubo emisión del corte 0 el 05/12. Falta la decisión del equipo (§5) |
-| A3 | Fuentes tardías | ambos | **Sin red:** T09, T11 (`test_b`, `test_b2`) y T08. **En vivo:** V08 (00:05→02:05), V04 (horas 07 y 23 tardías) y V10, donde en el cierre de las 10:05 (hora 09) observar necesitó 2 intentos y terminó a las 10:10 |
+| A3 | Fuentes tardías | ambos | **Sin red:** T09, T11 (`test_b`, `test_b2`) y T08. Desde F7b `observar` reintenta cada minuto: en T11 el DEM SNI de la hora 07 se publica a las 08:07 y `observar` lo toma al tercer intento (08:05, 08:06, 08:07), con el reporte a las 08:07; en T09 la medianoche tardía da 31 intentos de 00:05 a 00:35 y 33 en total con los barridos de 01:05 y 02:05. **En vivo:** V08 (00:05→02:05), V04 (horas 07 y 23 tardías) y V10, donde en el cierre de las 10:05 (hora 09) observar necesitó 2 intentos y terminó a las 10:10 |
 | A4 | Umbral exacto y superado | **superado:** ambos. **exacto:** simulado | **Sin red:** T08 (1.05 y 0.95 no alertan; 1.0501 da +5.01 %), T11, T01 y T12. **En vivo:** V04 tiene alertas a las 13:00 (+5.34 %), 22:00 (+9.49 %) y 23:00 (+7.13 %), y V10 una en la pila desechable a las 09:00 del 05/12 (+5.88 %, con mensajes de alerta simulados). El ±5.00 % exacto no se puede forzar en vivo |
 | A5 | Segundo intento del mismo cierre | ambos | **Sin red:** T08 (`test_b`, todo `ya_hecho`) y T11 (`test_g`). **En vivo:** V02, con el proceso reiniciado y cinco `ya_hecho`, sin duplicados |
 | A6 | Persistencia de UMD | ambos | **Sin red:** T11 (`test_i`), T16 y T20. **En vivo:** V10. En la pila desechable se marcaron las horas 08 y 09 con el PUT del operador; un Host ajeno recibió 403. La 08 ya estaba cerrada: la consulta la muestra marcada después del cierre y su reporte archivado conserva «pendiente de selección». Tras un reinicio real las marcas siguen iguales, y el reporte de las 09:00 lleva «7) Última máquina despachada: MAG-B1» |
-| A7 | Excel | ambos | **Sin red:** T11 (`test_j` y el nuevo `test_j2`, que se omite con aviso si no hay Node), T18 y T19. **En vivo:** V04, con la columna Excel generada por el `export.js` que sirve la pila |
+| A7 | Excel | ambos | **Sin red:** T11 (`test_j` y el nuevo `test_j2`, que se omite con aviso si no hay Node), T18 y T19. Desde F7b T18 y T19 comprueban también la columna «Hora AMM» (entero 1..24, con formato entero), y T17 que la copia portátil la incluye. **En vivo:** V04, con la columna Excel generada por el `export.js` que sirve la pila |
 | A8 | Operación sin pestaña abierta | ambos | **Sin red:** T11 (24 runs del DAG real) y T10. **En vivo:** V02, V09 y V10. En la pila desechable Airflow cerró las horas 08 y 09 sin navegador; el historial de los runs está exportado |
 | A9 | Fallo del LLM principal | **cubierto** (sin red y en vivo) | **Sin red:** T13 (429, timeout, 5xx/404, 401/402), T14 y T15. **En vivo:** V18, fallo real ante OpenRouter: id inexistente y espera agotada pasan al alterno claude-haiku-4.5; 3 de 3 casos correctos, US$ 0.016 |
 | A10 | Documentar qué requiere conectividad o credenciales | cubierto | §6 de este documento y la columna «conectividad · credenciales» del índice |
@@ -63,7 +63,7 @@ La matriz parte de la investigación de la fase A. Incluye las correcciones de l
 
 | id | Requisito | Estado | Evidencia |
 |---|---|---|---|
-| P1 | Pruebas unitarias y de integración | cubierto | `python pruebas.py` descubre 22 módulos y 303 pruebas. Corrida completa sobre el commit de F7 (`4eada6e`, árbol limpio; S04): 303 OK, 0 fallos, 0 errores, 0 omitidas en 99.8 s, código 0. Con `--sin-node`: 287 OK y 16 omitidas por Node en 66.7 s, código 0. Antes, sobre el árbol integrado sin commit (revisión final), la suite dio 303 OK en 89.1 s con la salida redirigida a un archivo en cp1252, y con `--sin-node` 287 OK y 16 omitidas en 66.4 s; ninguna de esas dos corridas reescribió evidencia (`git status` y las huellas de `entrenamiento/auditoria/*.json` iguales antes y después) |
+| P1 | Pruebas unitarias y de integración | cubierto | Desde F7b, `python pruebas.py` descubre 23 módulos y 327 pruebas: 327 OK, 0 fallos (05/12/2026, árbol sin commit, después de la revisión de F7b); con `--sin-node`, 308 OK y 19 omitidas por Node. Las 24 nuevas están en `test_cierre_horario` (+5), `test_cotejo_salidas` (+4), `test_asistente` (+3), `test_operacion_js` (+1), `test_tablero_html` (+2) y el módulo nuevo `test_operacion_amm` (9) ([F7b](F7b_hora_amm_y_cierre_al_minuto.md)). Al cerrar F7, `python pruebas.py` descubría 22 módulos y 303 pruebas. Corrida completa sobre el commit de F7 (`4eada6e`, árbol limpio; S04): 303 OK, 0 fallos, 0 errores, 0 omitidas en 99.8 s, código 0. Con `--sin-node`: 287 OK y 16 omitidas por Node en 66.7 s, código 0. Antes, sobre el árbol integrado sin commit (revisión final), la suite dio 303 OK en 89.1 s con la salida redirigida a un archivo en cp1252, y con `--sin-node` 287 OK y 16 omitidas en 66.4 s; ninguna de esas dos corridas reescribió evidencia (`git status` y las huellas de `entrenamiento/auditoria/*.json` iguales antes y después) |
 | P2 | Reproducción de extremo a extremo | ambos | **Producto:** T11 y S01 (jornada simulada, regenerada sobre `4eada6e` sin cambiar sus datos). **Entrenamiento:** H01, sobre `4eada6e` con el árbol limpio: el completo APROBADO en 651.2 s y el rápido en 8.8 s |
 | P3 | Arranque documentado de Compose desde un clon limpio | en vivo | V09 (§4): clon limpio del commit de F7 (`4eada6e`, 182 archivos versionados, sin `.env`) con un solo comando; todo sano a los 39.7 s |
 | P4 | Tres predictores por separado en MLflow | ambos | H05 en el `mlflow.db` local y H06 en el MLflow de Compose, que incluye la línea base AMM / mediana. Lo comprueba T02. En el clon limpio de `4eada6e` el registro del servicio `modelos` dice «AMM / mediana: importada» (registro de servicios de la corrida, no versionado) |
@@ -91,7 +91,7 @@ La matriz parte de la investigación de la fase A. Incluye las correcciones de l
 | O6 | Reintento por etapa sin duplicar | ambos | T10, T11 y V02 |
 | O7 | Recalcular con versión nueva de mañana | ambos | T11 (`test_c`). **En vivo:** V05, el corte 20 se reemitió con V1 63 s después de recibirla |
 | O8 | 00:00 → 48 objetivos; 19:00 → 29 | **19:00:** ambos. **00:00:** simulado | **Sin red:** T09 (`Objetivos`: corte 0 con 48 y corte 19 con 29, por nombre). **En vivo:** V08, el corte 19 del 04/12 tuvo 29 objetivos (Ridge 5 + 24). El corte 0 del 05/12 no existe por la medianoche tardía (§5) |
-| O9 | Asistente: última hora cerrada, intervalo, fuente, mismas cifras | ambos | T12, T14 y la columna «consulta» de V04 |
+| O9 | Asistente: última hora cerrada, intervalo, fuente, mismas cifras | ambos | T12, T14 y la columna «consulta» de V04. Desde F7b T12–T14 exigen además `hora_amm` y `etiqueta` («Hora 10 · 09:00–10:00 GT») junto al `intervalo` sin cambios; V04 es anterior y no los trae |
 | O10 | Disponibilidad y herramientas de los modelos | en vivo | V11 (lista pública) y V12–V16 (llamadas reales con herramientas) |
 | O11 | Registro de modelo, motivo, latencia y costo | ambos | T13 y V12–V16 |
 | O12 | Ambos LLM caídos → plantilla con datos | **cubierto** (sin red y en vivo) | T13 y T15. **En vivo:** V10, donde sin clave el asistente respondió en `plantilla` con `cifras_verificadas`, y V18 caso 3: con clave real y los dos ids inválidos responde la plantilla con 1,440.8 MW de la hora 09:00–10:00 GT y la línea `Fuente:` |
@@ -107,7 +107,7 @@ F7 se repartió en nueve líneas (A–I). Cada una tenía archivos propios y nin
 1. Investigó en vivo, solo con GET y `docker logs`, el cierre tardío de las 23:00 del 04/12 y su interconexión 0.0.
 2. Concluyó que Pulso no tiene error (§5) y no cambió código del producto.
 3. Escribió `test_medianoche.py` (5 pruebas, 4.4 s), que ejecuta el DAG real con módulos falsos:
-   - medianoche con la fuente tardía, con observar en 409 siete veces de 00:05 a 00:35, dos incidencias y cierre tardío a las 02:05 con mensajes `omitido_tardio`;
+   - medianoche con la fuente tardía, con observar en 409 siete veces de 00:05 a 00:35 (31 veces desde F7b, que reintenta cada minuto), dos incidencias y cierre tardío a las 02:05 con mensajes `omitido_tardio`;
    - interconexión nula o ausente queda `None`;
    - corte 0 sin programa de mañana;
    - corte 0 con 48 objetivos y corte 19 con 29.
@@ -262,7 +262,7 @@ F7 se repartió en nueve líneas (A–I). Cada una tenía archivos propios y nin
 
 | Prueba o script | Red | Clave | Docker | Node | Costo |
 |---|---|---|---|---|---|
-| `python pruebas.py` (22 módulos, 303 pruebas; requiere `pip install -r requirements-comparacion.txt`, que agrega MLflow a `requirements.txt`) | no | no | no | sí, para 16 pruebas de 5 módulos (`--sin-node` las omite y las lista) | — |
+| `python pruebas.py` (23 módulos, 327 pruebas; requiere `pip install -r requirements-comparacion.txt`, que agrega MLflow a `requirements.txt`) | no | no | no | sí, para 19 pruebas de 5 módulos (`--sin-node` las omite y las lista) | — |
 | `PULSO_EVIDENCIA=1 python pruebas.py test_e2e_cierre -q` (regenera S01) | no | no | no | obligatorio | — |
 | `python entrenamiento/reproducir.py [--rapido]` | no (sockets bloqueados) | no | no | no | ≈10 min o ≈10 s de CPU |
 | `lightgbm_auditoria.py`, `sarimax_auditoria.py` | no | no | no | no | — |
@@ -309,6 +309,7 @@ F7 se repartió en nueve líneas (A–I). Cada una tenía archivos propios y nin
 - En T07 los tres ciclos de recuperación llaman a `ar.ciclo` directamente, no por la etapa `recuperar`, y el reinicio ocurre dentro del mismo proceso.
 
 **Evidencia**
+- **Evidencia anterior a F7b.** `evidencia_cierre_simulado.json` (S01) y los archivos en vivo (V02, V04, V08, V09, V10 y los del cotejo) conservan los textos y la cadencia anteriores: encabezado «Jornada … · intervalo HH:00–HH:00 GT», alerta e incidencia sin «Hora N», `observar` cada 5 min y la fuente tardía tomada a las 08:10. No se regeneraron: S01 solo se reescribe con `PULSO_EVIDENCIA=1` y la evidencia en vivo depende del estado de la pila de esos días. Las pruebas sin red sí usan los textos y la cadencia nuevos ([F7b](F7b_hora_amm_y_cierre_al_minuto.md)).
 - V08 lleva `correccion_posterior`: dos conclusiones reescritas como hipótesis, sin cambiar datos. La V09 vigente, sobre `4eada6e`, ya no lleva ninguna (la de `a537acb` sí la llevaba).
 - V04–V08 declaran `commit` `a537acb`, pero se generaron con scripts que no están en ese commit o que difieren. El índice las marca fila por fila. V18 también declara `a537acb`, con 30 archivos en `sin_commit`, entre ellos su propio script. V04, V05 y V08 no se pueden repetir igual, porque dependen del estado de la pila principal del 04–05/12. V06 depende de que el AMM siga sirviendo `WEB04122026.xlsx` con el programa de otro día; a las 09:55 del 05/12 aún lo servía, según la cola de V09. V06, V07 (proxy muerto y base temporal, sin la pila principal) y V18 (necesita la clave y cuesta ≈US$ 0.016) se podían regenerar sobre `4eada6e`, pero no se regeneraron. H01, V09 y V10, que tenían la misma marca, ya se regeneraron sobre `4eada6e` con `sin_commit: []`.
 - V03 (F6) no tiene `modo`.

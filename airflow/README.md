@@ -83,8 +83,11 @@ Si `observar` no terminó, `reportar` falla sin llamar al servicio y el run qued
 | 422 (hora mal formada o futura) u otro 4xx | `AirflowFailException`: falla sin reintentar |
 | 5xx, 408/429, red, tiempo agotado o 200 sin estado terminal | Excepción → reintento |
 
-- `retries=6`, `retry_delay=5 min`: el último intento ocurre hacia HH:35 (`observar` puede llegar
-  a HH:45 si antes `recuperar` agotó sus reintentos). `pronosticar` tiene además un plazo: desde
+- `observar`: 30 reintentos cada minuto (`retries=30`, `retry_delay=1 min`), para reportar en cuanto
+  el AMM publica el DEM SNI de la hora cerrada; el último intento ocurre hacia HH:35 (hasta cerca de
+  HH:45 si antes `recuperar` agotó sus reintentos). Las demás etapas: `retries=6`, `retry_delay=5 min`
+  (último intento hacia HH:35; `recuperar`, 2). Detalle y medición previa en
+  [F7b](../docs/F7b_hora_amm_y_cierre_al_minuto.md). `pronosticar` tiene además un plazo: desde
   HH:20 un 409 termina la tarea con `AirflowFailException` (incidencia) y `reportar` sale enseguida;
   el aviso anticipado de esas horas lo cubre la emisión del corte siguiente. Un reporte es tardío
   (mensajes `omitido_tardio`) solo si se genera desde HH+1:05 del run siguiente. `recuperar` usa 2

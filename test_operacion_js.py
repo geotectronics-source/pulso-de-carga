@@ -4,8 +4,11 @@ intervalos, y comprueba lo que queda en pantalla:
 
   vivo        abre en la última hora cerrada del reloj común (/api/consulta/ahora); hora cerrada con el
               programa al cierre y hora abierta con el vigente; cinta de 24 horas; tarjeta «Cierre de la
-              hora HH» con desvío, archivo, mensajes (SIMULADO / aceptado por el proveedor / entregado) y
+              Hora N · HH:00–HH:00 GT» con desvío, archivo, mensajes (SIMULADO / aceptado por el proveedor / entregado) y
               texto del reporte con textContent; un clic en la fila no marca la UMD.
+  encurso     rótulos «Hora N · intervalo»; cubrimiento alineado con la gráfica del AMM (hora N en x(N));
+              hora en curso con la generación parcial del AMM, rayada y fuera del mix, los cuadros y la cinta;
+              marcas del consolidado del AMM solo con |dif| ≥ 0.05 MW; payload sin los campos nuevos.
   avisos      los avisos del servicio no rotulan como captura una consulta en vivo; sin servicio, captura
               guardada con fecha, hora y fuente.
   medianoche  a las 00:xx muestra las 23:00 del día anterior y a la 01:00 pasa al día nuevo; refresco cada
@@ -200,7 +203,7 @@ const scenarios={
     check("cinta: botón de la hora elegida",$("opHours").children[19].getAttribute("aria-pressed")==="true");
     check("cinta: aria-label con desvío del reporte",$("opHours").children[19].getAttribute("aria-label").includes("desvío +2.80 %"),$("opHours").children[19].getAttribute("aria-label"));
     const card=$("opCierre").textContent;
-    check("tarjeta: título",card.includes("Cierre de la hora 19 · 19:00–20:00 GT"),card);
+    check("tarjeta: título",card.includes("Cierre de la Hora 20 · 19:00–20:00 GT"),card);
     check("tarjeta: desvío del reporte",card.includes("+2.80 % · dentro del margen de ±5 %"),card);
     check("tarjeta: archivo y versión al cierre",card.includes("WEB04122026.xlsx · versión 0 · original · recibido 2026-12-04 08:51 GT"),card);
     check("tarjeta: mensajes SIMULADO",card.includes("Reporte · coordinadores SIMULADO")&&card.includes("no sale a WhatsApp"),card);
@@ -230,6 +233,70 @@ const scenarios={
     check("solo GET al servicio",calls.every(x=>x.method==="GET"),calls.map(x=>x.method+" "+x.url).join(","));
     check("consulta reportes y mensajes",calls.some(x=>x.url==="/api/reportes/"+D)&&calls.some(x=>x.url==="/api/mensajes?dia="+D));
   },
+  async encurso(){
+    // Hora en curso (20:00–21:00, parcial del AMM) y valores consolidados del AMM de horas congeladas.
+    liveRoutes();
+    const X=h=>60+h*680/24, sc=scada.map((r,h)=>h<=19?r:{});
+    const en_curso={hora:20,hora_amm:21,etiqueta:"Hora 21 · 20:00–21:00 GT",consultado:D+"T20:35:12-06:00",parcial:true,
+      vapor:90,geo:80,viento:30,solar:0,hidro:400,gas:20,motores:300,inter:-40,programada:2020};
+    const k=(real,dif)=>({real,dif_real:dif,inter:100,consultado:D+"T20:35:00-06:00"});
+    const consolidado={"10":k(1810.004,0.004),"11":k(1811.05,0.05),"12":k(1804.6,-7.4),"13":k(1813.049,0.049),"19":k(2384.73627,61.4),"5":k(1900,95)};
+    routes["GET /api/operacion/"]=()=>({body:opPayload({scada:sc,en_curso,consolidado})});
+    load("http:");$("tabOperation").dispatch("click");await flush();
+    const opts=$("opHour").children.map(o=>o.textContent);
+    check("selector: número del AMM e intervalo",opts[19]==="Hora 20 · 19:00–20:00"&&opts[0]==="Hora 1 · 00:00–01:00"&&opts[23]==="Hora 24 · 23:00–24:00",opts.join("|"));
+    const chip19=$("opHours").children[19];
+    check("cinta: el chip muestra la hora del AMM",chip19.children[0].textContent==="20"&&$("opHours").children[0].children[0].textContent==="1"&&$("opHours").children[23].children[0].textContent==="24",chip19.children[0].textContent);
+    check("cinta: title y aria-label con el intervalo",chip19.getAttribute("title").startsWith("Hora 20 · 19:00–20:00 GT · reportada")&&chip19.getAttribute("aria-label").startsWith("Hora 20 · 19:00–20:00 GT"),chip19.getAttribute("title"));
+    check("título del mix",$("opMixTitle").textContent==="Mix por tecnología · Hora 20 · 19:00–20:00 GT",$("opMixTitle").textContent);
+    check("hora en curso: estado «sin» en la cinta",chips()[20]==="sin",chips().join(","));
+    let html=$("opCover").innerHTML;
+    const g=(html.match(/<g class="opEnCurso"[^]*?<\/text><\/g>/)||[""])[0];
+    check("cubrimiento: hora en curso marcada",/data-en-curso="20"/.test(html)&&g.includes("en curso · parcial AMM")&&html.includes('id="opHatch"')&&g.includes('fill="url(#opHatch)"')&&g.includes('fill-opacity=".4"'),g.slice(0,300));
+    check("cubrimiento: en curso desde la hora anterior en x(20) hasta x(21)",g.includes("M"+X(20)+" ")&&g.includes("L"+X(21)+" "),g.slice(0,300));
+    check("cubrimiento: tooltip de la hora en curso",html.includes("Hora 21 · 20:00–21:00 GT · en curso · parcial AMM · consultado 20:35 GT"),html.slice(-1500));
+    const real=(html.match(/<path d="([^"]*)" fill="none" stroke="#8b2456"/)||[])[1]||"";
+    check("cubrimiento: DEM SNI al final del intervalo (hora AMM)",real.startsWith(" M"+X(1)+" ")&&real.includes(" "+X(20)+" ")&&!real.includes(" "+X(21)+" "),real.slice(0,120));
+    check("cubrimiento: eje en horas del AMM",html.includes(">1</text>")&&html.includes(">24</text>")&&!html.includes(">00</text>")&&html.includes("Hora AMM (fin del intervalo)"),html.slice(0,600));
+    const marks=[...html.matchAll(/data-consolidado="(\d+)"/g)].map(m=>m[1]);
+    check("consolidado: marcas solo con |dif| ≥ 0.05 MW y cierre",marks.join(",")==="11,12,19",marks.join(","));
+    check("consolidado: título de la marca",html.includes("AMM consolidado 2,384.7 MW (dif +61.4 MW frente al cierre)")&&html.includes("(dif -7.4 MW frente al cierre)")&&html.includes("(dif +0.05 MW frente al cierre)"),html.slice(-1200));
+    check("consolidado: marca en x(h+1)",html.includes('data-consolidado="19" data-hour="19" cx="'+X(20)+'"'));
+    const legend=$("opLegend").innerHTML;
+    check("leyenda: en curso y consolidado",legend.includes("En curso · parcial AMM")&&legend.includes("AMM consolidado"),legend);
+    check("tarjeta: nota del consolidado",$("opCierre").textContent.includes("AMM consolidado2,384.7 MW (dif +61.4 MW frente al cierre)")&&$("opCierre").textContent.includes("conservan el valor congelado"),$("opCierre").textContent);
+    check("cuadro DEM SNI: congelado y nota del consolidado",$("opCards").textContent.includes("1,819.0")&&$("opCards").textContent.includes("AMM consolidado: 2,384.7 MW (dif +61.4 MW frente al cierre)"),$("opCards").textContent);
+    setHourByHand(10);
+    check("diferencia de redondeo: sin nota",!$("opCierre").textContent.includes("AMM consolidado")&&!$("opCards").textContent.includes("AMM consolidado"),$("opCierre").textContent);
+    setHourByHand(20);
+    check("hora en curso fuera del mix y de los cuadros",$("opMix").innerHTML.includes("Pendiente de medición")&&$("opCards").textContent.includes("Generación nacional— MW")&&$("opCards").textContent.includes("Demanda local observada— MW"),$("opCards").textContent);
+    check("hora en curso: tarjeta sin cierre",$("opCierre").textContent.startsWith("Cierre de la Hora 21 · 20:00–21:00 GT")&&$("opCierre").textContent.includes("Hora en curso."),$("opCierre").textContent);
+    $("opScale").value="%";$("opScale").dispatch("change");
+    html=$("opCover").innerHTML;
+    check("escala %: en curso sin marcas del consolidado",/data-en-curso="20"/.test(html)&&!/data-consolidado/.test(html),html.slice(0,200));
+    $("opScale").value="MW";
+    // Una captura o un servicio anterior sin los campos nuevos se dibuja igual.
+    routes["GET /api/operacion/"]=()=>({body:opPayload()});
+    $("opRefresh").dispatch("click");await flush();
+    html=$("opCover").innerHTML;
+    check("sin en_curso ni consolidado: se dibuja sin marcas",html.includes("<svg")&&!/data-en-curso|data-consolidado/.test(html)&&!$("opLegend").innerHTML.includes("En curso"),html.slice(0,200));
+    // La hora 20 ya cerró en el reloj común: un en_curso viejo de la caché no se dibuja.
+    routes["GET /api/operacion/"]=()=>({body:opPayload({scada:sc,en_curso,consolidado})});
+    ahora={dia:D,dia_cerrada:D,hora:20,estado:"pendiente"};
+    $("opRefresh").dispatch("click");await flush();
+    check("en curso vencido: no se dibuja",!/data-en-curso/.test($("opCover").innerHTML)&&/data-consolidado="19"/.test($("opCover").innerHTML),$("opCover").innerHTML.slice(0,200));
+    // El AMM manda 0.0 (no null) en la hora que aún no llena: sin generación positiva no hay hora en curso.
+    const sinLlenar={...en_curso,vapor:0,geo:0,viento:0,solar:0,hidro:0,gas:0,motores:0,inter:0};
+    routes["GET /api/operacion/"]=()=>({body:opPayload({scada:sc,en_curso:sinLlenar,consolidado})});
+    ahora={dia:D,dia_cerrada:D,hora:19,estado:"reportada"};
+    $("opRefresh").dispatch("click");await flush();
+    html=$("opCover").innerHTML;
+    check("en curso con todo en 0.0: no se dibuja ni se anuncia",!/data-en-curso/.test(html)&&!html.includes("en curso · parcial AMM")&&!$("opLegend").innerHTML.includes("En curso"),html.slice(0,200));
+    routes["GET /api/operacion/"]=()=>({body:opPayload({scada:sc,en_curso:{...sinLlenar,hidro:250.5},consolidado})});
+    $("opRefresh").dispatch("click");await flush();
+    check("en curso con generación positiva y ceros verdaderos: se dibuja",/data-en-curso="20"/.test($("opCover").innerHTML),$("opCover").innerHTML.slice(0,200));
+    check("solo GET al servicio",calls.every(x=>x.method==="GET"));
+  },
   async avisos(){
     liveRoutes();
     routes["GET /api/operacion/"]=()=>({body:opPayload({warnings:["Generación real: sin dato de una tecnología."]})});
@@ -249,9 +316,11 @@ const scenarios={
     load("http:");$("tabOperation").dispatch("click");await flush();
     check("00:xx → 23:00 del día anterior",$("opDate").value===D&&$("opHour").value==="23",$("opDate").value+" "+$("opHour").value);
     check("nota de seguimiento con la fecha",$("opFollowNote").textContent.includes("23:00–24:00 GT del 2026-12-04"),$("opFollowNote").textContent);
+    check("00:xx: la leyenda avisa que la Hora 1 de hoy está en curso",$("opLegend").innerHTML.includes("La Hora 1 · 00:00–01:00 GT del 2026-12-05 está en curso"),$("opLegend").innerHTML.slice(-400));
     ahora={dia:"2026-12-05",dia_cerrada:"2026-12-05",hora:0,estado:"pendiente"};
     offset+=61000;intervals.forEach(f=>f());await flush();
     check("01:00 → cambia de fecha y hora 00",$("opDate").value==="2026-12-05"&&$("opHour").value==="0",$("opDate").value+" "+$("opHour").value);
+    check("01:00: sin aviso de otra jornada en curso",!$("opLegend").innerHTML.includes("data-en-curso-otro-dia"),$("opLegend").innerHTML.slice(-400));
     check("consulta la jornada nueva",calls.some(x=>x.url==="/api/operacion/2026-12-05"));
     check("refresco periódico sin «Consultando el AMM…»",$("opStatus").textContent!=="Consultando el AMM…",$("opStatus").textContent);
     setHourByHand(0);
@@ -337,7 +406,7 @@ const scenarios={
     check("cinta tras los cuadros",$("opCards").parent.children.indexOf($("opStrip"))===$("opCards").parent.children.indexOf($("opCards"))+1);
     amm.open=true;amm.dispatch("toggle");await flush();
     const t=$("opAmmBody").textContent;
-    check("archivos y redespacho",t.includes("Redespacho R1 · 05:01")&&t.includes("Original · versión 0")&&t.includes("Vigente")&&t.includes("Usado en los cierres de 07, 08"),t);
+    check("archivos y redespacho",t.includes("Redespacho R1 · 05:01")&&t.includes("Original · versión 0")&&t.includes("Vigente")&&t.includes("Usado en los cierres de las horas 8, 9, 10"),t);
     check("enlace al archivo crudo",$("opAmmBody").querySelectorAll("a").some(a=>a.getAttribute("href")==="/api/amm/archivo/2"&&a.getAttribute("download")==="WEB04122026R1_0501.xlsx"));
     check("cola y estado",t.includes("Programa · vigilando")&&t.includes("Recuperación automática activa")&&t.includes("Cola global: 3 vigilando · 1 completo"),t);
     check("conciliación",t.includes("MAE 7.6 MW · máximo 50.8 MW · 24 horas observadas"),t);
@@ -377,6 +446,9 @@ class OperacionJs(unittest.TestCase):
 
     def test_vivo_hora_cerrada_y_cinta(self):
         self.escenario("vivo")
+
+    def test_hora_en_curso_y_consolidado_del_amm(self):
+        self.escenario("encurso")
 
     def test_avisos_no_son_captura(self):
         self.escenario("avisos")

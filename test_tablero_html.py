@@ -200,6 +200,41 @@ class PortableTextoHostil(unittest.TestCase):
 
 
 @unittest.skipUnless(NODE, "node no está instalado")
+class RotuloDeLaHora(unittest.TestCase):
+    """«Hora N · HH:00–HH:00»: el mismo texto en next.js (hourLabel, Pronóstico y Excel), en operacion.js (label,
+    que se carga sola en test_operacion_js) y en cierre_horario.etiqueta (reporte, alertas y asistente)."""
+
+    def test_mismo_rotulo_en_los_tres_lugares(self):
+        import cierre_horario as ch
+        op = (DIST / "operacion.js").read_text(encoding="utf-8")
+        lineas = [re.search(rf"^\s*const {n}=.*;$", op, re.M).group(0).strip() for n in ("hh", "span", "label")]
+        js = "\n".join(['const hour = h => String(h).padStart(2, "0") + ":00";', (DIST / "next.js").read_text(encoding="utf-8"),
+                        *lineas, "console.log(JSON.stringify(Array.from({length:24},(_,h)=>"
+                        "[hourLabel(h),label(h),ammHour(h),hourLabel(h+24)])));"])
+        with tempfile.TemporaryDirectory() as tmp:
+            f = Path(tmp) / "rotulo.js"
+            f.write_text(js, encoding="utf-8")
+            r = subprocess.run([NODE, str(f)], capture_output=True, text=True, encoding="utf-8", timeout=60)
+        self.assertEqual(r.returncode, 0, r.stderr[-800:])
+        for h, (siguiente, operacion, n, manana) in enumerate(json.loads(r.stdout)):
+            esperado = f"Hora {h + 1} · {h:02d}:00–{h + 1:02d}:00"
+            self.assertEqual((siguiente, operacion, manana, n), (esperado, esperado, esperado, h + 1))
+            self.assertEqual(siguiente + " GT", ch.etiqueta(h))
+        self.assertEqual(json.loads(r.stdout)[23][0], "Hora 24 · 23:00–24:00")
+
+    def test_portatil_incluye_la_grafica_alineada_con_el_amm(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            html = Path(train.write_portable(out=Path(tmp) / "Demo_Pulso.html")).read_text(encoding="utf-8")
+        for texto in ("function hourLabel(", "Hora AMM (fin del intervalo)", "en curso · parcial AMM", "AMM consolidado",
+                      '"Hora AMM"', "hora del AMM (fin del intervalo)",
+                      # Pronóstico dibuja al inicio del intervalo y lo dice; a las 00:xx Operación avisa la Hora 1 en curso
+                      "Cada valor horario se dibuja al inicio de su intervalo (00:00 = Hora 1 del AMM, 00:00–01:00)",
+                      "Cada valor se dibuja al inicio de su intervalo (00:00 = Hora 1 del AMM)",
+                      "está en curso: elige esa fecha para ver su generación parcial"):
+            self.assertIn(texto, html)
+
+
+@unittest.skipUnless(NODE, "node no está instalado")
 class NodeCheck(unittest.TestCase):
     def test_cada_script_del_tablero_compila(self):
         for name in assets():

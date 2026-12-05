@@ -31,6 +31,19 @@ function dayOffset(date,offset) {
 function intervalStamp(date,h) {
   return dayOffset(date,Math.floor(h/24))+" "+hour(h%24);
 }
+// Hora del AMM (1..24, fin del intervalo) y rótulo «Hora N · HH:00–HH:00», el de cierre_horario.etiqueta sin « GT».
+// El índice h de Pulso (inicio del intervalo) es la hora h+1 del AMM: la 23 es «Hora 24 · 23:00–24:00».
+function ammHour(h) {
+  return h%24+1;
+}
+function hourLabel(h) {
+  const k=h%24;
+  return "Hora "+(k+1)+" · "+hour(k)+"–"+(k===23?"24:00":hour(k+1));
+}
+// Solo para tablas a la vista: «AAAA-MM-DD · Hora N · HH:00–HH:00». El Excel y el cotejo leen intervalStamp.
+function hourStamp(date,h) {
+  return dayOffset(date,Math.floor(h/24))+" · "+hourLabel(h);
+}
 // Mismo texto que cierre_horario._pct_texto: con alerta (más de 5 % estricto) nunca se lee «±5.00».
 function pctText(real,plan) {
   const exact=(real-plan)*100/plan, alert=exceeded(real,plan), sign=exact<0?"-":"+", a=Math.abs(exact);
@@ -116,8 +129,8 @@ function renderNext() {
   const affected=[];
   byId("nextRows").innerHTML=Array.from({length:24},(_,h)=>{
     const warnings=advanceNotices(pre?.[h],event.corrected?.[h],plan?.program[h]);
-    if(warnings.length)affected.push(hour(h));
-    const cells=[intervalStamp(data.next_date,h),pre?.[h],plan?.program[h],event.corrected?.[h],prior?.[h],warnings.join(" · ")||"—"];
+    if(warnings.length)affected.push(hourLabel(h));
+    const cells=[hourStamp(data.next_date,h),pre?.[h],plan?.program[h],event.corrected?.[h],prior?.[h],warnings.join(" · ")||"—"];
     return "<tr>"+cells.map(c=>"<td>"+(typeof c==="number"?fmt(c):c??"—")+"</td>").join("")+"</tr>";
   }).join("");
   byId("advance").textContent=!plan?"El aviso anticipado se evalúa al recibir el programa.":affected.length?"Aviso anticipado >5 % frente al programa de mañana · "+affected.join(", "):"Sin diferencias previstas mayores del 5 % frente al programa de mañana.";
@@ -136,9 +149,9 @@ function renderModels(event,plan) {
   byId("modelLegend").textContent=labels.map((n,i)=>n+" ("+["naranja","verde","violeta"][i]+")").join(" · ");
   byId("modelNote").textContent=plan?"Programa disponible para las dos jornadas. Ridge es la proyección vigente.":"Ridge usa el programa de hoy. Para mañana se utiliza SARIMAX cuando hay historia suficiente y la mediana semanal como respaldo.";
   const table=byId("modelRows");
-  byId("modelHeader").replaceChildren(...["Objetivo (GT)","Programa",...labels].map(v=>{const th=document.createElement("th");th.textContent=v;return th;}));
+  byId("modelHeader").replaceChildren(...["Hora objetivo (GT)","Programa",...labels].map(v=>{const th=document.createElement("th");th.textContent=v;return th;}));
   table.innerHTML=Array.from({length:count},(_,i)=>{
-    const cells=[intervalStamp(data.date,from+i),i<split?data.program[from+i]:plan?.program[i-split],...curves.map(c=>c[i])];
+    const cells=[hourStamp(data.date,from+i),i<split?data.program[from+i]:plan?.program[i-split],...curves.map(c=>c[i])];
     return "<tr>"+cells.map(v=>"<td>"+(typeof v==="number"?fmt(v):v??"—")+"</td>").join("")+"</tr>";
   }).join("");
   const values=curves.flat().filter(Number.isFinite);

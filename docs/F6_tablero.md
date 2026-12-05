@@ -39,6 +39,9 @@ La auditoría encontró 15 huecos (G01–G15). Los principales:
   - Para las horas congeladas, `plan.hours[h]` lleva ahora el programa al cierre.
   - Una clave nueva, `cierres`, trae por hora: el programa al cierre, el archivo y su versión, el real, el desvío del reporte, la alerta, la UMD reportada, el estado del reporte y los mensajes, y si el programa cambió después del cierre.
   - El caché interno sigue con el programa vigente. Lo necesitan las etapas del cierre y la nota «El programa vigente ahora es …» del asistente.
+  - Desde F7b trae dos claves más, sin cambiar `scada`, `cierres` ni `plan` ([F7b](F7b_hora_amm_y_cierre_al_minuto.md)):
+    - `en_curso`: la generación parcial que el AMM ya publicó de la hora actual, solo para hoy y solo si las tecnologías suman generación positiva, con `hora`, `hora_amm`, `etiqueta`, `consultado`, `parcial: true`, las tecnologías, la interconexión y la programada. No trae DEM SNI y nunca entra en `scada`;
+    - `consolidado`: por cada hora congelada, el valor actual del AMM (real, tecnologías, generación, hora de consulta) y `dif_real`, la diferencia del real frente al congelado.
 - **Pronóstico:**
   - Cada lectura lleva `program_ref` («cierre» o «vigente») y el desvío del reporte.
   - El modelo y la firma de emisión siguen usando el programa vigente. La superposición nunca provoca una emisión nueva; una prueba lo comprueba.
@@ -70,6 +73,12 @@ La auditoría encontró 15 huecos (G01–G15). Los principales:
   - Las jornadas archivadas se abren en solo lectura.
   - La medición en vivo y la captura guardada tienen rótulos distintos.
 - **Una sola lista de lecturas:** la pestaña y el Excel usan la misma función, `knownReadings`, para no volver a separarse (hallazgo 1 de la revisión).
+- **Nombre de la hora (F7b):**
+  - las tarjetas, la «siguiente hora» del pronóstico y las alertas nombran cada hora como «Hora 10 · 09:00–10:00 GT»: el número del AMM y el intervalo del requisito. La hora 23 es «Hora 24 · 23:00–24:00»;
+  - las funciones `ammHour` y `hourLabel` viven en `next.js`, porque las pruebas con Node cargan ese archivo entero;
+  - el Excel agrega la columna «Hora AMM» (entero 1..24) junto a la de la hora. Los lectores del Excel usan el nombre del encabezado, no la letra de la columna;
+  - Pronóstico sigue mostrando el valor congelado de cada hora cerrada;
+  - la gráfica «Demanda de hoy» sigue dibujando cada valor al inicio de su intervalo, porque el selector de corte trabaja con horas de inicio. Su leyenda lo dice («00:00 = Hora 1 del AMM») y remite al cubrimiento de Operación, que lo dibuja al final como el AMM.
 
 ### 4.3 Operación (`operacion.js`, `operacion.css`)
 
@@ -83,6 +92,12 @@ La auditoría encontró 15 huecos (G01–G15). Los principales:
   - Muestra un mensaje distinto para cada error (401, 403, 404, 409 y 422).
   - Pide el token en un campo enmascarado y lo guarda solo en `sessionStorage`.
 - **Construcción segura:** todo el contenido que viene del servidor se arma con `textContent`, no con `innerHTML`.
+- **Alineada con el AMM (F7b):**
+  - el selector de hora, el título del mix, la tarjeta de cierre y los mensajes de la UMD nombran la hora como «Hora 10 · 09:00–10:00»; cada chip de la tira de 24 horas muestra el número del AMM (1..24) y lleva el rótulo completo en su descripción (`title` y `aria-label`);
+  - el «Cubrimiento de la demanda» dibuja cada valor al final de su hora, como la gráfica «Generación Real» del AMM: la hora N del AMM en x = N, con el eje rotulado 1, 3, 6, …, 24 y el título «Hora AMM (fin del intervalo)». Antes lo dibujaba en el centro del intervalo y las dos curvas parecían corridas media hora. La banda de la hora elegida sigue cubriendo el intervalo completo;
+  - la hora en curso se dibuja atenuada y rayada, rotulada «en curso · parcial AMM», con la generación parcial de `en_curso`. No cuenta para el desvío, las alertas, el Excel ni el asistente. Si las siete tecnologías no suman generación positiva (el AMM manda 0.0 en las horas que aún no llena), no se dibuja: ni el servicio ni el tablero la toman como hora en curso;
+  - de 00:00 a 00:59 la vista sigue la Hora 24 del día anterior; la leyenda del cubrimiento avisa que la Hora 1 de la jornada nueva está en curso y que se ve al elegir esa fecha;
+  - para una hora cerrada, si el AMM consolidó después otro DEM SNI, la tarjeta dice «AMM consolidado: X MW (dif ±Y MW frente al cierre)» y la gráfica lo marca. Solo aparece con una diferencia de 0.05 MW o más, para que el redondeo del AMM de 5 a 2 decimales no se vea como diferencia. El cierre y el reporte no cambian.
 
 ### 4.4 Pestaña Asistente (`index.html`, `asistente.js`, `asistente.css`)
 
@@ -134,6 +149,8 @@ Tres revisores independientes revisaron el trabajo desde tres ángulos: consiste
 - **Emisiones anteriores de un corte:** solo la última emisión de cada corte guarda la curva de hoy, así que de una emisión anterior se ve solo su parte de mañana.
 - **Jornadas archivadas:** existen desde el 4 de diciembre, cuando empezó a guardarse `live_run`. Antes de esa fecha, un día pasado devuelve 404.
 - **Formato visible del Excel:** el cotejo compara los valores de las celdas, no el formato `#,##0.00` con que se muestran.
+- **Capturas sin los campos de F7b:** `dist/op_snapshot.js` y `dist/live_snapshot.js` son anteriores a F7b y no traen `en_curso`, `consolidado`, `hora_amm` ni `etiqueta`. El repositorio no tiene generador de capturas, así que no se regeneraron. El tablero trata la falta de esos campos como ausencia: en la copia portátil no hay hora en curso ni nota de consolidado. `Demo_Pulso.html` se regeneró con `train.write_portable()`.
+- **Consolidado a la vista:** las revisiones grandes del AMM quedan visibles junto al valor congelado; por ejemplo, el DEM SNI de la «Hora 11» del 04/12 se congeló en 1892.38 MW y el AMM lo consolidó en 1953.76 MW. Es a propósito: el cierre y el reporte siguen congelados.
 
 ## 8. Decisiones abiertas para el equipo
 

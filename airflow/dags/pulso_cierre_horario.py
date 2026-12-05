@@ -4,6 +4,11 @@ Cinco etapas en cadena que llaman al servicio Pulso (POST /api/cierre/{etapa}?ho
 recuperar -> observar -> pronosticar -> reportar -> entregar. Toda la lógica HTTP y el
 cálculo de la hora viven en pulso_cliente.py (probado sin el orquestador). Cada etapa es
 idempotente en el servicio: un reintento o un segundo run del mismo cierre no duplica.
+
+observar reintenta cada minuto (de HH:05 a HH:35): el AMM publica el DEM SNI de la hora cerrada
+entre HH:05 y HH:10, y el reporte debe salir en cuanto esté. El tablero se actualiza antes del
+reporte: pronosticar (emisión del corte para la pestaña Pronóstico) corre antes de reportar y
+entregar.
 """
 import logging
 import os
@@ -33,6 +38,11 @@ ZONA = "America/Guatemala"
 # pronosticar deja de reintentar 15 min después del instante programado (HH:20): reportar espera a
 # pronosticar (necesita su emisión para el aviso anticipado) y no debe quedar retenido hasta HH+1.
 PLAZO_PRONOSTICO = timedelta(minutes=15)
+# observar reintenta cada minuto: el AMM publica el DEM SNI de la hora cerrada entre HH:05 y HH:10 y
+# así el reporte sale al minuto siguiente. 30 reintentos dejan el último intento hacia HH:35, como
+# antes con 6 × 5 min (la incidencia y el barrido de huecos conservan su significado).
+REINTENTOS_OBSERVAR = 30
+ESPERA_OBSERVAR = timedelta(minutes=1)
 
 
 def _hora(contexto):
@@ -78,7 +88,7 @@ def _etapa(etapa, contexto, plazo=None):
     max_active_runs=1,
     default_args={
         "owner": "pulso",
-        "retries": 6,  # 6 × 5 min: el último intento ocurre hacia HH:35
+        "retries": 6,  # 6 × 5 min para las demás etapas (observar: 30 × 1 min); último intento hacia HH:35
         "retry_delay": timedelta(minutes=5),
         "execution_timeout": timedelta(minutes=10),
         "on_failure_callback": _incidencia,
@@ -94,7 +104,8 @@ def pulso_cierre_horario():
         return _etapa("recuperar", contexto)
 
     # all_done: corre aunque recuperar haya fallado (la medición en vivo no depende de él).
-    @task(task_id="observar", trigger_rule="all_done")
+    # Reintenta cada minuto hasta HH:35; sin plazo propio (la incidencia sale al agotar reintentos).
+    @task(task_id="observar", trigger_rule="all_done", retries=REINTENTOS_OBSERVAR, retry_delay=ESPERA_OBSERVAR)
     def observar(**contexto):
         return _etapa("observar", contexto)
 

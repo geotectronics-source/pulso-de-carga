@@ -36,17 +36,32 @@ def operation(day:date,response:Response,request:Request):
     response.headers["Vary"]="Origin"
     response.headers["Cache-Control"]="no-store"
     data=programa_al_cierre(operation_data(day))
+    data=dict(data,en_curso=en_curso_vigente(day,data.get("en_curso")),consolidado=data.get("consolidado") or {})
     with connect() as db:
         return dict(data,marks=[] if portable else [dict(r) for r in db.execute("SELECT hour,file,position,nemo,marked FROM operation_umd WHERE day=?",(str(day),))])
 
+def _ahora():
+    return datetime.now(GT)
+
+def en_curso_vigente(day,en_curso):
+    """La hora en curso (operacion.parse_en_curso) solo se entrega si ``day`` es hoy en GT y sigue
+    siendo la hora actual: el caché de 60 s puede guardar la de las 10:59 y servirse a las 11:00."""
+    ahora=_ahora()
+    if not isinstance(en_curso,dict) or str(day)!=ahora.date().isoformat() or en_curso.get("hora")!=ahora.hour:
+        return None
+    return en_curso
+
 def operation_data(day,force=False):
     """Lectura de Operación con caché de 60 s. force=True consulta la fuente aunque el caché esté
-    vigente (cierre horario); si la consulta falla se conserva la última lectura disponible."""
+    vigente (cierre horario); si la consulta falla se conserva la última lectura disponible.
+    ``en_curso`` (hora aún abierta, generación parcial del AMM) sale de la misma descarga que
+    ``scada`` y nunca se arrastra de una lectura anterior: si la gráfica falla queda en None."""
     from service import connect
     with refresh_lock(day),connect() as db:
         data=cached(db,day)
         if force or data is None or (datetime.now(GT)-datetime.fromisoformat(data["queried"])).total_seconds()>60:
             update=collect(day)
+            update["en_curso"]=update.get("en_curso") if update.get("scada") is not None else None
             for k in ("scada","plan"):
                 if update[k] is not None:
                     # plan_at: instante real en que Pulso recibió por primera vez la versión vigente.
@@ -123,10 +138,13 @@ def congelados(db,day,data):
     tecnologías aunque el AMM revise después la gráfica. La caché guarda la lectura cruda.
     ``cierres`` lleva por hora congelada el programa al cierre y su estado (resumen_cierres); el
     programa de plan["hours"] lo superpone solo /api/operacion (programa_al_cierre): las etapas del
-    cierre y la consulta siguen leyendo aquí el programa vigente."""
+    cierre y la consulta siguen leyendo aquí el programa vigente.
+    ``consolidado`` (consolidado_amm) guarda aparte lo que el AMM publica ahora para esas mismas horas;
+    no modifica scada, cierres ni reportes."""
     filas=_consulta(db,"SELECT hora,valores,fuentes,congelado FROM cierre WHERE dia=? ORDER BY hora",(str(day),))
     if not filas:
-        return dict(data,cierres={})
+        return dict(data,cierres={},consolidado={})
+    consolidado=consolidado_amm(data,filas)
     scada=[dict(x or {}) for x in (data.get("scada") or [{} for _ in range(24)])]
     for hora,valores,fuentes,congelado in filas:
         v,f=json.loads(valores),json.loads(fuentes)
@@ -134,7 +152,32 @@ def congelados(db,day,data):
                   inter=v.get("interconexion_observada"))
         scada[hora].update({k:x for k,x in fijo.items() if x is not None and (k in MEDIDOS or k in ("real","inter"))})
     return dict(data,scada=scada,congeladas={str(h):c for h,_,_,c in filas},
-                cierres=resumen_cierres(db,day,filas,data.get("plan")))
+                cierres=resumen_cierres(db,day,filas,data.get("plan")),consolidado=consolidado)
+
+def consolidado_amm(data,filas):
+    """{"HH": {...}} con la lectura actual del AMM (cruda, sin el congelado encima) de cada hora
+    congelada que hoy tiene DEM SNI. El AMM consolida después del cierre (de 5 a 2 decimales) y a
+    veces revisa bastante; el cierre y el reporte se quedan congelados a propósito y esto solo se
+    muestra aparte. dif_real = DEM SNI actual − DEM SNI congelado (MW, 2 decimales); generacion es la
+    suma de las siete tecnologías en el orden de cierre_horario.TECNOLOGIAS si las siete son números."""
+    crudo=data.get("scada") or []
+    consultado=data.get("scada_at") or data.get("queried")
+    out={}
+    for hora,valores,_,_ in filas:
+        x=(crudo[hora] if 0<=hora<len(crudo) else None) or {}
+        if not _num(x.get("real")):
+            continue
+        tech={k:x.get(k) if _num(x.get(k)) else None for k in MEDIDOS}
+        total=None
+        if all(_num(v) for v in tech.values()):
+            total=0
+            for k in MEDIDOS:
+                total+=tech[k]
+        fijo=json.loads(valores).get("demanda_local_observada")
+        out[str(hora)]=dict(real=x["real"],inter=x.get("inter") if _num(x.get("inter")) else None,**tech,
+                            generacion=total,consultado=consultado,
+                            dif_real=round(x["real"]-fijo,2) if _num(fijo) else None)
+    return out
 
 def programa_al_cierre(data):
     """Decisión del equipo: una hora ya cerrada se muestra con el programa congelado en su cierre

@@ -5,8 +5,9 @@ pulso_cierre_horario a las HH:05 GT (de 01:05 del 29/11 a 00:05 del 30/11). El D
 (airflow/dags/pulso_cierre_horario.py, importado con módulos de Airflow falsos como en
 test_dag_airflow) y su cliente real (pulso_cliente) hablan HTTP con el servicio a través de
 fastapi.testclient: solo se sustituye ``pulso_cliente.urlopen``. Un pequeño planificador emula la
-semántica de Airflow que importa aquí: reintentos cada 5 min, reglas de disparo all_success /
-all_done, XCom, AirflowFailException sin reintento y on_failure_callback al agotar reintentos.
+semántica de Airflow que importa aquí: reintentos por tarea (observar cada minuto, las demás cada
+5 min), reglas de disparo all_success / all_done, XCom, AirflowFailException sin reintento y
+on_failure_callback al agotar reintentos.
 
 Fuente simulada (como test_cierre_horario): gráfica del AMM con DEM SNI de historico.csv y
 programa de WEB28112026V1/WEB29112026V1; programas del 30/11 derivados del 29/11. Un programa solo
@@ -14,7 +15,8 @@ es visible cuando la etapa «recuperar» (amm_recuperacion.ciclo sustituido) lo 
 de recepción es la del ciclo que lo descargó, como en producción.
 
 Escenarios: revisión del DEM SNI de las 09:00 por el AMM después de congelarla (las vistas siguen el
-cierre persistido), fuente tardía (DEM SNI de 07:00 llega en el 2.º intento), clima tardío (Open-Meteo sin
+cierre persistido), fuente tardía (DEM SNI de 07:00 publicado a las 08:07: observar lo toma en su
+3.er intento, al minuto), clima tardío (Open-Meteo sin
 la hora 04:00 hasta 05:40: pronosticar agota su plazo de HH:20 con incidencia y el reporte sale a las 05:20), programa de mañana V0 a media
 mañana y revisión V1 a media tarde (otra emisión con su hora de recepción), umbral exacto ±5 % y
 superado, recuperar fallido con incidencia (el reporte sale igual), UMD marcada por el operador antes
@@ -109,7 +111,8 @@ def _comando():
     return " ".join((["PULSO_EVIDENCIA=1"] if evidencia_versionada() else []) + [base] + args)
 D30 = date(2026, 11, 30)
 REALES = {10: "1.05", 11: "0.95", 12: "1.0501", 13: "0.9499"}   # ±5 % exacto (fuera) y superado
-TARDIA = (D29, 7)            # su DEM SNI aparece a las 08:10 (2.º intento de observar)
+TARDIA = (D29, 7)            # su DEM SNI aparece a las 08:07 (3.er intento de observar, cada minuto)
+PUBLICA_TARDIA = datetime(2026, 11, 29, 8, 7, tzinfo=GT)
 REVISADA = (D29, 9, 37.0, datetime(2026, 11, 29, 11, 0, tzinfo=GT))   # el AMM sube 37 MW la hora 09 a las 11:00
 FALLA_RECUPERAR = "2026-11-29T02"
 CLIMA_TARDIO = ("2026-11-29T04:00", datetime(2026, 11, 29, 5, 40, tzinfo=GT))   # Open-Meteo caído hasta 05:40
@@ -166,7 +169,7 @@ class FuenteJornada:
         scada = []
         for h in range(24):
             r = HIST.get((str(day), h))
-            oculta = (day, h) == TARDIA and when < gt(D29, 8, 10)
+            oculta = (day, h) == TARDIA and when < PUBLICA_TARDIA
             if r is None or oculta or day > when.date() or (day == when.date() and h >= when.hour):
                 scada.append({})
                 continue
@@ -317,7 +320,7 @@ class Jornada(unittest.TestCase):
                         args["on_failure_callback"](dict(ctx, exception=exc))
                         estados[tid] = "failed"
                         break
-                    cls.ahora += args["retry_delay"]
+                    cls.ahora += tarea.kwargs.get("retry_delay", args["retry_delay"])
         return dict(programado=programado.isoformat(timespec="minutes"),
                     hora=pc.hora_de_cierre(programado), estados=estados, intentos=intentos,
                     resultado="success" if all(v == "success" for v in estados.values()) else "failed")
@@ -421,16 +424,20 @@ exportBook(JSON.parse(fs.readFileSync(dayFile,'utf8')),Number(cut)).then(b=>fs.w
             self.assertIn("Última máquina despachada", c["reporte"]["texto"])
         # El cierre de las 23:00 lo procesó la ejecución de las 00:05 del 30/11 y pertenece al 29/11.
         self.assertEqual(self.runs[-1]["programado"], "2026-11-30T00:05-06:00")
-        self.assertIn("Jornada 29/11/2026 · intervalo 23:00–24:00 GT", self.reportes[23]["texto"])
+        self.assertIn("Jornada 29/11/2026 · Hora 24 · 23:00–24:00 GT", self.reportes[23]["texto"])
         self.assertEqual(self._filas("SELECT count(*) n FROM reporte WHERE dia=?", (str(D30),))[0]["n"], 0)
 
-    def test_b_fuente_tardia_llega_en_el_segundo_intento(self):
+    def test_b_fuente_tardia_se_toma_al_minuto(self):
+        # observar reintenta cada minuto: el DEM SNI publicado a las 08:07 se toma a las 08:07 (antes,
+        # con reintentos cada 5 min, hasta las 08:10) y el tablero y el reporte salen enseguida.
         run = next(r for r in self.runs if r["hora"] == "2026-11-29T07")
-        self.assertEqual([i["resultado"] for i in run["intentos"]["observar"]], ["Pendiente", "ok"])
-        self.assertEqual([i["t"] for i in run["intentos"]["observar"]], ["08:05", "08:10"])
+        self.assertEqual([i["resultado"] for i in run["intentos"]["observar"]], ["Pendiente", "Pendiente", "ok"])
+        self.assertEqual([i["t"] for i in run["intentos"]["observar"]], ["08:05", "08:06", "08:07"])
         etapa = self.cierres[7]["etapas"]["observar"]
-        self.assertEqual((etapa["estado"], etapa["intentos"]), ("ok", 2))
-        self.assertEqual(self.cierres[7]["etapas"]["pronosticar"]["detalle"]["emision"][:16], "2026-11-29T08:10")
+        self.assertEqual((etapa["estado"], etapa["intentos"]), ("ok", 3))
+        self.assertEqual(self.cierres[7]["etapas"]["pronosticar"]["detalle"]["emision"][:16], "2026-11-29T08:07")
+        self.assertEqual(self.reportes[7]["creado"][:16], "2026-11-29T08:07")
+        self.assertEqual([i["t"] for i in run["intentos"]["reportar"]], ["08:07"])
         self.assertFalse([i for i in self.incidencias if i["hora"] == "2026-11-29T07"])
 
     def test_b2_clima_tardio_no_impide_el_reporte(self):

@@ -5,6 +5,10 @@ WhatsApp y webhook de estados de Meta.
 Contrato HTTP (fijo, compartido con airflow/)
   hora = inicio del intervalo cerrado en GT, «AAAA-MM-DDTHH». A las 08:05 se procesa «…T07»; a las
   00:05 del 05/12 se procesa «2026-12-04T23» (el intervalo 23–24 pertenece al día anterior).
+  Rótulo para las personas (reporte, alerta, aviso, incidencia): número de hora del AMM e intervalo,
+  «Hora 8 · 07:00–08:00 GT». El AMM numera cada hora por su final (el periodo 00:01–01:00 del
+  archivo de despacho es la hora 1), así que 23:00–24:00 es la «Hora 24» del mismo día. Los campos
+  «intervalo» de las respuestas no cambian; GET /api/cierre añade «hora_amm» y «etiqueta».
   POST /api/cierre/{etapa}?hora=…  etapa ∈ recuperar, observar, pronosticar, reportar, entregar.
     200 {"hora","etapa","estado": ok|ya_hecho|omitido, "detalle"}: terminó; repetirla no duplica.
     409 {"estado":"pendiente","faltan":[…]}: falta un insumo (Airflow reintenta).
@@ -19,7 +23,9 @@ Etapas (reciben ``ahora`` para las pruebas; la red solo entra por las fuentes ya
                las reprocesa como cierre tardío (barrer_huecos).
   observar     operation_data(día, force=True) y clima del cierre (pronostico_vivo.weather). Exige
                DEM SNI y DEM/Local de la hora. El clima se registra pero no bloquea: es insumo del
-               pronóstico (pronosticar responde 409 mientras falte), no del reporte.
+               pronóstico (pronosticar responde 409 mientras falte), no del reporte. Airflow y el
+               planificador interno la reintentan cada minuto de HH:05 a HH:35: el reporte sale en
+               cuanto el AMM publica el DEM SNI (en vivo, entre HH:05 y HH:10).
   pronosticar  make_live(día del corte, ahora) para el corte hora+1 (a las 00:05, corte 0 del día
                nuevo con el cierre de las 23:00 previo) y comprueba la emisión en live_issue. Si el
                corte ya pasó y no hay emisión: «omitido» (no se fabrica una emisión con hora falsa).
@@ -85,6 +91,7 @@ GRUPOS = ("coordinadores", "gerentes")
 UMBRAL = 5                 # %; la alerta exige superarlo (engine.breach)
 MINUTO = 5                 # HH:05 GT
 REINTENTO = 300            # s entre intentos del planificador interno
+REINTENTO_OBSERVAR = 60    # s; observar reintenta cada minuto: el AMM publica el DEM SNI entre HH:05 y HH:10
 LIMITE = 35                # min; el planificador reintenta hasta HH:35 y luego registra incidencia
 PLAZO_PRONOSTICO = 20      # min; pronosticar deja de reintentar a las HH:20 para no retrasar el reporte
 MAX_PARAMETRO = 900        # caracteres del parámetro aplanado (Meta limita el cuerpo hidratado a 1024)
@@ -213,6 +220,19 @@ def corte_de(inicio: datetime) -> tuple[date, int]:
 
 def intervalo(h: int) -> str:
     return f"{h:02d}:00–{(h + 1) % 24 if h < 23 else 24:02d}:00"
+
+
+def hora_amm(h: int) -> int:
+    """Número de hora del AMM para el intervalo que empieza a las h: el AMM numera cada hora por su
+    final (el periodo 00:01–01:00 del archivo de despacho es la hora 1), así que 09:00–10:00 es la
+    hora 10 y 23:00–24:00 la hora 24 del mismo día."""
+    return h + 1
+
+
+def etiqueta(h: int, gt: bool = True) -> str:
+    """Rótulo de una hora para las personas: número del AMM e intervalo del requisito,
+    «Hora 10 · 09:00–10:00 GT». intervalo() y los campos «intervalo» no cambian."""
+    return f"Hora {hora_amm(h)} · {intervalo(h)}" + (" GT" if gt else "")
 
 
 def _fecha(d) -> str:
@@ -468,7 +488,7 @@ def plantilla(d, h, v, f, desvio, alerta, tardio, consultado) -> str:
     archivo = f["demanda_programada"]["archivo"] or "programa pendiente"
     lineas = [
         "Pulso · Reporte horario del SNI",
-        f"Jornada {_fecha(d)} · intervalo {intervalo(h)} GT" + (" · cierre tardío" if tardio else ""),
+        f"Jornada {_fecha(d)} · {etiqueta(h)}" + (" · cierre tardío" if tardio else ""),
         f"1) Demanda local observada: {_mw(v['demanda_local_observada'])} · DEM SNI · AMM",
         f"2) Demanda programada: {_mw(v['demanda_programada'])} · PROGRAMA DEM/Local · {archivo}",
         f"3) Generación nacional: {_mw(v['generacion_nacional'])} · suma de 7 tecnologías · AMM",
@@ -485,7 +505,7 @@ def plantilla(d, h, v, f, desvio, alerta, tardio, consultado) -> str:
 
 
 def _texto_alerta(d, h, real, prog, archivo):
-    return (f"Pulso · ALERTA de desvío · {_fecha(d)} {intervalo(h)} GT\n"
+    return (f"Pulso · ALERTA de desvío · {_fecha(d)} · {etiqueta(h)}\n"
             f"Real {_mw(real)} (DEM SNI · AMM) · Programa {_mw(prog)} ({archivo})\n"
             f"Desvío {_pct_texto(real, prog)} % (umbral: más de ±{UMBRAL} %)")
 
@@ -501,7 +521,7 @@ def _texto_anticipado(dia_corte, cut, issued, horas):
     no cabe, resume el resto: el detalle completo queda en la tabla aviso y en el tablero."""
     cab = f"Pulso · Aviso anticipado · {_fecha(dia_corte)} · emisión {issued[11:16]} GT (corte {cut:02d}:00)"
     pie = f"Comparación: curva Ridge oficial frente al programa del AMM; umbral más de ±{UMBRAL} %"
-    det = [f"{intervalo(r['hora'])} GT: Pulso {_mw(r['pronostico'])} vs programa {_mw(r['programa'])} "
+    det = [f"{etiqueta(r['hora'])}: Pulso {_mw(r['pronostico'])} vs programa {_mw(r['programa'])} "
            f"({_pct_texto(r['pronostico'], r['programa'])} %)" for r in horas]
     if len(aplanado("\n".join([cab, *det, pie]))) <= MAX_PARAMETRO:
         return "\n".join([cab, *det, pie])
@@ -515,7 +535,10 @@ def _texto_anticipado(dia_corte, cut, issued, horas):
     for t in tramos:
         extremos = sorted(t, key=lambda r: abs(_desvio(r["pronostico"], r["programa"])))
         rango = " a ".join(dict.fromkeys(_pct_texto(r["pronostico"], r["programa"]) for r in (extremos[0], extremos[-1])))
-        linea = f"{intervalo(t[0]['hora'])[:5]}–{intervalo(t[-1]['hora'])[-5:]} GT ({len(t)} h): Pulso vs programa {rango} %"
+        tramo = (etiqueta(t[0]["hora"]) if len(t) == 1 else
+                 f"Horas {hora_amm(t[0]['hora'])}–{hora_amm(t[-1]['hora'])} · "
+                 f"{intervalo(t[0]['hora'])[:5]}–{intervalo(t[-1]['hora'])[-5:]} GT")
+        linea = f"{tramo} ({len(t)} h): Pulso vs programa {rango} %"
         cola = [f"… y {resto - len(t)} horas más (ver tablero)"] if resto > len(t) else []
         if len(aplanado("\n".join([*out, linea, *cola, pie]))) > MAX_PARAMETRO:
             break
@@ -784,7 +807,7 @@ def registrar_incidencia(hora, etapa, mensaje, ahora=None) -> dict:
                       ON CONFLICT(hora,etapa) DO UPDATE SET estado='incidencia', actualizado=excluded.actualizado
                       WHERE cierre_etapa.estado NOT IN ('ok','omitido')""",
                    (k, etapa, _json(dict(incidencia=mensaje)), _iso(ahora)))
-        texto = (f"Pulso · Incidencia del cierre {_fecha(inicio.date())} {intervalo(inicio.hour)} GT\n"
+        texto = (f"Pulso · Incidencia del cierre {_fecha(inicio.date())} · {etiqueta(inicio.hour)}\n"
                  f"Etapa: {etapa}\n{mensaje}")
         dests = [x for x in destinatarios() if x[1] == "coordinadores"]
         _encolar(db, "incidencia", inicio.date(), inicio.hour, texto,
@@ -805,16 +828,21 @@ def detener():
     PARADA.set()
 
 
-def ejecutar_cierre(hora: str, reloj=None, espera: float = REINTENTO) -> list[dict]:
-    """Las cinco etapas en orden para ``hora`` con reintentos cada ``espera`` s hasta HH:35 de la
-    hora de ejecución (pronosticar, hasta HH:20); al agotarlos registra incidencia. Recuperar y pronosticar no bloquean el
-    reporte; si falla observar, reportar o entregar, la cadena se detiene."""
+def ejecutar_cierre(hora: str, reloj=None, espera: float = REINTENTO,
+                    espera_observar: float = REINTENTO_OBSERVAR) -> list[dict]:
+    """Las cinco etapas en orden para ``hora`` con reintentos hasta HH:35 de la hora de ejecución
+    (pronosticar, hasta HH:20); al agotarlos registra incidencia. observar reintenta cada
+    ``espera_observar`` s (60: el reporte sale en cuanto el AMM publica el DEM SNI, entre HH:05 y
+    HH:10) y las demás etapas cada ``espera`` s. Recuperar y pronosticar no bloquean el reporte; si
+    falla observar, reportar o entregar, la cadena se detiene. Orden: el tablero (pronosticar) se
+    actualiza antes de reportar y entregar."""
     reloj = reloj or (lambda: datetime.now(GT))
     out = []
     for etapa in ETAPAS:
         # pronosticar no retiene el reporte más allá de HH:20: sin emisión, el reporte sale sin aviso
         # anticipado y la emisión del corte siguiente cubre esas horas futuras.
         limite = leer_hora(hora) + timedelta(hours=1, minutes=PLAZO_PRONOSTICO if etapa == "pronosticar" else LIMITE)
+        pausa = espera_observar if etapa == "observar" else espera
         while True:
             codigo, cuerpo = ejecutar(etapa, hora, reloj())
             if codigo == 200:
@@ -822,14 +850,16 @@ def ejecutar_cierre(hora: str, reloj=None, espera: float = REINTENTO) -> list[di
                 break
             if PARADA.is_set():
                 return out
-            if codigo in (404, 422) or reloj() + timedelta(seconds=espera) > limite + timedelta(seconds=60):
+            # Tolerancia de media pausa (máx. 30 s): el último intento cae justo en el límite (HH:35)
+            # tanto con pausas de 60 s como de 300 s.
+            if codigo in (404, 422) or reloj() + timedelta(seconds=pausa) > limite + timedelta(seconds=min(60, pausa) / 2):
                 motivo = ", ".join(cuerpo.get("faltan") or []) or json.dumps(cuerpo.get("detalle"), ensure_ascii=False)
                 registrar_incidencia(hora, etapa, f"Reintentos agotados ({codigo}): {motivo}"[:500], reloj())
                 out.append(dict(cuerpo, incidencia=True))
                 if etapa in NO_BLOQUEANTES:
                     break
                 return out
-            if PARADA.wait(espera):
+            if PARADA.wait(pausa):
                 return out
     return out
 
@@ -932,7 +962,7 @@ def consultar_cierre(hora: str):
         etapas = {e["etapa"]: e for e in _filas(db, "SELECT * FROM cierre_etapa WHERE hora=?", (k,))}
         cierre = _filas(db, "SELECT * FROM cierre WHERE dia=? AND hora=?", (d, h))
         reporte = _filas(db, "SELECT * FROM reporte WHERE dia=? AND hora=?", (d, h))
-        return dict(hora=k, dia=d, intervalo=intervalo(h) + " GT",
+        return dict(hora=k, dia=d, intervalo=intervalo(h) + " GT", hora_amm=hora_amm(h), etiqueta=etiqueta(h),
                     etapas={e: etapas.get(e, dict(etapa=e, estado="sin_ejecutar")) for e in ETAPAS},
                     cierre=cierre[0] if cierre else None, reporte=reporte[0] if reporte else None,
                     avisos=_filas(db, "SELECT * FROM aviso WHERE hora_cierre=? ORDER BY tipo,hora_objetivo", (k,)),

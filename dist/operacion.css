@@ -16,6 +16,9 @@
 .opBarRow strong,.opBarRow small{text-align:right}.opTrack{height:12px;background:#e8eeeb;border-radius:2px;overflow:hidden}.opTrack i{display:block;height:100%}
 #opCover svg{width:100%;display:block}#opCover text{fill:#4a635d;font:12px "Segoe UI",sans-serif}#opCover [data-hour]{cursor:crosshair}
 #opLegend{display:flex;gap:4px 11px;flex-wrap:wrap;font-size:11px;color:#38564e}#opLegend i{width:9px;height:9px;display:inline-block;border-radius:2px;margin-right:4px}#opLegend small{width:100%}
+#opCover .opAxisCaption{font-size:11px;fill:#5a716a}#opCover .opEnCursoLabel{font-size:11px;font-weight:650;fill:#40595a}#opCover [data-consolidado]{cursor:pointer}
+#opLegend i.opKeyEnCurso{background:repeating-linear-gradient(45deg,rgba(33,51,60,.55) 0 1.5px,rgba(135,160,170,.4) 1.5px 4px)}#opLegend i.opKeyConsolidado{background:#fff;border:2px solid #8b2456;border-radius:50%;width:7px;height:7px}
+#opCards .opConsolidado{color:#8b2456;font-weight:600}#opCards article:first-child .opConsolidado{color:#ffd9e6}
 .opScroll{overflow:auto;max-height:380px;border-top:1px solid #bed1c7}.opScroll thead{position:sticky;top:0;z-index:1}.opScroll th,.opScroll td{white-space:nowrap}.opScroll td:nth-child(2),.opScroll th:nth-child(2){text-align:left}.opScroll td small{display:block;color:#546962;font-size:11px}
 .opScroll .opPicked td{background:#dcf1e6}.opPick{border:1px solid #88ac9d;border-radius:5px;background:white;color:#20594a;padding:4px 10px;font-size:12px}.opPick[aria-pressed=true]{background:#185940;color:white}#opMark{font-weight:650;font-size:14px}.opToken{display:inline-flex;align-items:center;gap:8px;margin:0 0 10px;font-size:13px}.opEmpty{color:#687e76;margin:30px 0}
 #opCards #opUmdValue{display:block;font-size:clamp(17px,1.6vw,23px);white-space:normal;overflow-wrap:anywhere}

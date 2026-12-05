@@ -23,7 +23,7 @@ function chart(program, observed, issued, pending) {
   const high=Math.max(low+step,Math.ceil(Math.max(...all)/step)*step);
   const x=h=>left+(right-left)*h/23, y=v=>bottom-(bottom-top)*(v-low)/(high-low);
   const boundary=cut===24?right:cut===0?left:x(cut-.5);
-  let svg='<svg viewBox="0 0 1060 280" role="img" aria-labelledby="ct"><title id="ct">Demanda por hora en MW. Corte '+hour(cut)+'. Los valores están en el registro horario.</title>';
+  let svg='<svg viewBox="0 0 1060 280" role="img" aria-labelledby="ct"><title id="ct">Demanda por hora en MW. Corte '+hour(cut)+'. Cada valor se dibuja al inicio de su intervalo (00:00 = Hora 1 del AMM). Los valores están en el registro horario.</title>';
   svg+='<rect x="'+boundary+'" y="'+top+'" width="'+(right-boundary)+'" height="'+(bottom-top)+'" fill="#fbf6eb"/>';
   for(let n=low;n<=high;n+=step){
     svg+='<path d="M '+left+' '+y(n)+' H '+right+'" stroke="#dce5df" stroke-dasharray="3 4"/><text x="'+(left-9)+'" y="'+(y(n)+4)+'" text-anchor="end" fill="#55716e" font-size="12">'+fmt(n)+'</text>';
@@ -41,7 +41,7 @@ function chart(program, observed, issued, pending) {
       if(!Number.isFinite(v)){previous=false;return;}
       path+=(previous?" L":" M")+x(i+start)+" "+y(v);
       previous=true;
-      dots+='<circle cx="'+x(i+start)+'" cy="'+y(v)+'" r="3" fill="'+color+'"><title>'+(typeof label==="function"?label(start+i):label)+' · '+hour(start+i)+' · '+fmt(v)+' MW</title></circle>';
+      dots+='<circle cx="'+x(i+start)+'" cy="'+y(v)+'" r="3" fill="'+color+'"><title>'+(typeof label==="function"?label(start+i):label)+' · '+hourLabel(start+i)+' GT · '+fmt(v)+' MW</title></circle>';
     });
     const seg='<path fill="none" stroke="'+color+'" stroke-width="3" stroke-linejoin="round" stroke-dasharray="'+dash+'" d="'+path+'"/>'+dots;
     return seg;
@@ -62,15 +62,15 @@ function renderAlerts(readings,proj,amm){
     if(!d?.alert)return;
     if(!amm){
       const state=data.simulated?"WhatsApp simulado":(data.notices||[]).filter(n=>n.hour===r.hour).map(n=>n.status+" ("+n.total+")").join(", ");
-      observed.push([hour(r.hour)+" · "+d.text,"Real "+fmt(r.actual)+" MW · Programa "+fmt(r.program)+" MW"+(state?" · "+state:"")]);
+      observed.push([hourLabel(r.hour)+" · "+d.text,"Real "+fmt(r.actual)+" MW · Programa "+fmt(r.program)+" MW"+(state?" · "+state:"")]);
     }else if(d.closed){
       const c=closeOf(r);
-      observed.push([hour(r.hour)+" · "+d.text+" · alerta observada","Real "+fmt(r.actual)+" MW · Programa al cierre "+fmt(r.program)+" MW"+(r.program_file?" ("+r.program_file+")":"")+(c?" · "+closeState(c):"")]);
-    }else open.push([hour(r.hour)+" · "+d.text+" · sin cierre","Real "+fmt(r.actual)+" MW · Programa vigente "+fmt(r.program)+" MW · "+(hasClose?"Aún no hay reporte ni WhatsApp de esta hora.":"Esta respuesta no trae el estado del cierre horario.")]);
+      observed.push([hourLabel(r.hour)+" · "+d.text+" · alerta observada","Real "+fmt(r.actual)+" MW · Programa al cierre "+fmt(r.program)+" MW"+(r.program_file?" ("+r.program_file+")":"")+(c?" · "+closeState(c):"")]);
+    }else open.push([hourLabel(r.hour)+" · "+d.text+" · sin cierre","Real "+fmt(r.actual)+" MW · Programa vigente "+fmt(r.program)+" MW · "+(hasClose?"Aún no hay reporte ni WhatsApp de esta hora.":"Esta respuesta no trae el estado del cierre horario.")]);
   });
   proj.values.forEach((v,i)=>{
     const h=cut+i, plan=data.program[h];
-    if(Number.isFinite(v)&&plan>0&&exceeded(v,plan))ahead.push([hour(h)+" · Ridge "+pctText(v,plan)+" %","Pronóstico "+fmt(v)+" MW · "+programName(h)+" "+fmt(plan)+" MW"]);
+    if(Number.isFinite(v)&&plan>0&&exceeded(v,plan))ahead.push([hourLabel(h)+" · Ridge "+pctText(v,plan)+" %","Pronóstico "+fmt(v)+" MW · "+programName(h)+" "+fmt(plan)+" MW"]);
   });
   const out=[];
   const group=(title,items,cls)=>{
@@ -91,7 +91,8 @@ function render(){
   const readings=known();
   const last=readings.findLast(r=>Number.isFinite(r?.actual))||data.previous||{};
   const proj=projection(data,cut), future=proj.values, p=data.program, c=closeOf(last), dev=deviation(last);
-  const hourRef=last===data.previous||!Number.isInteger(last.hour)?("23:00 del día anterior"):hour(last.hour);
+  // Rótulo de la hora: número del AMM e intervalo (cierre_horario.etiqueta); la del día anterior es su hora 24.
+  const hourRef=last===data.previous||!Number.isInteger(last.hour)?hourLabel(23)+" GT del día anterior":hourLabel(last.hour)+" GT";
   byId("day").textContent=new Intl.DateTimeFormat("es-GT",{weekday:"long",day:"numeric",month:"long",year:"numeric",timeZone:"UTC"}).format(new Date(data.date+"T12:00:00Z"))+" · "+(amm?"DEM SNI · AMM"+(archived?" · Jornada archivada (solo lectura)":""):data.source==="historical"?"Reproducción de datos históricos":data.source==="synthetic"?"Datos sintéticos de demostración":data.simulated?"Reproducción por API":"Mediciones ingresadas por API");
   byId("mode").textContent=archived?"Jornada archivada":live?(data.connection==="connected"?"Hoy · AMM":"Hoy · "+(data.queried?"Captura guardada":"Pendiente")):data.simulated?"Simulación":"Jornada ingresada";
   byId("planLabel").textContent=amm?(last.program_ref==="cierre"?"Programa al cierre":"Programa vigente"):"Programa original";
@@ -112,11 +113,11 @@ function render(){
   byId("plan").innerHTML=fmt(last.program)+" <em>MW</em>";
   byId("pred").innerHTML=future.length?fmt(future[0])+" <em>MW</em>":"—";
   byId("pred").className=proj.pending&&future.length?"stale":"";
-  byId("actualSub").textContent="Intervalo de las "+hourRef+(c?" · DEM SNI congelado "+hhmm(c.congelado)+" GT":"");
-  byId("planSub").textContent="Intervalo de las "+hourRef+(file?" · "+file:"")+(c?.revisado&&c.vigente?" · vigente ahora "+fmt(c.vigente.local)+" MW"+(c.vigente.archivo&&c.vigente.archivo!==c.archivo?" ("+c.vigente.archivo+")":""):"");
+  byId("actualSub").textContent=hourRef+(c?" · DEM SNI congelado "+hhmm(c.congelado)+" GT":"");
+  byId("planSub").textContent=hourRef+(file?" · "+file:"")+(c?.revisado&&c.vigente?" · vigente ahora "+fmt(c.vigente.local)+" MW"+(c.vigente.archivo&&c.vigente.archivo!==c.archivo?" ("+c.vigente.archivo+")":""):"");
   if(amm&&!Number.isFinite(last.actual))byId("actualSub").textContent="DEM SNI pendiente de publicación.";
   byId("alertHeading").textContent=amm?"Alertas y avisos frente al programa":"Avisos de desviación";
-  byId("predSub").textContent=cut===24?"Jornada cerrada":"Para la hora "+hour(cut)+(proj.cut==null?" · proyección pendiente; sin emisión válida anterior en esta jornada":proj.pending?" · proyección pendiente; última emisión válida "+issueStamp(proj)+" (corte "+hour(proj.cut)+")":amm&&proj.issue?" · emisión "+localLabel(proj.issue.issued).slice(11)+" GT":"");
+  byId("predSub").textContent=cut===24?"Jornada cerrada":"Para la "+hourLabel(cut)+" GT"+(proj.cut==null?" · proyección pendiente; sin emisión válida anterior en esta jornada":proj.pending?" · proyección pendiente; última emisión válida "+issueStamp(proj)+" (corte "+hour(proj.cut)+")":amm&&proj.issue?" · emisión "+localLabel(proj.issue.issued).slice(11)+" GT":"");
   byId("dev").textContent=dev?dev.text:"—";
   byId("dev").className=dev?.alert?(dev.closed||!amm?"warn":"warnOpen"):"";
   if(dev?.alert&&amm&&!dev.closed)byId("devSub").textContent+=" · supera 5 %, sin alerta enviada";
@@ -133,7 +134,7 @@ function render(){
     const r=readings[h], issued=h<=cut&&h<data.forecasts.length?data.forecasts[h][0]:null, d=deviation(r), ch=data.cierres?.[h];
     const horizonValue=h>=cut?future[h-cut]:null;
     const ref=!amm?"Original":ch?["Al cierre",ch.archivo,ch.version!=null?"v"+ch.version:"",d?(d.alert?"alerta observada":"sin alerta"):""].filter(Boolean).join(" · "):d&&data.cierres!=null?"Vigente · sin cierre":"Vigente";
-    const cells=[intervalStamp(data.date,h),fmt(v),ref,horizonValue!=null?fmt(horizonValue):"—",r?fmt(r.actual):"—",issued!=null?fmt(issued):"—",d?d.text:"—",r && Number.isFinite(r.actual) && issued!=null?fmt(Math.abs(r.actual-issued)):"—"];
+    const cells=[hourStamp(data.date,h),fmt(v),ref,horizonValue!=null?fmt(horizonValue):"—",r?fmt(r.actual):"—",issued!=null?fmt(issued):"—",d?d.text:"—",r && Number.isFinite(r.actual) && issued!=null?fmt(Math.abs(r.actual-issued)):"—"];
     const tr=elem("tr");
     tr.append(...cells.map((t,i)=>elem("td",i===6&&d?.alert?(d.closed||!amm?"warn":"warnOpen"):null,t)));
     return tr;
@@ -151,7 +152,7 @@ byId("play").onclick=()=>{
   timer=setInterval(()=>{cut++;render();if(cut>=data.readings.length)stop();},1100);
 };
 document.querySelector(".nav").onclick=()=>{byId("registro").open=true;};
-byId("rows").closest("table").tHead.rows[0].replaceChildren(...["Objetivo (GT)","Programa (MW)","Referencia del programa","Proyección del corte (MW)","Real (MW)","Pronóstico a 1 h (MW)","Desvío real","Error absoluto (MW)"].map(t=>elem("th",null,t)));
+byId("rows").closest("table").tHead.rows[0].replaceChildren(...["Hora objetivo (GT)","Programa (MW)","Referencia del programa","Proyección del corte (MW)","Real (MW)","Pronóstico a 1 h (MW)","Desvío real","Error absoluto (MW)"].map(t=>elem("th",null,t)));
 byId("registro").querySelector("p").after(Object.assign(elem("p"),{id:"refNote"}));
 async function refresh(source,force=false){
   if(source==="live")return refreshLive(force);

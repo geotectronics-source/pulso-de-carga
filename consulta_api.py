@@ -8,7 +8,11 @@ Contrato HTTP (fijo, compartido con pulso_mcp.py y asistente.py). Todo GET; nada
   GET /api/consulta/jornada/{dia}   las 24 horas de la jornada con real, programa, desvío, alerta y
                                     proyección, más un resumen (máximo desvío, alertas, pendientes).
 
-«hora» es el inicio del intervalo en GT: «2026-11-29T14» = 14:00–15:00 GT.
+«hora» es el inicio del intervalo en GT: «2026-11-29T14» = 14:00–15:00 GT. Cada hora trae además
+«hora_amm» (1..24), el número con que el AMM la publica, que es el FINAL del intervalo (el periodo
+00:01–01:00 del archivo de despacho es la hora 1: 14:00–15:00 es la hora 15 y 23:00–24:00 la 24), y
+«etiqueta», el rótulo para las personas: «Hora 15 · 14:00–15:00 GT» (cierre_horario.etiqueta). El campo
+«intervalo» no cambia; el de la jornada completa («00:00–24:00 GT») no lleva etiqueta.
 
 Una sola verdad: no se recalcula nada por cuenta propia.
   * Hora con cierre congelado (tabla cierre de cierre_horario.py): sus valores y fuentes congelados,
@@ -73,6 +77,11 @@ def _num(v) -> bool:
 
 def _intervalo(h: int) -> str:
     return ch.intervalo(h) + " GT"
+
+
+def _etiqueta(h: int) -> str:
+    """«Hora 10 · 09:00–10:00 GT»: número de hora del AMM (final del intervalo) e intervalo GT."""
+    return ch.etiqueta(h)
 
 
 # --------------------------------------------------------------------------- lecturas persistidas
@@ -295,7 +304,7 @@ def _armar(db, inicio, ahora, congelados, reportadas, lectura, supuesta=False) -
         v = dict(v, demanda_local_observada=None, generacion_nacional=None, interconexion_observada=None)
     notas = []
     if supuesta:
-        notas.append(f"Se usó la última hora cerrada: {d} {_intervalo(h)}.")
+        notas.append(f"Se usó la última hora cerrada: {d} {_etiqueta(h)}.")
     if estado == "futura":
         notas.append("Hora futura o en curso: solo programa y proyección; aún no hay medición.")
     elif estado == "pendiente":
@@ -337,7 +346,8 @@ def _armar(db, inicio, ahora, congelados, reportadas, lectura, supuesta=False) -
                                central=(v.get("poe_central") or "Hoja POE") if _num(poe) else None, tipo="programado"))
     medicion = f.get("demanda_local_observada") or {}
     return dict(
-        hora=ch.clave(inicio), dia=str(d), intervalo=_intervalo(h), supuesta=supuesta,
+        hora=ch.clave(inicio), dia=str(d), intervalo=_intervalo(h), hora_amm=ch.hora_amm(h), etiqueta=_etiqueta(h),
+        supuesta=supuesta,
         nota=" ".join(notas) or None, estado=estado, cuadros=cuadros,
         desvio=_desvio(v, f, congelado),
         proyeccion=proyeccion,
@@ -377,7 +387,8 @@ def vista_jornada(d: date, ahora: datetime) -> dict:
             x = _armar(db, inicio0 + timedelta(hours=h), ahora, congelados, reportadas, lectura)
             completas.append(x)
             dv, pr = x["desvio"], x["proyeccion"]
-            horas.append(dict(hora=h, intervalo=x["intervalo"], real=x["cuadros"]["demanda_local_observada"]["valor"],
+            horas.append(dict(hora=h, intervalo=x["intervalo"], hora_amm=x["hora_amm"], etiqueta=x["etiqueta"],
+                              real=x["cuadros"]["demanda_local_observada"]["valor"],
                               programa=x["cuadros"]["demanda_programada"]["valor"],
                               desvio_pct=dv and dv["pct"], pct_texto=dv and dv["pct_texto"],
                               alerta=bool(dv and dv["alerta"]), proyeccion=pr and pr["valor"],
@@ -386,7 +397,8 @@ def vista_jornada(d: date, ahora: datetime) -> dict:
     maximo = None
     if con_desvio:
         m = max(con_desvio, key=lambda x: abs(x["desvio_pct"]))
-        maximo = {k: m[k] for k in ("hora", "intervalo", "real", "programa", "desvio_pct", "pct_texto", "alerta")}
+        maximo = {k: m[k] for k in ("hora", "intervalo", "hora_amm", "etiqueta", "real", "programa", "desvio_pct",
+                                    "pct_texto", "alerta")}
     # Procedencia: la de la lectura en vivo si la hubo; si todo está congelado, la del último cierre.
     ref = next((x for x in reversed(completas) if x["procedencia"]["modo"] == "en vivo"), None) or completas[-1]
     n = len(congelados)
@@ -417,7 +429,7 @@ def consulta_ahora(response: Response):
     congelado = congelados.get(h, (None, None, None))[2]
     estado = "reportada" if h in reportadas else ("congelada" if congelado else "pendiente")
     return dict(ahora=ch._iso(ahora), dia=str(ahora.date()), ultima_cerrada=ch.clave(inicio), dia_cerrada=str(d),
-                hora=h, intervalo=_intervalo(h), estado=estado,
+                hora=h, intervalo=_intervalo(h), hora_amm=ch.hora_amm(h), etiqueta=_etiqueta(h), estado=estado,
                 procedencia=dict(reloj="America/Guatemala (UTC-6)", congelado=congelado, reporte=h in reportadas,
                                  modo="congelado" if congelado else "en vivo"))
 

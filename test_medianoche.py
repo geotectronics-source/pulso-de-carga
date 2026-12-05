@@ -8,8 +8,8 @@ WEB28112026V1/WEB29112026V1).
 
 Escenarios
   * Fuente tardía a medianoche con el DAG real (airflow/dags/pulso_cierre_horario.py con módulos de
-    Airflow falsos, como test_dag_airflow): observar responde 409 de 00:05 a 00:35 y registra su
-    incidencia; reportar (all_done) falla sin observar y registra otra: dos avisos a coordinadores a
+    Airflow falsos, como test_dag_airflow): observar reintenta cada minuto (30 reintentos), responde
+    409 de 00:05 a 00:35 (31 intentos) y registra su incidencia; reportar (all_done) falla sin observar y registra otra: dos avisos a coordinadores a
     las 00:35 (uno por etapa, decisión vigente de F4). A las 01:05 el barrido sigue pendiente; a las
     02:05 el barrido congela la hora como cierre tardío con mensajes «omitido_tardio», sin
     duplicados. El corte 0 del 29/11 NO se emite (política vigente: «no se fabrica una emisión con
@@ -52,13 +52,15 @@ def plan_d30():
 
 
 def dag_real():
-    """Importa el DAG real con Airflow y pendulum falsos y devuelve (módulo, tareas, reintentos)."""
+    """Importa el DAG real con Airflow y pendulum falsos y devuelve (módulo, tareas, reintentos y
+    espera de observar; sin valores propios de la tarea, los de default_args)."""
     estado, modulos = stubs()
     with patch.dict(sys.modules, modulos):
         sys.modules.pop("pulso_cierre_horario", None)
         mod = importlib.import_module("pulso_cierre_horario")
     sys.modules.pop("pulso_cierre_horario", None)
-    return mod, estado["tareas"], estado["dag"]["default_args"]["retries"]
+    args, obs = estado["dag"]["default_args"], estado["tareas"]["observar"].kwargs
+    return mod, estado["tareas"], obs.get("retries", args["retries"]), obs.get("retry_delay", args["retry_delay"])
 
 
 class Medianoche(Base):
@@ -83,9 +85,9 @@ class Medianoche(Base):
 class FuenteTardia(Medianoche):
     """La «hora 24» del 28/11 llega tarde: el DEM SNI aparece entre 01:05 y 02:05 del 29/11."""
 
-    def correr_dag(self, mod, tareas, reintentos, inicio):
+    def correr_dag(self, mod, tareas, reintentos, espera, inicio):
         """Run de Airflow de ``inicio`` (HH:05 GT) con la semántica del DAG: recuperar → observar
-        con 6 reintentos cada 5 min → pronosticar (all_success: no corre si observar falló) →
+        con ``reintentos`` reintentos cada ``espera`` (30 × 1 min) → pronosticar (all_success: no corre si observar falló) →
         reportar (all_done) → entregar. Las incidencias pasan por el on_failure_callback real."""
         fin = inicio.astimezone(timezone.utc)
 
@@ -105,8 +107,8 @@ class FuenteTardia(Medianoche):
             self.reloj = inicio
             out["recuperar"] = tareas["recuperar"].fn(**ctx("recuperar"))
             obs = None
-            for intento in range(1 + reintentos):   # retries=6 cada 5 min: 00:05 … 00:35
-                self.reloj = inicio + timedelta(minutes=5 * intento)
+            for intento in range(1 + reintentos):   # retries=30 cada minuto: 00:05, 00:06 … 00:35
+                self.reloj = inicio + espera * intento
                 try:
                     obs = tareas["observar"].fn(**ctx("observar"))
                     break
@@ -123,8 +125,8 @@ class FuenteTardia(Medianoche):
         return out
 
     def test_hora_23_tardia_a_medianoche(self):
-        mod, tareas, reintentos = dag_real()
-        self.assertEqual(reintentos, 6)
+        mod, tareas, reintentos, espera = dag_real()
+        self.assertEqual((reintentos, espera), (30, timedelta(minutes=1)))
         # correr_dag reproduce estas reglas a mano: si el DAG cambia alguna (p. ej. entregar con all_done,
         # que en Airflow correría tras el fallo de reportar), la prueba debe enterarse.
         self.assertEqual({nombre: tarea.kwargs.get("trigger_rule") for nombre, tarea in tareas.items()},
@@ -137,14 +139,14 @@ class FuenteTardia(Medianoche):
 
         # 00:05 del 29/11: el AMM aún no publica el DEM SNI de la hora 24 del 28/11.
         self.fuente.ocultas.add((D28, 23))
-        run = self.correr_dag(mod, tareas, reintentos, t(D29, 0))
+        run = self.correr_dag(mod, tareas, reintentos, espera, t(D29, 0))
         self.assertIsNone(run["observar"])
         self.assertIn("observar no terminó", run["reportar"])
         etapas = ch.consultar_cierre(HORA_23)["etapas"]
         self.assertEqual({e: x["estado"] for e, x in etapas.items()},
                          dict(recuperar="ok", observar="incidencia", pronosticar="sin_ejecutar",
                               reportar="incidencia", entregar="sin_ejecutar"))
-        self.assertEqual(etapas["observar"]["intentos"], 7)
+        self.assertEqual(etapas["observar"]["intentos"], 31)   # 00:05, 00:06 … 00:35
         self.assertEqual(etapas["observar"]["detalle"]["faltan"], ["DEM SNI de la hora"])
         inc = self.filas("SELECT etapa,mensaje,creado FROM cierre_incidencia WHERE hora=? ORDER BY id", (HORA_23,))
         self.assertEqual([i["etapa"] for i in inc], ["observar", "reportar"])
@@ -155,6 +157,9 @@ class FuenteTardia(Medianoche):
         avisos = self.filas("SELECT etapa,destinatario,estado FROM mensajes WHERE tipo='incidencia' ORDER BY id")
         self.assertEqual(avisos, [dict(etapa="observar", destinatario="simulado:coordinadores", estado="simulado"),
                                   dict(etapa="reportar", destinatario="simulado:coordinadores", estado="simulado")])
+        textos = [m["texto"] for m in self.filas("SELECT texto FROM mensajes WHERE tipo='incidencia' ORDER BY id")]
+        self.assertTrue(all(x.startswith("Pulso · Incidencia del cierre 28/11/2026 · Hora 24 · 23:00–24:00 GT\n")
+                            for x in textos), textos)
         self.assertEqual(self.contar("SELECT count(*) FROM cierre WHERE dia=? AND hora=23", (str(D28),)), 0)
         self.assertEqual(self.contar("SELECT count(*) FROM reporte WHERE dia=? AND hora=23", (str(D28),)), 0)
 
@@ -184,7 +189,7 @@ class FuenteTardia(Medianoche):
         rep = self.reporte(D28, 23)
         self.assertTrue(rep["tardio"])
         self.assertEqual(rep["creado"], ch._iso(t(D29, 2)))
-        self.assertIn("Jornada 28/11/2026 · intervalo 23:00–24:00 GT · cierre tardío", rep["texto"])
+        self.assertIn("Jornada 28/11/2026 · Hora 24 · 23:00–24:00 GT · cierre tardío", rep["texto"])
         self.assertEqual(rep["valores"]["campos"]["demanda_local_observada"], float(HIST[("2026-11-28", 23)]["actual"]))
         self.assertIn("cierre tardío", rep["valores"]["anticipado"]["motivo"])
         self.assertEqual(self.contar("SELECT count(*) FROM aviso WHERE hora_cierre=? AND tipo='anticipado'", (HORA_23,)), 0)
@@ -194,7 +199,7 @@ class FuenteTardia(Medianoche):
         self.assertEqual(len(msgs), 2 * (1 + alerta))
         self.assertEqual({m["estado"] for m in msgs}, {"omitido_tardio"})
         etapas = ch.consultar_cierre(HORA_23)["etapas"]
-        self.assertEqual(etapas["observar"]["intentos"], 9)    # 7 del run de 00:05 + barridos de 01:05 y 02:05
+        self.assertEqual(etapas["observar"]["intentos"], 33)   # 31 del run de 00:05 + barridos de 01:05 y 02:05
         self.assertEqual(etapas["pronosticar"]["estado"], "sin_ejecutar")   # el barrido no la ejecuta
 
         # Política vigente: el corte 0 del 29/11 nunca se emite; pronosticar lo declara «omitido».

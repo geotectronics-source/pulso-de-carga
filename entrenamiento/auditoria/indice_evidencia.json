@@ -1,14 +1,14 @@
 {
  "modo": "índice (no ejecuta nada; cada fila lleva el modo de su evidencia)",
- "generado": "2026-12-05T15:14:58-06:00",
- "commit": "e6d2a76",
+ "generado": "2026-12-05T16:56:05-06:00",
+ "commit": "9a80db1",
  "comando": "python -c \"import json;from pathlib import Path as P;i=json.load(open('entrenamiento/auditoria/indice_evidencia.json',encoding='utf-8'));m=[f['id'] for f in i['filas'] if f['tipo']=='evidencia_json' and (not P(f['archivo']).exists() or json.load(open(f['archivo'],encoding='utf-8')).get('modo')!=f['modo_en_archivo'])];print('diferencias:',m or 'ninguna')\"",
  "descripcion": "Índice de la evidencia de pruebas de Pulso de Carga (F7). Grupos: «simulado» (sin red: fuentes, LLM y WhatsApp falsos), «real_sin_red» (datos reales del histórico del AMM, sin red), «en_vivo» (AMM, Open-Meteo u OpenRouter reales, o la pila Docker en marcha) y «pendiente» (evidencia que falta generar, con su comando). «modo_en_archivo» es el campo tal como está en el JSON; «modo» es la clasificación del índice. Las rutas son relativas a la raíz del repositorio. Las filas pendientes X01, X03, X04 y X06 ya están hechas (V05, S01, S04, V09 y V10) y sus ids no se reutilizan.",
  "nota_commit": "Las evidencias V04, V06, V07, V08 declaran «commit» a537acb, pero se generaron con cambios de F7 aún sin commit en el árbol de trabajo (los scripts que las generaron no existen en ese commit o difieren); la columna «commit» de cada fila lo dice. V18 también declara a537acb, pero con «sin_commit» de 30 archivos, entre ellos su propio script, que no existe en ese commit. V04, V05 y V08 no se pueden repetir igual: dependen del estado de la pila principal del 04–05/12. V06 depende de que el AMM siga sirviendo WEB04122026.xlsx con el programa de otro día (a las 09:55 del 05/12 aún lo servía, según la cola de V09). V06, V07 (proxy muerto y base temporal, sin la pila principal) y V18 (clave de OpenRouter, ≈US$ 0.016) se podían regenerar sobre 4eada6e, pero no se regeneraron. S01, H01, S04, V09, V10 se generaron después del commit de F7 (4eada6e) con el árbol limpio («sin_commit» []); V09 y V10 construyeron un clon limpio de ese commit. V05 declara el HEAD que había al escribir su pasada final (árbol limpio); su script no cambia desde 4eada6e y la espera empezó a las 09:51 del 05/12. Desde la revisión de F7 cada script de evidencia registra «sin_commit» (archivos con cambios sin commit al generarla; [] = árbol limpio).",
  "totales": {
-  "modulos_de_prueba": 23,
-  "pruebas_descubiertas": 334,
-  "evidencias_json": 22,
+  "modulos_de_prueba": 27,
+  "pruebas_descubiertas": 489,
+  "evidencias_json": 23,
   "pendientes": 1
  },
  "requisitos": {
@@ -49,6 +49,7 @@
   "M1": "§3 Sin información posterior al corte",
   "M2": "§3 Integridad del histórico (8,808 h)",
   "M3": "§3 MAE de referencia (Ridge 29.19, SARIMAX 45.90, LightGBM 41.79, AMM 48.89)",
+  "M4": "F7d Reentrenamiento: periodicidad, datos firmes, compuerta frente al operativo y promoción manual (decisión del equipo)",
   "O1": "§2 La conciliación no dispara otro WhatsApp",
   "O3": "§5 Aviso anticipado sin repetir",
   "O4": "§5 Reporte también dentro del margen; UMD «pendiente de selección»",
@@ -563,6 +564,87 @@
    "estado": "presente"
   },
   {
+   "id": "T24",
+   "grupo": "simulado",
+   "tipo": "modulo_de_prueba",
+   "archivo": "test_reentrenamiento.py",
+   "requisitos": [
+    "M1",
+    "M2",
+    "M4"
+   ],
+   "descripcion": "Núcleo del reentrenamiento (F7d): reproduce producción byte a byte, sin fuga, prueba DM, compuerta, ampliación con datos firmes",
+   "pruebas": 52,
+   "modo": "simulado",
+   "modo_en_archivo": null,
+   "fecha": "2026-12-05",
+   "commit": "9a80db1",
+   "comando": "python pruebas.py test_reentrenamiento",
+   "conectividad": "ninguna",
+   "credenciales": "ninguna",
+   "estado": "presente"
+  },
+  {
+   "id": "T25",
+   "grupo": "simulado",
+   "tipo": "modulo_de_prueba",
+   "archivo": "test_entrenador.py",
+   "requisitos": [
+    "M4",
+    "P4"
+   ],
+   "descripcion": "Servicio entrenador (F7d): HTTP, token, 409 pendiente/en curso, idempotencia, ampliado.csv solo crece; candidato, promover y revertir en un MLflow local",
+   "pruebas": 31,
+   "modo": "simulado",
+   "modo_en_archivo": null,
+   "fecha": "2026-12-05",
+   "commit": "9a80db1",
+   "comando": "python pruebas.py test_entrenador",
+   "conectividad": "ninguna",
+   "credenciales": "ninguna",
+   "estado": "presente"
+  },
+  {
+   "id": "T26",
+   "grupo": "simulado",
+   "tipo": "modulo_de_prueba",
+   "archivo": "test_deriva.py",
+   "requisitos": [
+    "M4",
+    "O15"
+   ],
+   "descripcion": "Monitor de deriva (F7d) y feriados en la inferencia: emisiones pasadas idénticas, 24/12–01/01 feriados, calendario ilegible",
+   "pruebas": 34,
+   "modo": "simulado",
+   "modo_en_archivo": null,
+   "fecha": "2026-12-05",
+   "commit": "9a80db1",
+   "comando": "python pruebas.py test_deriva",
+   "conectividad": "ninguna",
+   "credenciales": "ninguna",
+   "estado": "presente"
+  },
+  {
+   "id": "T27",
+   "grupo": "simulado",
+   "tipo": "modulo_de_prueba",
+   "archivo": "test_dag_reentrenamiento.py",
+   "requisitos": [
+    "M4",
+    "A8"
+   ],
+   "descripcion": "DAG pulso_reentrenamiento con módulos falsos: mensual el día 11, deriva con enfriamiento de 14 días, reintentos y códigos HTTP",
+   "pruebas": 38,
+   "modo": "simulado",
+   "modo_en_archivo": null,
+   "fecha": "2026-12-05",
+   "commit": "9a80db1",
+   "comando": "python pruebas.py test_dag_reentrenamiento",
+   "conectividad": "ninguna",
+   "credenciales": "ninguna",
+   "estado": "presente"
+  },
+  {
    "id": "S01",
    "grupo": "simulado",
    "tipo": "evidencia_json",
@@ -687,6 +769,28 @@
    "notas": "«modo» agregado en F7 (línea F; una línea en 4eada6e); ninguna cifra cambió: son las de 3bba960 (03/12)."
   },
   {
+   "id": "H07",
+   "grupo": "real_sin_red",
+   "tipo": "evidencia_json",
+   "archivo": "entrenamiento/auditoria/evidencia_reentrenamiento_20261201.json",
+   "requisitos": [
+    "M1",
+    "M4",
+    "P14"
+   ],
+   "descripcion": "Primer reentrenamiento mensual simulado (F7d), corte 01/12/2026 contra el operativo del 31/10: Ridge no apto (+0.005 MW en la hora siguiente, p = 0.96), SARIMAX apto, LightGBM no apto (+0.506 MW mañana con programa), par no apto; el núcleo reproduce los artefactos de producción con el corte 01/11 (trees.model byte a byte, pesos a 1e-13)",
+   "modo": "real (histórico AMM, sin red)",
+   "modo_en_archivo": "real (histórico AMM, sin red)",
+   "fecha": "2026-12-05",
+   "generado": "2026-12-05T16:55:47-06:00",
+   "commit": "9a80db1 (árbol limpio)",
+   "versionado": "versionado en 9a80db1",
+   "comando": "python entrenamiento/auditoria/evidencia_reentrenamiento.py --guardar",
+   "conectividad": "ninguna",
+   "credenciales": "ninguna",
+   "estado": "presente"
+  },
+  {
    "id": "H04",
    "grupo": "real_sin_red",
    "tipo": "resultados_json",
@@ -740,7 +844,7 @@
    "modo": "real (histórico AMM, sin red)",
    "modo_en_archivo": null,
    "fecha": "2026-12-05",
-   "commit": "4eada6e (commit que versionó registro_mlflow.py)",
+   "commit": "9a80db1 (commit que versionó registro_mlflow.py)",
    "comando": "docker compose up -d --build   (servicio modelos: python registro_mlflow.py inicializar)",
    "conectividad": "Docker",
    "credenciales": "ninguna",
@@ -916,7 +1020,7 @@
    "fecha": "2026-12-05",
    "generado": "2026-12-05T14:06:33-06:00",
    "commit": "e6d2a76 (árbol limpio)",
-   "versionado": "versionado en 4eada6e",
+   "versionado": "versionado en eeadb27",
    "comando": "python entrenamiento/auditoria/aceptacion_recuperacion_vivo_2a5.py --esperar --hasta 20:00 --cada 300",
    "conectividad": "pila principal en 127.0.0.1:8000 (solo GET); docker ps/inspect de solo lectura (opcional)",
    "credenciales": "ninguna",

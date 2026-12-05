@@ -1,0 +1,900 @@
+{
+ "modo": "real (histórico AMM, sin red)",
+ "generado": "2026-12-05T08:37:19-06:00",
+ "commit": "a537acb",
+ "comando": "python entrenamiento/reproducir.py --rapido",
+ "descripcion": "Reproducción del entrenamiento y la evaluación de F2 desde los archivos versionados (historico.csv, histórico real del AMM) en una carpeta temporal, con la red bloqueada en cada subproceso; no toca entrenamiento/resultados/, entrenamiento/candidatos/ ni models/. Cada corrida conserva su propio generado/commit/comando.",
+ "datos": {
+  "csv": "historico.csv",
+  "sha256": "1e4f38fa7f34eded0e02ed410486b15b406b138caace142a30188181a8c929d9",
+  "horas": 8808
+ },
+ "tolerancias_mw": {
+  "versionado": 0.001,
+  "documento": 0.006,
+  "diebold_mariano": 0.001,
+  "coeficientes": 1e-09
+ },
+ "referencias": {
+  "versionado": "entrenamiento/resultados/comparacion_prueba.json",
+  "documento": "docs/F2_modelos.md §4–§6",
+  "requisitos": "entrenamiento/protocolo.py REFERENCIAS_MAE"
+ },
+ "corridas": {
+  "completo": {
+   "variante": "completo",
+   "generado": "2026-12-05T08:35:22-06:00",
+   "commit": "a537acb",
+   "pasos": {
+    "ridge": {
+     "segundos": 145.2,
+     "estado": "ok",
+     "segundos_internos": 145.1
+    },
+    "sarimax": {
+     "segundos": 124.2,
+     "estado": "ok",
+     "segundos_internos": 123.9
+    },
+    "lightgbm": {
+     "segundos": 337.6,
+     "estado": "ok",
+     "segundos_internos": 337.3
+    },
+    "comparar": {
+     "segundos": 0.5,
+     "estado": "ok",
+     "segundos_internos": 0.4
+    }
+   },
+   "aprobado": true,
+   "referencias_requisitos": [
+    {
+     "modelo": "AMM",
+     "escenario": "siguiente",
+     "mae_obtenido": 48.8936,
+     "referencia": 48.89,
+     "dif": 0.0036,
+     "ok": true
+    },
+    {
+     "modelo": "Ridge",
+     "escenario": "siguiente",
+     "mae_obtenido": 29.1853,
+     "referencia": 29.19,
+     "dif": 0.0047,
+     "ok": true
+    },
+    {
+     "modelo": "SARIMAX",
+     "escenario": "manana_preliminar",
+     "mae_obtenido": 45.8981,
+     "referencia": 45.9,
+     "dif": 0.0019,
+     "ok": true
+    },
+    {
+     "modelo": "LightGBM",
+     "escenario": "manana_programa",
+     "mae_obtenido": 41.7862,
+     "referencia": 41.79,
+     "dif": 0.0038,
+     "ok": true
+    }
+   ],
+   "mae_prueba": [
+    {
+     "modelo": "AMM / mediana",
+     "variante": "base",
+     "escenario": "siguiente",
+     "n": 744,
+     "mae_obtenido": 48.8936,
+     "mae_versionado": 48.8936,
+     "dif_versionado": 0.0,
+     "n_versionado": 744,
+     "ok_versionado": true,
+     "mae_documento": 48.89,
+     "dif_documento": 0.0036,
+     "ok_documento": true
+    },
+    {
+     "modelo": "AMM / mediana",
+     "variante": "base",
+     "escenario": "hoy",
+     "n": 9300,
+     "mae_obtenido": 50.1396,
+     "mae_versionado": 50.1396,
+     "dif_versionado": 0.0,
+     "n_versionado": 9300,
+     "ok_versionado": true,
+     "mae_documento": 50.14,
+     "dif_documento": 0.0004,
+     "ok_documento": true
+    },
+    {
+     "modelo": "AMM / mediana",
+     "variante": "base",
+     "escenario": "manana_programa",
+     "n": 17856,
+     "mae_obtenido": 46.9075,
+     "mae_versionado": 46.9075,
+     "dif_versionado": 0.0,
+     "n_versionado": 17856,
+     "ok_versionado": true,
+     "mae_documento": 46.91,
+     "dif_documento": 0.0025,
+     "ok_documento": true
+    },
+    {
+     "modelo": "AMM / mediana",
+     "variante": "base",
+     "escenario": "manana_preliminar",
+     "n": 17856,
+     "mae_obtenido": 50.2543,
+     "mae_versionado": 50.2543,
+     "dif_versionado": 0.0,
+     "n_versionado": 17856,
+     "ok_versionado": true,
+     "mae_documento": 50.25,
+     "dif_documento": 0.0043,
+     "ok_documento": true
+    },
+    {
+     "modelo": "Ridge",
+     "variante": "base",
+     "escenario": "siguiente",
+     "n": 744,
+     "mae_obtenido": 29.1853,
+     "mae_versionado": 29.1853,
+     "dif_versionado": 0.0,
+     "n_versionado": 744,
+     "ok_versionado": true,
+     "mae_documento": 29.19,
+     "dif_documento": 0.0047,
+     "ok_documento": true
+    },
+    {
+     "modelo": "Ridge",
+     "variante": "base",
+     "escenario": "hoy",
+     "n": 9300,
+     "mae_obtenido": 43.7327,
+     "mae_versionado": 43.7327,
+     "dif_versionado": 0.0,
+     "n_versionado": 9300,
+     "ok_versionado": true,
+     "mae_documento": 43.73,
+     "dif_documento": 0.0027,
+     "ok_documento": true
+    },
+    {
+     "modelo": "Ridge",
+     "variante": "base",
+     "escenario": "manana_programa",
+     "n": 17856,
+     "mae_obtenido": 46.3382,
+     "mae_versionado": 46.3382,
+     "dif_versionado": 0.0,
+     "n_versionado": 17856,
+     "ok_versionado": true,
+     "mae_documento": 46.34,
+     "dif_documento": 0.0018,
+     "ok_documento": true
+    },
+    {
+     "modelo": "Ridge",
+     "variante": "mejor",
+     "escenario": "siguiente",
+     "n": 744,
+     "mae_obtenido": 29.308,
+     "mae_versionado": 29.308,
+     "dif_versionado": 0.0,
+     "n_versionado": 744,
+     "ok_versionado": true
+    },
+    {
+     "modelo": "Ridge",
+     "variante": "mejor",
+     "escenario": "hoy",
+     "n": 9300,
+     "mae_obtenido": 44.1933,
+     "mae_versionado": 44.1933,
+     "dif_versionado": 0.0,
+     "n_versionado": 9300,
+     "ok_versionado": true,
+     "mae_documento": 44.19,
+     "dif_documento": 0.0033,
+     "ok_documento": true
+    },
+    {
+     "modelo": "Ridge",
+     "variante": "mejor",
+     "escenario": "manana_programa",
+     "n": 17856,
+     "mae_obtenido": 46.631,
+     "mae_versionado": 46.631,
+     "dif_versionado": 0.0,
+     "n_versionado": 17856,
+     "ok_versionado": true,
+     "mae_documento": 46.63,
+     "dif_documento": 0.001,
+     "ok_documento": true
+    },
+    {
+     "modelo": "Ridge v2",
+     "variante": "base",
+     "escenario": "siguiente",
+     "n": 744,
+     "mae_obtenido": 28.7825,
+     "mae_versionado": 28.7825,
+     "dif_versionado": 0.0,
+     "n_versionado": 744,
+     "ok_versionado": true,
+     "mae_documento": 28.78,
+     "dif_documento": 0.0025,
+     "ok_documento": true
+    },
+    {
+     "modelo": "Ridge v2",
+     "variante": "base",
+     "escenario": "hoy",
+     "n": 9300,
+     "mae_obtenido": 41.6348,
+     "mae_versionado": 41.6348,
+     "dif_versionado": 0.0,
+     "n_versionado": 9300,
+     "ok_versionado": true,
+     "mae_documento": 41.63,
+     "dif_documento": 0.0048,
+     "ok_documento": true
+    },
+    {
+     "modelo": "Ridge v2",
+     "variante": "base",
+     "escenario": "manana_programa",
+     "n": 17856,
+     "mae_obtenido": 45.9991,
+     "mae_versionado": 45.9991,
+     "dif_versionado": 0.0,
+     "n_versionado": 17856,
+     "ok_versionado": true,
+     "mae_documento": 46.0,
+     "dif_documento": 0.0009,
+     "ok_documento": true
+    },
+    {
+     "modelo": "SARIMAX",
+     "variante": "base",
+     "escenario": "siguiente",
+     "n": 744,
+     "mae_obtenido": 29.336,
+     "mae_versionado": 29.336,
+     "dif_versionado": 0.0,
+     "n_versionado": 744,
+     "ok_versionado": true,
+     "mae_documento": 29.34,
+     "dif_documento": 0.004,
+     "ok_documento": true
+    },
+    {
+     "modelo": "SARIMAX",
+     "variante": "base",
+     "escenario": "hoy",
+     "n": 9300,
+     "mae_obtenido": 45.6662,
+     "mae_versionado": 45.6662,
+     "dif_versionado": 0.0,
+     "n_versionado": 9300,
+     "ok_versionado": true,
+     "mae_documento": 45.67,
+     "dif_documento": 0.0038,
+     "ok_documento": true
+    },
+    {
+     "modelo": "SARIMAX",
+     "variante": "base",
+     "escenario": "manana_programa",
+     "n": 17856,
+     "mae_obtenido": 47.8194,
+     "mae_versionado": 47.8194,
+     "dif_versionado": 0.0,
+     "n_versionado": 17856,
+     "ok_versionado": true,
+     "mae_documento": 47.82,
+     "dif_documento": 0.0006,
+     "ok_documento": true
+    },
+    {
+     "modelo": "SARIMAX",
+     "variante": "base",
+     "escenario": "manana_preliminar",
+     "n": 17856,
+     "mae_obtenido": 45.8981,
+     "mae_versionado": 45.8981,
+     "dif_versionado": 0.0,
+     "n_versionado": 17856,
+     "ok_versionado": true,
+     "mae_documento": 45.9,
+     "dif_documento": 0.0019,
+     "ok_documento": true
+    },
+    {
+     "modelo": "SARIMAX",
+     "variante": "mejor",
+     "escenario": "siguiente",
+     "n": 744,
+     "mae_obtenido": 29.4068,
+     "mae_versionado": 29.4068,
+     "dif_versionado": 0.0,
+     "n_versionado": 744,
+     "ok_versionado": true
+    },
+    {
+     "modelo": "SARIMAX",
+     "variante": "mejor",
+     "escenario": "hoy",
+     "n": 9300,
+     "mae_obtenido": 44.3754,
+     "mae_versionado": 44.3754,
+     "dif_versionado": 0.0,
+     "n_versionado": 9300,
+     "ok_versionado": true,
+     "mae_documento": 44.38,
+     "dif_documento": 0.0046,
+     "ok_documento": true
+    },
+    {
+     "modelo": "SARIMAX",
+     "variante": "mejor",
+     "escenario": "manana_programa",
+     "n": 17856,
+     "mae_obtenido": 47.2498,
+     "mae_versionado": 47.2498,
+     "dif_versionado": 0.0,
+     "n_versionado": 17856,
+     "ok_versionado": true,
+     "mae_documento": 47.25,
+     "dif_documento": 0.0002,
+     "ok_documento": true
+    },
+    {
+     "modelo": "SARIMAX",
+     "variante": "mejor",
+     "escenario": "manana_preliminar",
+     "n": 17856,
+     "mae_obtenido": 45.8981,
+     "mae_versionado": 45.8981,
+     "dif_versionado": 0.0,
+     "n_versionado": 17856,
+     "ok_versionado": true,
+     "mae_documento": 45.9,
+     "dif_documento": 0.0019,
+     "ok_documento": true
+    },
+    {
+     "modelo": "LightGBM",
+     "variante": "base",
+     "escenario": "siguiente",
+     "n": 744,
+     "mae_obtenido": 37.5568,
+     "mae_versionado": 37.5568,
+     "dif_versionado": 0.0,
+     "n_versionado": 744,
+     "ok_versionado": true,
+     "mae_documento": 37.56,
+     "dif_documento": 0.0032,
+     "ok_documento": true
+    },
+    {
+     "modelo": "LightGBM",
+     "variante": "base",
+     "escenario": "hoy",
+     "n": 9300,
+     "mae_obtenido": 43.0334,
+     "mae_versionado": 43.0334,
+     "dif_versionado": 0.0,
+     "n_versionado": 9300,
+     "ok_versionado": true,
+     "mae_documento": 43.03,
+     "dif_documento": 0.0034,
+     "ok_documento": true
+    },
+    {
+     "modelo": "LightGBM",
+     "variante": "base",
+     "escenario": "manana_programa",
+     "n": 17856,
+     "mae_obtenido": 41.7862,
+     "mae_versionado": 41.7862,
+     "dif_versionado": 0.0,
+     "n_versionado": 17856,
+     "ok_versionado": true,
+     "mae_documento": 41.79,
+     "dif_documento": 0.0038,
+     "ok_documento": true
+    },
+    {
+     "modelo": "LightGBM",
+     "variante": "base",
+     "escenario": "manana_preliminar",
+     "n": 17856,
+     "mae_obtenido": 46.4806,
+     "mae_versionado": 46.4806,
+     "dif_versionado": 0.0,
+     "n_versionado": 17856,
+     "ok_versionado": true,
+     "mae_documento": 46.48,
+     "dif_documento": 0.0006,
+     "ok_documento": true
+    },
+    {
+     "modelo": "LightGBM",
+     "variante": "mejor",
+     "escenario": "siguiente",
+     "n": 744,
+     "mae_obtenido": 36.5121,
+     "mae_versionado": 36.5121,
+     "dif_versionado": 0.0,
+     "n_versionado": 744,
+     "ok_versionado": true,
+     "mae_documento": 36.51,
+     "dif_documento": 0.0021,
+     "ok_documento": true
+    },
+    {
+     "modelo": "LightGBM",
+     "variante": "mejor",
+     "escenario": "hoy",
+     "n": 9300,
+     "mae_obtenido": 43.1054,
+     "mae_versionado": 43.1054,
+     "dif_versionado": 0.0,
+     "n_versionado": 9300,
+     "ok_versionado": true
+    },
+    {
+     "modelo": "LightGBM",
+     "variante": "mejor",
+     "escenario": "manana_programa",
+     "n": 17856,
+     "mae_obtenido": 41.6486,
+     "mae_versionado": 41.6486,
+     "dif_versionado": 0.0,
+     "n_versionado": 17856,
+     "ok_versionado": true,
+     "mae_documento": 41.65,
+     "dif_documento": 0.0014,
+     "ok_documento": true
+    },
+    {
+     "modelo": "LightGBM",
+     "variante": "mejor",
+     "escenario": "manana_preliminar",
+     "n": 17856,
+     "mae_obtenido": 46.1715,
+     "mae_versionado": 46.1715,
+     "dif_versionado": 0.0,
+     "n_versionado": 17856,
+     "ok_versionado": true,
+     "mae_documento": 46.17,
+     "dif_documento": 0.0015,
+     "ok_documento": true
+    }
+   ],
+   "diebold_mariano_vs_versionado": {
+    "comparaciones": 33,
+    "de_versionado": 33,
+    "sin_par_en_versionado": [],
+    "max_dif_mae_mw": 0.0,
+    "max_dif_p": 0.0,
+    "ok": true
+   },
+   "artefactos_desplegados": {
+    "ridge_coeficientes_vs_weights_json": {
+     "max_dif": 0.0,
+     "ok": true
+    },
+    "sarimax_parametros_vs_models_config_json": {
+     "max_dif": 5.542233338928781e-13,
+     "ok": true
+    },
+    "sarimax_evaluacion_sarimax_csv": {
+     "filas": "724/724",
+     "max_error_relativo_ae": 1.2180461069954033e-13,
+     "coincide": true,
+     "ok": true
+    },
+    "lightgbm_trees_model_byte_a_byte": {
+     "configuracion": "max_depth=6, n_estimators=128",
+     "ok": true
+    }
+   },
+   "resumen_por_modelo": {
+    "ridge": {
+     "max_dif_coef_weights_json": 0.0,
+     "max_dif_coef_next_weights_json": 0.0,
+     "compatible_inferencia_candidato": true
+    },
+    "sarimax": {
+     "evaluacion_sarimax_csv": {
+      "filas": "724/724",
+      "max_error_relativo_ae": 1.2180461069954033e-13,
+      "coincide": true
+     },
+     "config_json": {
+      "program": {
+       "max_dif_beta": 4.529709940470639e-14,
+       "dif_u": -3.3306690738754696e-16,
+       "dif_v": 6.245004513516506e-17
+      },
+      "median": {
+       "max_dif_beta": 5.542233338928781e-13,
+       "dif_u": 4.440892098500626e-16,
+       "dif_v": -4.163336342344337e-16
+      }
+     },
+     "compatible_inferencia_candidato": true
+    },
+    "lightgbm": {
+     "trees_model_byte_a_byte": true,
+     "max_dif_pred_vs_models_trees": 2.842170943040401e-14,
+     "configuracion_base": "max_depth=6, n_estimators=128",
+     "compatible_inferencia_candidato": true
+    }
+   },
+   "candidatos_vs_versionados": {
+    "ridge/weights.json": "idéntico byte a byte",
+    "ridge/next_weights.json": "idéntico byte a byte",
+    "sarimax/seasonal.json": "idéntico byte a byte",
+    "lightgbm/trees.model": "idéntico byte a byte",
+    "lightgbm/params.json": "idéntico byte a byte"
+   },
+   "segundos_totales": 607.8,
+   "comando": "python entrenamiento/reproducir.py"
+  },
+  "rapido": {
+   "variante": "rapido",
+   "generado": "2026-12-05T08:37:19-06:00",
+   "commit": "a537acb",
+   "pasos": {
+    "ridge": {
+     "segundos": 0.5,
+     "estado": "ok",
+     "segundos_internos": 0.4
+    },
+    "sarimax": {
+     "segundos": 2.3,
+     "estado": "ok",
+     "segundos_internos": 2.1
+    },
+    "lightgbm": {
+     "segundos": 5.1,
+     "estado": "ok",
+     "segundos_internos": 4.9
+    },
+    "comparar": {
+     "segundos": 0.4,
+     "estado": "ok",
+     "segundos_internos": 0.3
+    }
+   },
+   "aprobado": true,
+   "referencias_requisitos": [
+    {
+     "modelo": "AMM",
+     "escenario": "siguiente",
+     "mae_obtenido": 48.8936,
+     "referencia": 48.89,
+     "dif": 0.0036,
+     "ok": true
+    },
+    {
+     "modelo": "Ridge",
+     "escenario": "siguiente",
+     "mae_obtenido": 29.1853,
+     "referencia": 29.19,
+     "dif": 0.0047,
+     "ok": true
+    },
+    {
+     "modelo": "SARIMAX",
+     "escenario": "manana_preliminar",
+     "mae_obtenido": 45.8981,
+     "referencia": 45.9,
+     "dif": 0.0019,
+     "ok": true
+    },
+    {
+     "modelo": "LightGBM",
+     "escenario": "manana_programa",
+     "mae_obtenido": 41.7862,
+     "referencia": 41.79,
+     "dif": 0.0038,
+     "ok": true
+    }
+   ],
+   "mae_prueba": [
+    {
+     "modelo": "AMM / mediana",
+     "variante": "base",
+     "escenario": "siguiente",
+     "n": 744,
+     "mae_obtenido": 48.8936,
+     "mae_versionado": 48.8936,
+     "dif_versionado": 0.0,
+     "n_versionado": 744,
+     "ok_versionado": true,
+     "mae_documento": 48.89,
+     "dif_documento": 0.0036,
+     "ok_documento": true
+    },
+    {
+     "modelo": "AMM / mediana",
+     "variante": "base",
+     "escenario": "hoy",
+     "n": 9300,
+     "mae_obtenido": 50.1396,
+     "mae_versionado": 50.1396,
+     "dif_versionado": 0.0,
+     "n_versionado": 9300,
+     "ok_versionado": true,
+     "mae_documento": 50.14,
+     "dif_documento": 0.0004,
+     "ok_documento": true
+    },
+    {
+     "modelo": "AMM / mediana",
+     "variante": "base",
+     "escenario": "manana_programa",
+     "n": 17856,
+     "mae_obtenido": 46.9075,
+     "mae_versionado": 46.9075,
+     "dif_versionado": 0.0,
+     "n_versionado": 17856,
+     "ok_versionado": true,
+     "mae_documento": 46.91,
+     "dif_documento": 0.0025,
+     "ok_documento": true
+    },
+    {
+     "modelo": "AMM / mediana",
+     "variante": "base",
+     "escenario": "manana_preliminar",
+     "n": 17856,
+     "mae_obtenido": 50.2543,
+     "mae_versionado": 50.2543,
+     "dif_versionado": 0.0,
+     "n_versionado": 17856,
+     "ok_versionado": true,
+     "mae_documento": 50.25,
+     "dif_documento": 0.0043,
+     "ok_documento": true
+    },
+    {
+     "modelo": "Ridge",
+     "variante": "base",
+     "escenario": "siguiente",
+     "n": 744,
+     "mae_obtenido": 29.1853,
+     "mae_versionado": 29.1853,
+     "dif_versionado": 0.0,
+     "n_versionado": 744,
+     "ok_versionado": true,
+     "mae_documento": 29.19,
+     "dif_documento": 0.0047,
+     "ok_documento": true
+    },
+    {
+     "modelo": "Ridge",
+     "variante": "base",
+     "escenario": "hoy",
+     "n": 9300,
+     "mae_obtenido": 43.7327,
+     "mae_versionado": 43.7327,
+     "dif_versionado": 0.0,
+     "n_versionado": 9300,
+     "ok_versionado": true,
+     "mae_documento": 43.73,
+     "dif_documento": 0.0027,
+     "ok_documento": true
+    },
+    {
+     "modelo": "Ridge",
+     "variante": "base",
+     "escenario": "manana_programa",
+     "n": 17856,
+     "mae_obtenido": 46.3382,
+     "mae_versionado": 46.3382,
+     "dif_versionado": 0.0,
+     "n_versionado": 17856,
+     "ok_versionado": true,
+     "mae_documento": 46.34,
+     "dif_documento": 0.0018,
+     "ok_documento": true
+    },
+    {
+     "modelo": "SARIMAX",
+     "variante": "base",
+     "escenario": "siguiente",
+     "n": 744,
+     "mae_obtenido": 29.336,
+     "mae_versionado": 29.336,
+     "dif_versionado": 0.0,
+     "n_versionado": 744,
+     "ok_versionado": true,
+     "mae_documento": 29.34,
+     "dif_documento": 0.004,
+     "ok_documento": true
+    },
+    {
+     "modelo": "SARIMAX",
+     "variante": "base",
+     "escenario": "hoy",
+     "n": 9300,
+     "mae_obtenido": 45.6662,
+     "mae_versionado": 45.6662,
+     "dif_versionado": 0.0,
+     "n_versionado": 9300,
+     "ok_versionado": true,
+     "mae_documento": 45.67,
+     "dif_documento": 0.0038,
+     "ok_documento": true
+    },
+    {
+     "modelo": "SARIMAX",
+     "variante": "base",
+     "escenario": "manana_programa",
+     "n": 17856,
+     "mae_obtenido": 47.8194,
+     "mae_versionado": 47.8194,
+     "dif_versionado": 0.0,
+     "n_versionado": 17856,
+     "ok_versionado": true,
+     "mae_documento": 47.82,
+     "dif_documento": 0.0006,
+     "ok_documento": true
+    },
+    {
+     "modelo": "SARIMAX",
+     "variante": "base",
+     "escenario": "manana_preliminar",
+     "n": 17856,
+     "mae_obtenido": 45.8981,
+     "mae_versionado": 45.8981,
+     "dif_versionado": 0.0,
+     "n_versionado": 17856,
+     "ok_versionado": true,
+     "mae_documento": 45.9,
+     "dif_documento": 0.0019,
+     "ok_documento": true
+    },
+    {
+     "modelo": "LightGBM",
+     "variante": "base",
+     "escenario": "siguiente",
+     "n": 744,
+     "mae_obtenido": 37.5568,
+     "mae_versionado": 37.5568,
+     "dif_versionado": 0.0,
+     "n_versionado": 744,
+     "ok_versionado": true,
+     "mae_documento": 37.56,
+     "dif_documento": 0.0032,
+     "ok_documento": true
+    },
+    {
+     "modelo": "LightGBM",
+     "variante": "base",
+     "escenario": "hoy",
+     "n": 9300,
+     "mae_obtenido": 43.0334,
+     "mae_versionado": 43.0334,
+     "dif_versionado": 0.0,
+     "n_versionado": 9300,
+     "ok_versionado": true,
+     "mae_documento": 43.03,
+     "dif_documento": 0.0034,
+     "ok_documento": true
+    },
+    {
+     "modelo": "LightGBM",
+     "variante": "base",
+     "escenario": "manana_programa",
+     "n": 17856,
+     "mae_obtenido": 41.7862,
+     "mae_versionado": 41.7862,
+     "dif_versionado": 0.0,
+     "n_versionado": 17856,
+     "ok_versionado": true,
+     "mae_documento": 41.79,
+     "dif_documento": 0.0038,
+     "ok_documento": true
+    },
+    {
+     "modelo": "LightGBM",
+     "variante": "base",
+     "escenario": "manana_preliminar",
+     "n": 17856,
+     "mae_obtenido": 46.4806,
+     "mae_versionado": 46.4806,
+     "dif_versionado": 0.0,
+     "n_versionado": 17856,
+     "ok_versionado": true,
+     "mae_documento": 46.48,
+     "dif_documento": 0.0006,
+     "ok_documento": true
+    }
+   ],
+   "diebold_mariano_vs_versionado": {
+    "comparaciones": 21,
+    "de_versionado": 33,
+    "sin_par_en_versionado": [],
+    "max_dif_mae_mw": 0.0,
+    "max_dif_p": 0.0,
+    "ok": true
+   },
+   "artefactos_desplegados": {
+    "ridge_coeficientes_vs_weights_json": {
+     "max_dif": 1.1574075031717257e-14,
+     "ok": true
+    },
+    "sarimax_parametros_vs_models_config_json": {
+     "max_dif": 5.542233338928781e-13,
+     "ok": true
+    },
+    "sarimax_evaluacion_sarimax_csv": {
+     "filas": "724/724",
+     "max_error_relativo_ae": 1.2180461069954033e-13,
+     "coincide": true,
+     "ok": true
+    },
+    "lightgbm_trees_model_byte_a_byte": {
+     "configuracion": "max_depth=6, n_estimators=128",
+     "ok": true
+    }
+   },
+   "resumen_por_modelo": {
+    "ridge": {
+     "max_dif_coef_weights_json": 2.345346139520643e-15,
+     "max_dif_coef_next_weights_json": 1.1574075031717257e-14
+    },
+    "sarimax": {
+     "evaluacion_sarimax_csv": {
+      "filas": "724/724",
+      "max_error_relativo_ae": 1.2180461069954033e-13,
+      "coincide": true
+     },
+     "config_json": {
+      "program": {
+       "max_dif_beta": 4.529709940470639e-14,
+       "dif_u": -3.3306690738754696e-16,
+       "dif_v": 6.245004513516506e-17
+      },
+      "median": {
+       "max_dif_beta": 5.542233338928781e-13,
+       "dif_u": 4.440892098500626e-16,
+       "dif_v": -4.163336342344337e-16
+      }
+     }
+    },
+    "lightgbm": {
+     "trees_model_byte_a_byte": true,
+     "configuracion_base": "max_depth=6, n_estimators=128",
+     "puntaje_validacion": {
+      "4_64": 46.2731,
+      "6_128": 46.2119
+     }
+    }
+   },
+   "omitido": [
+    "búsqueda de hiperparámetros con validación (Ridge 6,725 configuraciones; SARIMAX ventanas y multipaso; LightGBM pérdidas, 36 configuraciones aleatorias y parada temprana)",
+    "variante «mejor» (candidatos elegidos por validación) y sus Diebold-Mariano",
+    "experimentos extendidos (Ridge v2, SARIMAX extendido, LightGBM con desvíos y calendario)",
+    "validación externa de SARIMAX con statsmodels",
+    "regeneración y cotejo de entrenamiento/candidatos/"
+   ],
+   "segundos_totales": 8.5,
+   "comando": "python entrenamiento/reproducir.py --rapido"
+  }
+ }
+}

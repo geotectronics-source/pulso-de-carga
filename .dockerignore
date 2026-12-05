@@ -5,4 +5,13 @@ data
 *.csv
 __pycache__
 .venv
-
+# Registro MLflow local (solo para trabajar sin Docker); en Compose vive en el volumen «registro»
+mlflow.db
+mlruns
+mlartifacts
+# Errores de prueba de los análisis de entrenamiento (no los usa el servicio)
+**/*.npz
+# Documentación y pruebas: nada en tiempo de ejecución las lee (el tablero se sirve desde dist/
+# y los DAG de Airflow se montan desde ./airflow/dags)
+docs
+test_*.py

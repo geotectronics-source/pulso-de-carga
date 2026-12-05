@@ -241,6 +241,75 @@ class Lectura(unittest.TestCase):
         self.assertNotIn("archivo", e)
 
 
+class ClienteFalso(cs.Cliente):
+    """Servicio sintético (sin red): las mismas salidas de las pruebas de Lectura para la hora H."""
+    RUTAS = {f"/api/operacion/{DIA}": operacion_api, f"/api/reportes/{DIA}": lambda: [reporte_api()],
+             f"/api/pronostico/{DIA}": pronostico_api, f"/api/cierre/{DIA}T{H:02d}": cierre_api,
+             f"/api/consulta/hora?hora={DIA}T{H:02d}": consulta_api}
+
+    def bytes(self, ruta):
+        if ruta not in self.RUTAS:
+            raise OSError(f"ruta no simulada: {ruta}")
+        return json.dumps(self.RUTAS[ruta](), ensure_ascii=False).encode("utf-8")
+
+
+class GuardarEvidencia(unittest.TestCase):
+    """--guardar con y sin --salida: destino, metadatos (modo, generado, commit, comando) y sin rutas personales."""
+
+    def correr(self, *extra, base="http://pulso.prueba"):
+        from contextlib import redirect_stderr, redirect_stdout
+        from unittest.mock import patch
+        argv = ["--base", base, "--dia", DIA, "--hora", str(H), "--sin-excel", "--guardar", *extra]
+        with patch.object(cs, "Cliente", ClienteFalso), redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+            return cs.principal(argv)
+
+    def test_salida_explicita_no_toca_la_evidencia_fija(self):
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as t:
+            fija, destino = Path(t) / "evidencia_cotejo_salidas.json", Path(t) / "sub" / "evidencia_20261204.json"
+            with patch.object(cs, "EVIDENCIA", fija):
+                codigo = self.correr("--salida", str(destino))
+            self.assertEqual(codigo, 0)
+            self.assertFalse(fija.exists())
+            e = json.loads(destino.read_text(encoding="utf-8"))
+        self.assertEqual((e["dia"], e["horas"], e["total_diferencias"], e["codigo_salida"]), (DIA, [H], 0, 0))
+        self.assertEqual(e["modo"], "en vivo (GET sobre http://pulso.prueba)")
+        self.assertRegex(e["generado"], r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}-06:00$")
+        self.assertIn("commit", e)
+        self.assertTrue(e["comando"].startswith(".venv/Scripts/python.exe entrenamiento/auditoria/cotejo_salidas.py "))
+        self.assertIn("--salida '<temporal>/evidencia_20261204.json'", e["comando"])
+        self.assertNotIn(t, e["comando"])
+
+    def test_sin_salida_escribe_la_evidencia_fija(self):
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as t:
+            fija = Path(t) / "evidencia_cotejo_salidas.json"
+            with patch.object(cs, "EVIDENCIA", fija):
+                self.assertEqual(self.correr(base="http://127.0.0.1:8000/"), 0)
+            e = json.loads(fija.read_text(encoding="utf-8"))
+        self.assertEqual(e["modo"], "en vivo (GET sobre la pila principal)")
+        self.assertNotIn("--salida", e["comando"])
+        self.assertIsInstance(e["sin_commit"], (list, type(None)))   # árbol de trabajo al generar ([] = limpio)
+
+    def test_no_reemplaza_evidencia_existente_sin_sobrescribir(self):
+        """Una corrida de rutina no reescribe la evidencia de otra fase (p. ej. la de F6)."""
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as t:
+            fija = Path(t) / "evidencia_cotejo_salidas.json"
+            fija.write_text('{"fase": "F6"}', encoding="utf-8")
+            with patch.object(cs, "EVIDENCIA", fija):
+                self.assertEqual(self.correr(), 2)
+                self.assertEqual(fija.read_text(encoding="utf-8"), '{"fase": "F6"}')
+                self.assertEqual(self.correr("--sobrescribir"), 0)
+            self.assertEqual(json.loads(fija.read_text(encoding="utf-8"))["dia"], DIA)
+
+    def test_comando_con_rutas_del_repositorio_relativas(self):
+        ruta = str(RAIZ / "entrenamiento" / "auditoria" / "x.json")
+        self.assertEqual(cs.comando_relativo(["--salida", ruta]),
+                         ".venv/Scripts/python.exe entrenamiento/auditoria/cotejo_salidas.py --salida "
+                         "entrenamiento/auditoria/x.json")
+
+
 @unittest.skipUnless(shutil.which("node"), "node no disponible")
 class ExcelConNode(unittest.TestCase):
     def test_export_js_del_repositorio(self):

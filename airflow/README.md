@@ -19,7 +19,7 @@ recuperar ──(all_done)──> observar ──> pronosticar ──> reportar 
 ## Arranque
 
 ```bash
-cp .env.example .env              # una vez; ajusta AIRFLOW_ADMIN_USUARIO / AIRFLOW_ADMIN_CLAVE si quieres
+cp .env.example .env              # opcional: solo para WhatsApp, OpenRouter, tokens o cambiar el usuario
 docker compose up -d --build      # mlflow -> modelos -> pulso (healthcheck) -> airflow
 docker compose ps                 # airflow debe quedar "healthy"
 ```
@@ -29,8 +29,13 @@ docker compose ps                 # airflow debe quedar "healthy"
 - Imagen fijada: `apache/airflow:3.3.2-python3.12`, `airflow standalone` (api-server, scheduler,
   dag-processor y triggerer en un contenedor) con SQLite y `LocalExecutor`. El estado vive en el
   volumen `airflow`; la carpeta `airflow/dags` se monta de solo lectura.
-- El DAG se activa al crearse (`AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION=false`) y
-  `catchup=False`: al arrancar no recorre horas pasadas; el primer run es el próximo HH:05.
+- El DAG se activa al crearse (`AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION=false`) y tiene
+  `catchup=False`: al arrancar no recorre todas las horas pasadas, pero Airflow 3 sí crea el run
+  del último intervalo ya vencido: el primer cierre (la hora anterior al último HH:05) corre en
+  cuanto Airflow queda listo, unos 40 s después del `up` con las imágenes ya construidas (44 s en
+  la prueba de clon limpio de F7). Desde ahí corre cada HH:05.
+- `.env` es opcional: sin él, Compose arranca igual (`env_file` con `required: false`) y el
+  usuario de Airflow queda en `admin` / `pulso-dev`.
 - El servicio `pulso` corre con `PULSO_CIERRE_INTERNO=false`: el cierre lo dispara Airflow y no
   el planificador interno (evita dos disparadores para el mismo cierre).
 

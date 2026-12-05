@@ -219,11 +219,30 @@ class Recuperacion(Base):
                                (str(DIA), h, dest, f"Reporte {h}:00", "aceptado por Meta"))
             db.execute("INSERT INTO live_issue VALUES(?,?,?,?,?,?)",
                        (str(DIA), 19, "firma", "2026-11-29T19:16:00-06:00", '{"cut": 19}', "[1500.0]"))
+            # Tablas del cierre horario (F4) de las mismas horas: cierre congelado, reporte, alerta,
+            # etapas y mensajes simulados (el camino real completo está en test_aceptacion_recuperacion).
+            for h in (18, 19):
+                k, creado = f"{DIA}T{h:02d}", f"2026-11-29T{h + 1:02d}:05:30-06:00"
+                campos = json.dumps(dict(campos=dict(demanda_local_observada=REAL[str(DIA)][h] + 10)))
+                db.execute("INSERT INTO cierre VALUES(?,?,?,?,?)", (str(DIA), h, campos, '{"fuente": "DEM SNI · AMM"}', creado))
+                db.execute("INSERT INTO reporte VALUES(?,?,?,?,?,?)", (str(DIA), h, f"Reporte {h}:00", campos, creado, 0))
+                for etapa in ("recuperar", "observar", "pronosticar", "reportar", "entregar"):
+                    db.execute("INSERT INTO cierre_etapa VALUES(?,?,?,?,?,?)", (k, etapa, "ok", 1, "{}", creado))
+                for tipo in ("reporte", "alerta") if h == 19 else ("reporte",):
+                    for grupo in ("coordinadores", "gerentes"):
+                        db.execute("""INSERT INTO mensajes(tipo,dia,hora,destinatario,grupo,texto,estado,creado)
+                                      VALUES(?,?,?,?,?,?,?,?)""", (tipo, str(DIA), h, f"simulado:{grupo}", grupo,
+                                                                   f"{tipo} {h}:00", "simulado", creado))
+            db.execute("INSERT INTO aviso VALUES(?,?,?,?,?,?)",
+                       (str(DIA), f"{DIA}T19", 19, "alerta", '{"desvio_pct": 6.0}', "2026-11-29T20:05:30-06:00"))
         def archivado():
             with service.connect() as db:
                 return {t: [tuple(r) for r in db.execute(f"SELECT * FROM {t} ORDER BY rowid")]
-                        for t in ("days", "notices", "live_issue", "operation_day")}
+                        for t in ("days", "notices", "live_issue", "operation_day",
+                                  "cierre", "reporte", "mensajes", "aviso", "cierre_etapa", "cierre_incidencia")}
         antes = archivado()
+        self.assertEqual({t: len(v) for t, v in antes.items() if t not in ("days", "operation_day", "live_issue")},
+                         dict(notices=4, cierre=2, reporte=2, mensajes=6, aviso=1, cierre_etapa=10, cierre_incidencia=0))
         with self.sin_historico(DIA):
             ar.ciclo(T0)
             self.assertEqual(self.cola("posdespacho")["estado"], "pendiente")
@@ -262,6 +281,9 @@ class Recuperacion(Base):
         # observación archivadas idénticas a las del cierre.
         self.assertEqual(archivado(), antes)
         self.assertEqual(self.contar("SELECT count(*) FROM notices"), 4)
+        self.assertEqual(self.contar("SELECT count(*) FROM mensajes"), 6)
+        self.assertEqual(self.contar("""SELECT max(n) FROM (SELECT count(*) n FROM mensajes
+                                        GROUP BY tipo,dia,hora,destinatario)"""), 1)
 
     def test_4_revision_del_programa_conserva_la_anterior(self):
         original = reempacar(V1)

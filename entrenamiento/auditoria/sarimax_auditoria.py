@@ -39,6 +39,14 @@ from protocolo import (BLOCKS, SCOPES, TEST, VALIDATION, WARMUP, agrupar, bloque
                        cargar, index, metricas, pares)
 import multi_model  # noqa: E402
 
+
+def metadatos():
+    """generado (hora GT), commit y sin_commit (metadatos de la evidencia de F7; ver metadatos_git.py)."""
+    from datetime import datetime, timedelta, timezone
+    from metadatos_git import commit_corto, sin_commit   # misma carpeta que este script
+    return dict(generado=datetime.now(timezone(timedelta(hours=-6))).isoformat(timespec="seconds"),
+                commit=commit_corto(RAIZ), sin_commit=sin_commit(RAIZ))
+
 D = cargar()
 N = D.n
 PR = pares(N)
@@ -175,7 +183,9 @@ def errores_bloque(seasonal: dict, b: int) -> np.ndarray:
 
 
 def main():
-    out = {}
+    # «modo» separa esta evidencia (datos reales del histórico del AMM, sin red) de la simulada (F7).
+    out = {"modo": "real (histórico AMM, sin red)"}
+    out.update(metadatos(), comando=".venv/Scripts/python.exe entrenamiento/auditoria/sarimax_auditoria.py")
     _, sel3 = bloque(PR, TEST)
     fin3 = index(BLOCKS[TEST])
 

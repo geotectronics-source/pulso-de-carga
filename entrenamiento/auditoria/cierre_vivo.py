@@ -14,9 +14,13 @@ externa (amm_fuentes.http_get, operacion.get y pronostico_vivo.get) y corta en -
 
 Uso: .venv/Scripts/python.exe entrenamiento/auditoria/cierre_vivo.py [--hora AAAA-MM-DDTHH]
        [--dir DIRECTORIO_TEMPORAL] [--espera 120] [--intentos 3] [--limite 30] [--db BASE_EXISTENTE]
-Escribe evidencia_cierre_vivo.json junto a este script ("modo": "en vivo …"). Con --db (la base de
+       [--salida ARCHIVO]
+Escribe evidencia_cierre_vivo.json junto a este script, u otro archivo con --salida (con fecha, para
+no sobrescribir la evidencia de otra fase) ("modo": "en vivo …"). Con --db (la base de
 una corrida anterior) es el SEGUNDO INTENTO del mismo cierre tras reiniciar el servicio (proceso
-nuevo): se agrega a la evidencia existente bajo "segundo_intento" con los conteos antes y después."""
+nuevo): se agrega a la evidencia existente bajo "segundo_intento" con los conteos antes y después.
+Sin --db no reemplaza un archivo de evidencia que ya existe (p. ej. el de F4) salvo con --sobrescribir.
+La evidencia lleva modo, generado, commit, sin_commit (archivos con cambios sin commit) y comando."""
 import argparse
 import json
 import os
@@ -29,6 +33,8 @@ from datetime import datetime
 from pathlib import Path
 from urllib.parse import urlsplit
 from urllib.request import urlopen
+
+from metadatos_git import comando_relativo, commit_corto, sin_commit   # misma carpeta que este script
 
 ROOT = Path(__file__).resolve().parents[2]
 SALIDA = Path(__file__).with_name("evidencia_cierre_vivo.json")
@@ -49,7 +55,14 @@ def main():
     ap.add_argument("--intentos", type=int, default=3, help="reintentos ante 409 o fallo transitorio")
     ap.add_argument("--limite", type=int, default=30, help="máximo de consultas externas")
     ap.add_argument("--db", help="base de una corrida anterior: segundo intento del mismo cierre")
+    ap.add_argument("--salida", help=f"archivo de evidencia (por omisión, {SALIDA.name} junto a este script)")
+    ap.add_argument("--sobrescribir", action="store_true",
+                    help="sin --db, reemplazar el archivo de evidencia si ya existe (por omisión no se toca)")
     args = ap.parse_args()
+    salida = Path(args.salida).resolve() if args.salida else SALIDA
+    if not args.db and salida.exists() and not args.sobrescribir:
+        raise SystemExit(f"{salida.name} ya existe y puede ser la evidencia de otra fase: use --salida con un archivo "
+                         "nuevo (con fecha) o --sobrescribir. No se consultó ninguna fuente.")
 
     if args.db:
         db = Path(args.db).resolve()
@@ -104,8 +117,8 @@ def main():
     antes = conteos()
     inicio = datetime.now(GT)
     hora = args.hora or pc.hora_de_cierre(inicio)
-    if args.db and SALIDA.exists():
-        hora = args.hora or json.loads(SALIDA.read_text(encoding="utf-8"))["hora"]
+    if args.db and salida.exists():
+        hora = args.hora or json.loads(salida.read_text(encoding="utf-8"))["hora"]
     print(f"Servicio en 127.0.0.1:{port} · cierre {hora} · ejecución {inicio:%Y-%m-%d %H:%M:%S} GT", flush=True)
     etapas, detenido = {}, None
     for etapa in pc.ETAPAS:
@@ -160,7 +173,7 @@ def main():
     hilo.join(timeout=30)
 
     if args.db:
-        previa = json.loads(SALIDA.read_text(encoding="utf-8")) if SALIDA.exists() else {}
+        previa = json.loads(salida.read_text(encoding="utf-8")) if salida.exists() else {}
         if previa.get("hora") != hora:
             raise SystemExit("La evidencia existente es de otro cierre")
         previa["segundo_intento"] = dict(
@@ -173,13 +186,15 @@ def main():
             reporte_identico=reporte.get("texto") == previa.get("reporte_texto"),
             dem_sni_misma_hora=comparacion,
             consultas_externas=dict(total=len(consultas), detalle=consultas))
-        SALIDA.write_text(json.dumps(previa, ensure_ascii=False, indent=1, default=str) + "\n", encoding="utf-8")
+        salida.write_text(json.dumps(previa, ensure_ascii=False, indent=1, default=str) + "\n", encoding="utf-8")
         print(json.dumps(previa["segundo_intento"]["etapas"], ensure_ascii=False), antes == despues, len(consultas))
         return
 
     evidencia = dict(
         modo=MODO,
         generado=datetime.now(GT).isoformat(timespec="seconds"),
+        commit=commit_corto(ROOT), sin_commit=sin_commit(ROOT),
+        comando=comando_relativo(ROOT, "entrenamiento/auditoria/cierre_vivo.py"),
         hora=hora, intervalo=estado.get("intervalo"), ejecucion_inicio=inicio.isoformat(timespec="seconds"),
         servicio=dict(transporte="uvicorn en 127.0.0.1 (HTTP real) + cliente pulso_cliente sin parchear",
                       base=f"temporal ({db.name})", WA_ENABLED="false", AMM_RECUPERACION="false",
@@ -199,11 +214,15 @@ def main():
         dem_sni_misma_hora=comparacion,
         consultas_externas=dict(total=len(consultas), limite=args.limite, detalle=consultas),
     )
-    SALIDA.write_text(json.dumps(evidencia, ensure_ascii=False, indent=1, default=str) + "\n", encoding="utf-8")
+    salida.parent.mkdir(parents=True, exist_ok=True)
+    salida.write_text(json.dumps(evidencia, ensure_ascii=False, indent=1, default=str) + "\n", encoding="utf-8")
     print(json.dumps(dict(hora=hora, etapas={e: x.get("estado_tarea") for e, x in etapas.items()},
                           consultas=len(consultas), dem_sni=comparacion), ensure_ascii=False))
     print(reporte.get("texto") or "(sin reporte)")
-    print(f"Evidencia: {SALIDA.relative_to(ROOT)}")
+    try:
+        print(f"Evidencia: {salida.relative_to(ROOT)}")
+    except ValueError:
+        print(f"Evidencia: {salida}")
 
 
 if __name__ == "__main__":

@@ -3,7 +3,10 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.mlflow
-    command: ["mlflow", "server", "--host", "0.0.0.0", "--port", "5000", "--allowed-hosts", "mlflow:5000,localhost:5000,127.0.0.1:5000", "--backend-store-uri", "sqlite:////registro/mlflow.db", "--artifacts-destination", "/registro/artefactos", "--workers", "1"]
+    # --allowed-hosts (protección contra DNS rebinding de MLflow): el nombre en la red de Compose y
+    # loopback con cualquier puerto, para que publicar en otro puerto de la máquina (p. ej. si el 5000
+    # está ocupado) no devuelva 403. Un Host ajeno (otro dominio) sigue rechazado.
+    command: ["mlflow", "server", "--host", "0.0.0.0", "--port", "5000", "--allowed-hosts", "mlflow:5000,localhost:*,127.0.0.1:*", "--backend-store-uri", "sqlite:////registro/mlflow.db", "--artifacts-destination", "/registro/artefactos", "--workers", "1"]
     ports:
       - "127.0.0.1:5000:5000"
     volumes:
@@ -29,8 +32,11 @@ services:
         condition: service_healthy
   pulso:
     build: .
-    # Nombre fijo: el servicio mcp usa esta misma imagen.
-    image: pulso-de-carga-servicio
+    # El servicio mcp usa esta misma imagen. El nombre lleva el del proyecto de Compose (por defecto
+    # la carpeta: pulso-de-carga-servicio) para que otra copia o una pila con -p no sobrescriba ni
+    # borre (down --rmi) la imagen de la pila principal. El valor tras «:-» solo aplica si una versión
+    # de Compose no expone COMPOSE_PROJECT_NAME (queda el nombre de siempre).
+    image: ${COMPOSE_PROJECT_NAME:-pulso-de-carga}-servicio
     ports:
       - "127.0.0.1:8000:8000"
     env_file:
@@ -61,7 +67,7 @@ services:
   mcp:
     # Servidor MCP de solo lectura (pulso_mcp.py, F5) con la misma imagen que pulso (la construye ese
     # servicio; no se descarga de ningún registro). Sus herramientas solo hacen GET a pulso.
-    image: pulso-de-carga-servicio
+    image: ${COMPOSE_PROJECT_NAME:-pulso-de-carga}-servicio
     pull_policy: never
     command: ["python", "pulso_mcp.py", "--http", "--host", "0.0.0.0", "--port", "8001"]
     ports:
@@ -69,8 +75,9 @@ services:
     environment:
       PULSO_URL: http://pulso:8000
       # Hosts admitidos (protección contra DNS rebinding de FastMCP): el nombre en la red de Compose
-      # y el puerto publicado en la máquina.
-      PULSO_MCP_HOSTS: mcp:8001,localhost:8001,127.0.0.1:8001
+      # y loopback con cualquier puerto (localhost:*, 127.0.0.1:*), para que publicar en otro puerto
+      # de la máquina no devuelva 421. Un Host ajeno sigue rechazado.
+      PULSO_MCP_HOSTS: mcp:8001,localhost:*,127.0.0.1:*
     restart: unless-stopped
     healthcheck:
       # Un GET sin sesión responde 400/405/406 si la aplicación MCP atiende y acepta el Host; 421

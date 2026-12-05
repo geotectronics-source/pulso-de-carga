@@ -22,8 +22,22 @@ de un reinicio, reinicio del servicio a mitad de jornada (nueva instancia de Tes
 base; el primer intento de las 13:05 encuentra el servicio caído), segundo intento completo de un
 cierre y medianoche. Al final compara el DEM SNI de cada hora entre lo almacenado en cierre/reporte,
 el texto de WhatsApp, /api/operacion, live_run, /api/pronostico y el Excel que arma dist/export.js
-(ejecutado con Node si está disponible) y guarda el resumen en
-entrenamiento/auditoria/evidencia_cierre_simulado.json ("modo": "simulado")."""
+(ejecutado con Node) y guarda el resumen ("modo": "simulado").
+
+Excel y Node: sin ``node`` en el PATH la comparación del Excel no se hace y queda a la vista como
+prueba omitida (test_j2_excel_igual_al_cierre_con_node); el resto de las vistas se compara igual.
+
+Evidencia: por defecto el resumen se escribe en una carpeta temporal
+(<temp>/pulso_evidencia/evidencia_cierre_simulado.json) para que correr las pruebas no modifique el
+repositorio. Para regenerar la evidencia versionada
+entrenamiento/auditoria/evidencia_cierre_simulado.json (exige Node, para que el Excel quede
+verificado), desde la raíz del repositorio:
+
+    PULSO_EVIDENCIA=1 python pruebas.py test_e2e_cierre          (Git Bash / Linux / macOS)
+    $env:PULSO_EVIDENCIA="1"; python pruebas.py test_e2e_cierre  (PowerShell)
+
+El archivo lleva además "generado" (hora GT), "commit" (git rev-parse --short HEAD), "sin_commit" (archivos
+con cambios sin commit al generarlo; [] = el árbol coincide con el commit) y "comando"."""
 import importlib
 import io
 import json
@@ -57,7 +71,42 @@ from test_dag_airflow import FailEx, stubs   # también añade airflow/dags a sy
 import pulso_cliente as pc
 
 ROOT = Path(__file__).resolve().parent
-EVIDENCIA = ROOT / "entrenamiento" / "auditoria" / "evidencia_cierre_simulado.json"
+EVIDENCIA_REPO = ROOT / "entrenamiento" / "auditoria" / "evidencia_cierre_simulado.json"
+EVIDENCIA_TEMPORAL = Path(tempfile.gettempdir()) / "pulso_evidencia" / "evidencia_cierre_simulado.json"
+
+
+def evidencia_versionada():
+    """True solo con PULSO_EVIDENCIA=1: entonces se reescribe la evidencia versionada del repositorio."""
+    return os.environ.get("PULSO_EVIDENCIA", "").strip() == "1"
+
+
+def destino_evidencia():
+    return EVIDENCIA_REPO if evidencia_versionada() else EVIDENCIA_TEMPORAL
+
+
+def _commit():
+    try:
+        r = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, capture_output=True, text=True, timeout=10)
+        return r.stdout.strip() or "sin-commit"
+    except (OSError, subprocess.SubprocessError):
+        return "sin-commit"
+
+
+def _sin_commit():
+    """Archivos con cambios sin commit (entrenamiento/auditoria/metadatos_git.py); None si git no responde."""
+    ruta = str(ROOT / "entrenamiento" / "auditoria")
+    if ruta not in sys.path:
+        sys.path.insert(0, ruta)
+    from metadatos_git import sin_commit
+    return sin_commit(ROOT)
+
+
+def _comando():
+    """Comando con el que se corrió esta prueba, sin rutas personales (solo nombres de archivo)."""
+    prog = sys.argv[0] if sys.argv else ""
+    base = "python -m unittest" if "unittest" in prog else f"python {Path(prog).name}".strip()
+    args = [Path(a).name if ("/" in a or "\\" in a) else a for a in sys.argv[1:]]
+    return " ".join((["PULSO_EVIDENCIA=1"] if evidencia_versionada() else []) + [base] + args)
 D30 = date(2026, 11, 30)
 REALES = {10: "1.05", 11: "0.95", 12: "1.0501", 13: "0.9499"}   # ±5 % exacto (fuera) y superado
 TARDIA = (D29, 7)            # su DEM SNI aparece a las 08:10 (2.º intento de observar)
@@ -512,13 +561,21 @@ exportBook(JSON.parse(fs.readFileSync(dayFile,'utf8')),Number(cut)).then(b=>fs.w
             self.assertEqual(fila["api_operacion"], ref, h)
             self.assertEqual(fila["pronostico_live_run"], ref, h)
             self.assertTrue(fila["whatsapp"], h)
-            if self.excel and h < 23:      # la hoja Jornada del corte 23 trae el real hasta las 22:00
-                self.assertEqual(fila["excel"], ref, h)
         self.assertEqual(self.vivo30.json()["previous"]["actual"], self.reportes[23]["valores"]["campos"]["demanda_local_observada"])
         # La hora 09 la revisó el AMM después de congelarla: todas las vistas siguen el cierre persistido.
         d, h, delta, _ = REVISADA
         self.assertEqual(self.fuente(d)["scada"][h]["real"], self.cierres[h]["cierre"]["valores"]["demanda_local_observada"] + delta)
         self.assertEqual(self.operacion["scada"][h]["real"], self.cierres[h]["cierre"]["valores"]["demanda_local_observada"])
+
+    def test_j2_excel_igual_al_cierre_con_node(self):
+        if self.excel is None:
+            self.skipTest(self.excel_nota)
+        comparadas = 0
+        for fila in self._comparacion():
+            if fila["hora"] < 23:      # la hoja Jornada del corte 23 trae el real hasta las 22:00
+                self.assertEqual(fila["excel"], fila["cierre"], fila["hora"])
+                comparadas += 1
+        self.assertEqual(comparadas, 23)
 
     def _comparacion(self):
         out = []
@@ -535,6 +592,9 @@ exportBook(JSON.parse(fs.readFileSync(dayFile,'utf8')),Number(cut)).then(b=>fs.w
         return out
 
     def test_z_evidencia(self):
+        if evidencia_versionada() and self.excel is None:
+            self.fail(f"PULSO_EVIDENCIA=1 exige Node para verificar el Excel ({self.excel_nota}); "
+                      "instale Node o corra sin PULSO_EVIDENCIA")
         comparacion = self._comparacion()
         iguales = all(f["reporte"] == f["cierre"] == f["api_operacion"] == f["pronostico_live_run"] and f["whatsapp"]
                       and (not self.excel or f["hora"] == 23 or f["excel"] == f["cierre"]) for f in comparacion)
@@ -545,6 +605,10 @@ exportBook(JSON.parse(fs.readFileSync(dayFile,'utf8')),Number(cut)).then(b=>fs.w
             cuenta[m["tipo"]][m["estado"]] += 1
         resumen = dict(
             modo="simulado",
+            generado=datetime.now(GT).isoformat(timespec="seconds"),
+            commit=_commit(),
+            sin_commit=_sin_commit(),
+            comando=_comando(),
             descripcion="Jornada 29/11/2026 con el navegador cerrado: DAG real + cliente real contra el servicio "
                         "(fastapi.testclient, base temporal); fuente del AMM simulada con historico.csv y los libros "
                         "WEB28112026V1/WEB29112026V1; clima de historico.csv; WhatsApp simulado.",
@@ -594,8 +658,9 @@ exportBook(JSON.parse(fs.readFileSync(dayFile,'utf8')),Number(cut)).then(b=>fs.w
                                 emisiones_unicas_por_corte=len({(e["day"], e["cut"]) for e in self.emisiones}) == len(self.emisiones) == 23,
                                 incidencias=[(i["hora"], i["etapa"]) for i in self.incidencias] == INCIDENCIAS,
                                 mismo_dem_sni=iguales))
-        EVIDENCIA.parent.mkdir(parents=True, exist_ok=True)
-        EVIDENCIA.write_text(json.dumps(resumen, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        destino = destino_evidencia()
+        destino.parent.mkdir(parents=True, exist_ok=True)
+        destino.write_text(json.dumps(resumen, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

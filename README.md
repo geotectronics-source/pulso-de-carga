@@ -1,5 +1,34 @@
 # Pulso de Carga | Ridge, SARIMAX y LightGBM
 
+## Inicio rápido
+
+**Requisitos.** Docker Desktop (Windows o macOS) o Docker Engine (Linux) con Docker Compose 2.24 o posterior (`docker compose version`): `compose.yaml` declara `.env` con `env_file` y `required: false`, que las versiones anteriores no reconocen. Hacen falta unos 6 GB libres en disco; solo la imagen de Airflow (`apache/airflow:3.3.2-python3.12`) supone unos 650 MB de descarga. Deben estar libres en 127.0.0.1 los puertos 5000, 8000, 8001 y 8080.
+
+```bash
+git clone <url del repositorio> pulso-de-carga
+cd pulso-de-carga
+docker compose up -d --build
+docker compose ps
+```
+
+**Primer arranque.** Tarda unos 2–3 min, más las descargas. El orden es `mlflow` → `modelos` (registra los modelos en MLflow y termina) → `pulso` → `mcp` y `airflow`. En `docker compose ps`, `mlflow`, `pulso`, `mcp` y `airflow` deben quedar `healthy`. `modelos` solo aparece con `docker compose ps -a`, como terminado con código 0. Airflow corre el primer cierre horario en cuanto queda listo y desde ahí cada HH:05 GT (detalle en [airflow/README.md](airflow/README.md)). `docker compose down` detiene la pila y conserva los volúmenes: mediciones, registro de MLflow y estado de Airflow.
+
+| Qué | Dirección |
+|---|---|
+| Tablero (Pronóstico, Operación y Asistente) | http://localhost:8000 |
+| API (Swagger) | http://localhost:8000/docs |
+| MLflow | http://localhost:5000 |
+| Airflow | http://localhost:8080 (usuario `admin`, clave `pulso-dev`: valores de desarrollo, no secretos) |
+| Servidor MCP (streamable-http) | http://127.0.0.1:8001/mcp |
+
+Todos los puertos se publican solo en 127.0.0.1. Si uno está ocupado (por ejemplo el 5000 por AirPlay en macOS), cambie el puerto de la máquina, que es el primer número de `ports` en `compose.yaml` (`"127.0.0.1:5001:5000"`). MLflow y MCP admiten `localhost` y `127.0.0.1` con cualquier puerto.
+
+**`.env` es opcional.** Sin él todo arranca: los WhatsApp quedan simulados (no sale nada a la red), el asistente responde en modo plantilla y los `POST` no piden token. En modo plantilla no se llama a ningún modelo de lenguaje, pero las cifras salen de las mismas herramientas MCP. Copie `.env.example` a `.env` solo para WhatsApp real, OpenRouter (`OPENROUTER_API_KEY`), tokens (`PULSO_CIERRE_TOKEN`, `PULSO_OPERADOR_TOKEN`, `PULSO_ASISTENTE_TOKEN`) o para cambiar el usuario de Airflow. Después vuelva a ejecutar `docker compose up -d --build`.
+
+## Pruebas
+
+`python pruebas.py` corre todas las pruebas `test_*.py` de la raíz del repositorio. Muestra por módulo cuántas pasaron, fallaron o se omitieron y cuánto tardaron, y sale con código distinto de 0 si algo falla. Requiere Python 3.12 con `pip install -r requirements-comparacion.txt` (incluye `requirements.txt` y agrega MLflow y SQLAlchemy, que usan `test_registro` y `test_asistente_integracion`; con solo `requirements.txt` esos módulos fallan al importar) y Node.js en el PATH, porque las pruebas del tablero ejecutan con Node los archivos reales de `dist/`. Sin Node, `python pruebas.py --sin-node` omite esas pruebas y las lista. Para correr solo algunos módulos: `python pruebas.py test_pulso test_registro`. La matriz de aceptación y la evidencia de F7 están en [docs/F7_pruebas.md](docs/F7_pruebas.md).
+
 ## Pronóstico de hoy
 
 La opción inicial **Hoy · AMM** usa el día civil de Guatemala. FastAPI expone `GET /api/pronostico/{fecha}` y reutiliza el mismo DEM SNI y DEM/Local de Operación. Calcula Ridge para el resto de hoy y la proyección de mañana con las versiones operativas, guarda las emisiones en SQLite y recoge el programa de mañana cuando aparece. Las observaciones anteriores al primer arranque se muestran sin inventar pronósticos pasados. Una hora ya cerrada usa el programa congelado en su cierre (el mismo del reporte y del WhatsApp) y el desvío del reporte; las horas sin cierre usan el programa vigente publicado en Operación, y cada fila lo indica. Las jornadas anteriores se abren en solo lectura desde el archivo (`GET /api/pronostico/dias`). La API de jornadas ingresadas conserva su programa original y el flujo de avisos.
@@ -34,7 +63,7 @@ Consulta: `GET /api/amm/estado`, `GET /api/amm/archivos/{fecha}` (todas las vers
 
 ## Administrar los modelos en MLflow
 
-Desde esta carpeta ejecute `docker compose up --build`. Abra Pulso en **http://localhost:8000** y MLflow en **http://localhost:5000**. En *Experiments*, seleccione **Pulso - Demanda SNI** y compare las tres ejecuciones. Por ejemplo, `prueba.mae_mw.siguiente` mide el error de la siguiente hora en MW y `prueba.n.siguiente` indica cuántos pronósticos se evaluaron. En *Models* encontrará **Pulso-Ridge**, **Pulso-SARIMAX** y **Pulso-LightGBM**, cada uno con sus versiones, ejecución de origen, parámetros y artefactos. El registro inicial importa los pesos ya entrenados y las métricas de sus evaluaciones históricas.
+Desde esta carpeta ejecute `docker compose up -d --build`. Abra Pulso en **http://localhost:8000** y MLflow en **http://localhost:5000**. En *Experiments*, seleccione **Pulso - Demanda SNI** y compare las tres ejecuciones. Por ejemplo, `prueba.mae_mw.siguiente` mide el error de la siguiente hora en MW y `prueba.n.siguiente` indica cuántos pronósticos se evaluaron. En *Models* encontrará **Pulso-Ridge**, **Pulso-SARIMAX** y **Pulso-LightGBM**, cada uno con sus versiones, ejecución de origen, parámetros y artefactos. El registro inicial importa los pesos ya entrenados y las métricas de sus evaluaciones históricas.
 
 El servicio `modelos` registra cada combinación de pesos y evaluación una vez y materializa las versiones del alias **operativo** para la API. El alias elige la versión de cada familia. La regla de pronóstico vigente sigue usando Ridge cuando hay programa, SARIMAX para la preliminar de mañana y LightGBM para comparación. Una jornada nueva fija las tres versiones al abrirse. Consulte `GET /api/modelos` para las siguientes aperturas y `GET /api/days/{fecha}` → `model_release.versions` para una jornada abierta con el registro. Los datos de MLflow, las copias activas de los modelos y las mediciones tienen volúmenes persistentes. El HTML portátil reproduce los valores históricos incluidos en la demo.
 
@@ -56,7 +85,7 @@ La preliminar del 30 se construye con los reales horarios del 2, 9, 16 y 23 de n
 
 ## Ejecutar con API
 
-Con Docker Compose, ejecute `docker compose up --build` y abra http://localhost:8000. En otra terminal, `docker compose exec pulso python replay.py --seconds 2` reproduce la jornada y su recepción. El selector «Jornada» permite ver los datos ingresados por API. En la jornada activa puede registrar una versión con el formulario «Registrar el programa de mañana». La demo portátil reproduce un evento predefinido; el formulario de ingreso requiere la API.
+Con Docker Compose, ejecute `docker compose up -d --build` y abra http://localhost:8000. En otra terminal, `docker compose exec pulso python replay.py --seconds 2` reproduce la jornada y su recepción. El selector «Jornada» permite ver los datos ingresados por API. En la jornada activa puede registrar una versión con el formulario «Registrar el programa de mañana». La demo portátil reproduce un evento predefinido; el formulario de ingreso requiere la API.
 
 1. PUT /api/days/{fecha} recibe program (24 MW), previous (program, actual, temperature, cloud, radiation, wind del último intervalo del día anterior) y simulated.
 2. PUT /api/days/{fecha}/hours/{hora} cierra los intervalos en orden con actual, temperature, cloud, radiation y wind. GET /api/days/{fecha} devuelve las curvas y sus emisiones archivadas.

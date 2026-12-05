@@ -1,4 +1,5 @@
 {
+ "modo": "real (histórico AMM, sin red)",
  "A_fugas": {
   "variables_finitas_con_futuro_borrado": true,
   "max_dif_vs_tree_features": 0.0,

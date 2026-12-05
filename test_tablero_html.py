@@ -165,31 +165,38 @@ class PortableTextoHostil(unittest.TestCase):
     ni crea elementos HTML, y en JS sigue siendo el mismo texto."""
     HOSTIL = "</SCRIPT><img src=x onerror=alert(document.domain)></ScRiPt ><!--<script>"
 
+    def portable(self):
+        """HTML portátil con el snapshot hostil, escrito en una carpeta temporal: (carpeta, html, bloques <script>)."""
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        shutil.copytree(DIST, root / "dist")
+        (root / "dist" / "op_snapshot.js").write_text("window.OP_SNAPSHOTS=" + json.dumps({"x": self.HOSTIL}) + ";",
+                                                     encoding="utf-8")
+        with patch.object(train, "ROOT", root):
+            out = train.write_portable(out=root / "Demo.html")
+        html = Path(out).read_text(encoding="utf-8")
+        return root, html, re.findall(r"<script>(.*?)</script>", html, re.S)
+
     def test_escapa_cierre_de_script_en_cualquier_mayuscula(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            shutil.copytree(DIST, root / "dist")
-            (root / "dist" / "op_snapshot.js").write_text("window.OP_SNAPSHOTS=" + json.dumps({"x": self.HOSTIL}) + ";",
-                                                         encoding="utf-8")
-            with patch.object(train, "ROOT", root):
-                out = train.write_portable(out=root / "Demo.html")
-            html = Path(out).read_text(encoding="utf-8")
-            n = len([a for a in assets() if a.endswith(".js")])
-            self.assertEqual(len(re.findall(r"(?i)</script", html)), n)
-            bloques = re.findall(r"<script>(.*?)</script>", html, re.S)
-            self.assertEqual(len(bloques), n)
-            self.assertFalse(any("<!--" in b for b in bloques))
-            p = Etiquetas()
-            p.feed(html)
-            self.assertNotIn("img", p.inicio)
-            self.assertEqual(p.inicio.count("script"), n)
-            if NODE:
-                snap = next(b for b in bloques if b.startswith("window.OP_SNAPSHOTS="))
-                f = root / "snap.js"
-                f.write_text("const window={};" + snap + "console.log(JSON.stringify(window.OP_SNAPSHOTS.x));", encoding="utf-8")
-                r = subprocess.run([NODE, str(f)], capture_output=True, text=True, encoding="utf-8", timeout=60)
-                self.assertEqual(r.returncode, 0, r.stderr)
-                self.assertEqual(json.loads(r.stdout), self.HOSTIL)
+        _, html, bloques = self.portable()
+        n = len([a for a in assets() if a.endswith(".js")])
+        self.assertEqual(len(re.findall(r"(?i)</script", html)), n)
+        self.assertEqual(len(bloques), n)
+        self.assertFalse(any("<!--" in b for b in bloques))
+        p = Etiquetas()
+        p.feed(html)
+        self.assertNotIn("img", p.inicio)
+        self.assertEqual(p.inicio.count("script"), n)
+
+    # Prueba aparte (no un «if NODE:» dentro de la anterior) para que sin Node quede listada como omitida.
+    @unittest.skipUnless(NODE, "node no está instalado: texto hostil en JS no verificado")
+    def test_texto_hostil_intacto_en_js_con_node(self):
+        root, _, bloques = self.portable()
+        snap = next(b for b in bloques if b.startswith("window.OP_SNAPSHOTS="))
+        f = root / "snap.js"
+        f.write_text("const window={};" + snap + "console.log(JSON.stringify(window.OP_SNAPSHOTS.x));", encoding="utf-8")
+        r = subprocess.run([NODE, str(f)], capture_output=True, text=True, encoding="utf-8", timeout=60)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(json.loads(r.stdout), self.HOSTIL)
 
 
 @unittest.skipUnless(NODE, "node no está instalado")

@@ -22,17 +22,21 @@ salida es «no aplica» (no lo trae); un null es un valor (el tablero muestra «
 Uso:
   .venv/Scripts/python.exe entrenamiento/auditoria/cotejo_salidas.py [--base URL] [--dia AAAA-MM-DD]
       [--hora H ...] [--js servidor|local] [--dist CARPETA] [--sin-excel] [--solo-diferencias] [--guardar]
+      [--salida ARCHIVO]
 
 --dia del día anterior (con su hora 23) cubre el cambio de día: suma la fuente pron_prev (previous
 del payload de hoy). --js servidor (omisión) baja app.js, next.js, export.js y JSZip del mismo
 --base (el código que ve el usuario); --js local usa --dist (dist/ del repositorio). --guardar
-escribe entrenamiento/auditoria/evidencia_cotejo_salidas.json. Salida: 0 sin diferencias,
+escribe entrenamiento/auditoria/evidencia_cotejo_salidas.json, u otro archivo con --salida (con
+fecha, para no sobrescribir la evidencia anterior); lleva modo, generado, commit, sin_commit y comando. Un
+archivo de evidencia que ya existe (p. ej. el de F6) no se reemplaza salvo con --sobrescribir. Salida: 0 sin diferencias,
 1 con alguna diferencia (o una fuente obligatoria faltante para una hora cerrada), 2 error de uso
 o de infraestructura (servicio o node inaccesibles).
 """
 import argparse
 import json
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -45,6 +49,8 @@ from collections import Counter
 from datetime import date, datetime, timedelta, timezone
 from decimal import ROUND_HALF_EVEN, ROUND_HALF_UP, ROUND_UP, Decimal
 from pathlib import Path
+
+from metadatos_git import sin_commit   # misma carpeta que este script
 
 GT = timezone(timedelta(hours=-6))          # Guatemala, sin horario de verano
 AQUI = Path(__file__).resolve().parent
@@ -623,6 +629,35 @@ def tabla(h, info, filas, fuentes, solo_dif):
         print(f"  FALTA {falta} [falta]")
 
 
+def modo_evidencia(base: str) -> str:
+    """Etiqueta «modo» de la evidencia: GET sobre la pila principal (127.0.0.1:8000) u otro servicio."""
+    b = base.rstrip("/")
+    return ("en vivo (GET sobre la pila principal)" if b in ("http://127.0.0.1:8000", "http://localhost:8000")
+            else f"en vivo (GET sobre {b})")
+
+
+def commit_corto() -> str | None:
+    try:
+        return subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=RAIZ, capture_output=True, text=True,
+                              timeout=15).stdout.strip() or None
+    except (OSError, subprocess.SubprocessError):
+        return None
+
+
+def comando_relativo(argv=None) -> str:
+    """El comando ejecutado sin rutas personales: rutas absolutas relativas al repositorio o solo el nombre."""
+    partes = []
+    for a in (sys.argv[1:] if argv is None else list(argv)):
+        p = Path(a)
+        if p.is_absolute():
+            try:
+                a = p.resolve().relative_to(RAIZ).as_posix()
+            except ValueError:
+                a = f"<temporal>/{p.name}"
+        partes.append(shlex.quote(a))
+    return " ".join([".venv/Scripts/python.exe", "entrenamiento/auditoria/cotejo_salidas.py", *partes])
+
+
 def principal(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--base", default="http://127.0.0.1:8000", help="URL del servicio (solo GET)")
@@ -634,9 +669,17 @@ def principal(argv=None) -> int:
     ap.add_argument("--node", default=shutil.which("node") or "node")
     ap.add_argument("--sin-excel", action="store_true", help="no generar el Excel")
     ap.add_argument("--solo-diferencias", action="store_true", help="imprimir solo las filas con diferencias")
-    ap.add_argument("--guardar", action="store_true", help=f"escribir {EVIDENCIA.name}")
+    ap.add_argument("--guardar", action="store_true", help=f"escribir {EVIDENCIA.name} (o --salida)")
+    ap.add_argument("--salida", default=None, help=f"archivo de evidencia de --guardar (omisión: {EVIDENCIA.name})")
+    ap.add_argument("--sobrescribir", action="store_true",
+                    help="con --guardar, reemplazar el archivo de evidencia si ya existe (por omisión no se toca)")
     ap.add_argument("--timeout", type=float, default=120)
     args = ap.parse_args(argv)
+    destino = Path(args.salida).resolve() if args.salida else EVIDENCIA
+    if args.guardar and destino.exists() and not args.sobrescribir:
+        print(f"{destino.name} ya existe y puede ser la evidencia de otra fase: use --salida con un archivo nuevo "
+              "(con fecha) o --sobrescribir.", file=sys.stderr)
+        return 2
     ahora = datetime.now(GT)
     hoy = ahora.date()
     dia = args.dia or hoy
@@ -738,14 +781,17 @@ def principal(argv=None) -> int:
         print(f"Aviso: {k}: {e}")
     codigo = 1 if total else 0
     if args.guardar:
-        evidencia = dict(base=args.base, generado=ahora.isoformat(timespec="seconds"), dia=d, horas=horas,
+        evidencia = dict(modo=modo_evidencia(args.base), generado=ahora.isoformat(timespec="seconds"),
+                         commit=commit_corto(), sin_commit=sin_commit(RAIZ), comando=comando_relativo(argv),
+                         base=args.base, dia=d, horas=horas,
                          excel=excel_meta, salidas_forma_anterior=sorted(antiguas), fuentes=cli.estado,
                          por_hora=resultado, total_diferencias=total, por_clase=dict(clases),
                          clases=CLASES, avisos=avisos, codigo_salida=codigo)
-        with open(EVIDENCIA, "w", encoding="utf-8", newline="\n") as fh:
+        destino.parent.mkdir(parents=True, exist_ok=True)
+        with open(destino, "w", encoding="utf-8", newline="\n") as fh:
             json.dump(evidencia, fh, ensure_ascii=False, indent=1)
             fh.write("\n")
-        print(f"Evidencia: {EVIDENCIA}")
+        print(f"Evidencia: {destino}")
     return codigo
 
 

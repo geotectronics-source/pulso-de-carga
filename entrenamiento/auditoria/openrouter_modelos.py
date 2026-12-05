@@ -32,6 +32,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 import asistente  # noqa: E402
 from horizon import GT  # noqa: E402
+from metadatos_git import commit_corto, sin_commit  # noqa: E402  (misma carpeta que este script)
 
 SALIDA = Path(__file__).with_name("openrouter_modelos.json")
 CAMPOS = ("id", "canonical_slug", "name", "created", "context_length", "pricing", "supported_parameters",
@@ -81,6 +82,10 @@ def main() -> int:
     por_id = {m["id"]: m for m in modelos if isinstance(m, dict) and m.get("id")}
     revision = {rol: revisar(cfg[rol], por_id) for rol in ("principal", "alterno")}
     salida = dict(
+        # «modo» separa esta evidencia (consulta real a la lista pública, sin clave) de la simulada (F7).
+        modo="en vivo (lista pública de OpenRouter, sin clave)",
+        generado=consultado, commit=commit_corto(ROOT), sin_commit=sin_commit(ROOT),
+        comando=".venv/Scripts/python.exe entrenamiento/auditoria/openrouter_modelos.py",
         consultado=consultado, fuente=asistente.LISTA_MODELOS, credenciales="ninguna (lista pública)",
         modelos_en_lista=len(por_id), principal=revision["principal"], alterno=revision["alterno"],
         distintos=cfg["principal"] != cfg["alterno"],

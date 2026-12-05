@@ -1,0 +1,494 @@
+{
+ "modo": "en vivo (OpenRouter real; base SQLite temporal con el estado fijo simulado del 29/11/2026; sin WhatsApp)",
+ "generado": "2026-12-05T09:53:26-06:00",
+ "commit": "a537acb",
+ "sin_commit": [
+  ".dockerignore",
+  "Dockerfile.mlflow",
+  "README.md",
+  "airflow/README.md",
+  "compose.yaml",
+  "docs/F7_pruebas.md",
+  "entrenamiento/auditoria/INDICE_EVIDENCIA.md",
+  "entrenamiento/auditoria/aceptacion_recuperacion_vivo.py",
+  "entrenamiento/auditoria/aceptacion_recuperacion_vivo_2a5.py",
+  "entrenamiento/auditoria/cierre_vivo.py",
+  "entrenamiento/auditoria/cotejo_salidas.py",
+  "entrenamiento/auditoria/lightgbm_auditoria.py",
+  "entrenamiento/auditoria/metadatos_git.py",
+  "entrenamiento/auditoria/openrouter_modelos.py",
+  "entrenamiento/auditoria/pila_desechable.py",
+  "entrenamiento/auditoria/respaldo_llm_vivo.py",
+  "entrenamiento/auditoria/sarimax_auditoria.py",
+  "entrenamiento/reproducir.py",
+  "pruebas.py",
+  "registro_mlflow.py",
+  "test_aceptacion_recuperacion.py",
+  "test_amm_recuperacion.py",
+  "test_corredor.py",
+  "test_cotejo_salidas.py",
+  "test_e2e_cierre.py",
+  "test_evidencia_scripts.py",
+  "test_medianoche.py",
+  "test_registro.py",
+  "test_respaldo_llm.py",
+  "test_tablero_html.py"
+ ],
+ "comando": ".venv/Scripts/python.exe entrenamiento/auditoria/respaldo_llm_vivo.py",
+ "conectividad": "OpenRouter (clave del usuario); el MCP y el servicio van en memoria; sin WhatsApp",
+ "aviso": "Llamadas REALES a OpenRouter. El estado de datos es el simulado y reproducible de la evaluación (EstadoFijo), con base SQLite temporal.",
+ "pregunta": "¿Cuál fue la demanda de la última hora cerrada?",
+ "reloj_simulado": "2026-11-29T10:20-06:00",
+ "estado": {
+  "jornada": "2026-11-29",
+  "fuente": "test_e2e_cierre.FuenteJornada (historico.csv + WEB29112026V1.xlsx)",
+  "cierres": {
+   "2026-11-29T08": "cinco etapas 200",
+   "2026-11-29T09": "cinco etapas 200"
+  },
+  "umd_marcada": {
+   "hora": 8,
+   "nemo": "CRZ-F",
+   "posicion": 27,
+   "archivo": "WEB29112026V1.xlsx",
+   "marcada": "2026-11-29T09:02:00-06:00"
+  },
+  "medicion_tardia": "hora 10 publicada a las 11:30 GT",
+  "revision_amm": "hora 09 +37 MW a las 11:00 GT, después del cierre (las vistas siguen el congelado)"
+ },
+ "servicio": {
+  "hora": "2026-11-29T09",
+  "intervalo": "09:00–10:00 GT",
+  "supuesta": true,
+  "estado": "congelada",
+  "demanda_mw": 1440.75,
+  "demanda_texto": "1,440.8 MW"
+ },
+ "credenciales": {
+  "clave": "presente (no se registra)",
+  "origen": {
+   "OPENROUTER_API_KEY": ".env",
+   "OPENROUTER_BASE_URL": ".env",
+   "LLM_PRINCIPAL": ".env",
+   "LLM_ALTERNO": ".env",
+   "LLM_TIMEOUT": ".env"
+  }
+ },
+ "configuracion_base": {
+  "principal": "openai/gpt-4.1-mini",
+  "alterno": "anthropic/claude-haiku-4.5",
+  "timeout_s": 25.0
+ },
+ "costo": {
+  "estimado_previo_usd": 0.032,
+  "estimacion": {
+   "alterno": "anthropic/claude-haiku-4.5",
+   "precio_por_token": {
+    "prompt": 1e-06,
+    "completion": 5e-06
+   },
+   "ejecuciones": 2,
+   "tokens_entrada_tope": 12000,
+   "tokens_salida_tope": 800,
+   "por_ejecucion_usd": 0.016
+  },
+  "limite_usd": 0.05,
+  "abortado": false,
+  "motivo": null,
+  "gastado_usd": 0.015766
+ },
+ "resumen": {
+  "casos": 3,
+  "ejecutados": 3,
+  "correctos": 3,
+  "ok": true
+ },
+ "casos": [
+  {
+   "id": "principal_inexistente",
+   "descripcion": "El principal es un id que no existe en OpenRouter; responde el alterno.",
+   "configuracion": {
+    "principal": "openai/modelo-inexistente-pulso",
+    "alterno": "anthropic/claude-haiku-4.5",
+    "timeout_principal_s": 25.0,
+    "timeout_alterno_s": 25.0,
+    "ruta": "producción (asistente.config + modelo_openrouter)"
+   },
+   "esperado": {
+    "modo": "real",
+    "modelo_efectivo": "$alterno",
+    "cambio_alterno": true,
+    "resultados": [
+     "fallo",
+     "ok"
+    ],
+    "motivos": [
+     "indisponible",
+     "error"
+    ]
+   },
+   "ok": true,
+   "comprobaciones": [
+    {
+     "nombre": "modo = real",
+     "ok": true,
+     "detalle": "obtenido 'real'"
+    },
+    {
+     "nombre": "modelo_efectivo = anthropic/claude-haiku-4.5",
+     "ok": true,
+     "detalle": "obtenido 'anthropic/claude-haiku-4.5'"
+    },
+    {
+     "nombre": "cambio_alterno",
+     "ok": true,
+     "detalle": "obtenido True"
+    },
+    {
+     "nombre": "intentos fallo → ok",
+     "ok": true,
+     "detalle": "obtenido ['fallo', 'ok']"
+    },
+    {
+     "nombre": "motivo_cambio en indisponible | error",
+     "ok": true,
+     "detalle": "obtenido 'error'"
+    },
+    {
+     "nombre": "cifra de demanda del servicio (MW)",
+     "ok": true,
+     "detalle": "1440.75 MW"
+    },
+    {
+     "nombre": "intervalo GT de la última hora cerrada",
+     "ok": true,
+     "detalle": "09:00–10:00 GT"
+    },
+    {
+     "nombre": "cifras verificadas",
+     "ok": true,
+     "detalle": ""
+    },
+    {
+     "nombre": "cita «Fuente:» al final",
+     "ok": true,
+     "detalle": ""
+    }
+   ],
+   "modo_respuesta": "real",
+   "modelo_efectivo": "anthropic/claude-haiku-4.5",
+   "cambio_alterno": true,
+   "motivo_cambio": "error",
+   "intentos": [
+    {
+     "modelo": "openai/modelo-inexistente-pulso",
+     "resultado": "fallo",
+     "motivo": "error",
+     "latencia_ms": 822,
+     "tokens_entrada": null,
+     "tokens_salida": null,
+     "costo_usd": null,
+     "costo_tipo": null,
+     "herramientas": [],
+     "detalle": "OpenAIInvalidRequestError: Error code: 400 - openai/modelo-inexistente-pulso is not a valid model ID"
+    },
+    {
+     "modelo": "anthropic/claude-haiku-4.5",
+     "resultado": "ok",
+     "motivo": null,
+     "latencia_ms": 2258,
+     "tokens_entrada": 7248,
+     "tokens_salida": 127,
+     "costo_usd": 0.007883,
+     "costo_tipo": "real",
+     "herramientas": [
+      {
+       "nombre": "demanda",
+       "argumentos": {},
+       "error": false
+      }
+     ]
+    }
+   ],
+   "latencia_ms": 3487,
+   "tokens_entrada": 7248,
+   "tokens_salida": 127,
+   "costo_usd": 0.007883,
+   "costo_tipo": "real",
+   "costo_contado_usd": 0.007883,
+   "cifras_verificadas": true,
+   "cifras_sin_respaldo": [],
+   "herramientas": [
+    {
+     "nombre": "demanda",
+     "argumentos": {},
+     "error": false
+    }
+   ],
+   "respuesta": "En la última hora cerrada (09:00–10:00 GT), la demanda observada fue de 1,440.8 MW, mientras que la demanda programada era de 1,491.4 MW. La generación nacional alcanzó 1,518.5 MW y la interconexión observada fue de −77.7 MW (exportación neta).\nFuente: intervalo 09:00–10:00 GT · jornada 2026-11-29 · DEM SNI · AMM (gráfica pública de operación) consultado 2026-11-29 10:05 GT · programa WEB29112026V1.xlsx (versión 1) · cierre congelado 2026-11-29 10:05 GT",
+   "fuente": "Fuente: intervalo 09:00–10:00 GT · jornada 2026-11-29 · DEM SNI · AMM (gráfica pública de operación) consultado 2026-11-29 10:05 GT · programa WEB29112026V1.xlsx (versión 1) · cierre congelado 2026-11-29 10:05 GT"
+  },
+  {
+   "id": "principal_espera_agotada",
+   "descripcion": "Principal válido con un cliente de 0.05 s de plazo; responde el alterno.",
+   "configuracion": {
+    "principal": "openai/gpt-4.1-mini",
+    "alterno": "anthropic/claude-haiku-4.5",
+    "timeout_principal_s": 0.05,
+    "timeout_alterno_s": 25.0,
+    "ruta": "modelos explícitos"
+   },
+   "esperado": {
+    "modo": "real",
+    "modelo_efectivo": "$alterno",
+    "cambio_alterno": true,
+    "resultados": [
+     "fallo",
+     "ok"
+    ],
+    "motivos": [
+     "espera agotada"
+    ]
+   },
+   "ok": true,
+   "comprobaciones": [
+    {
+     "nombre": "modo = real",
+     "ok": true,
+     "detalle": "obtenido 'real'"
+    },
+    {
+     "nombre": "modelo_efectivo = anthropic/claude-haiku-4.5",
+     "ok": true,
+     "detalle": "obtenido 'anthropic/claude-haiku-4.5'"
+    },
+    {
+     "nombre": "cambio_alterno",
+     "ok": true,
+     "detalle": "obtenido True"
+    },
+    {
+     "nombre": "intentos fallo → ok",
+     "ok": true,
+     "detalle": "obtenido ['fallo', 'ok']"
+    },
+    {
+     "nombre": "motivo_cambio en espera agotada",
+     "ok": true,
+     "detalle": "obtenido 'espera agotada'"
+    },
+    {
+     "nombre": "cifra de demanda del servicio (MW)",
+     "ok": true,
+     "detalle": "1440.75 MW"
+    },
+    {
+     "nombre": "intervalo GT de la última hora cerrada",
+     "ok": true,
+     "detalle": "09:00–10:00 GT"
+    },
+    {
+     "nombre": "cifras verificadas",
+     "ok": true,
+     "detalle": ""
+    },
+    {
+     "nombre": "cita «Fuente:» al final",
+     "ok": true,
+     "detalle": ""
+    }
+   ],
+   "modo_respuesta": "real",
+   "modelo_efectivo": "anthropic/claude-haiku-4.5",
+   "cambio_alterno": true,
+   "motivo_cambio": "espera agotada",
+   "intentos": [
+    {
+     "modelo": "openai/gpt-4.1-mini",
+     "resultado": "fallo",
+     "motivo": "espera agotada",
+     "latencia_ms": 155,
+     "tokens_entrada": null,
+     "tokens_salida": null,
+     "costo_usd": null,
+     "costo_tipo": null,
+     "herramientas": [],
+     "detalle": "OpenAITimeoutError: Request timed out."
+    },
+    {
+     "modelo": "anthropic/claude-haiku-4.5",
+     "resultado": "ok",
+     "motivo": null,
+     "latencia_ms": 1988,
+     "tokens_entrada": 7248,
+     "tokens_salida": 127,
+     "costo_usd": 0.007883,
+     "costo_tipo": "real",
+     "herramientas": [
+      {
+       "nombre": "demanda",
+       "argumentos": {},
+       "error": false
+      }
+     ]
+    }
+   ],
+   "latencia_ms": 2143,
+   "tokens_entrada": 7248,
+   "tokens_salida": 127,
+   "costo_usd": 0.007883,
+   "costo_tipo": "real",
+   "costo_contado_usd": 0.007883,
+   "cifras_verificadas": true,
+   "cifras_sin_respaldo": [],
+   "herramientas": [
+    {
+     "nombre": "demanda",
+     "argumentos": {},
+     "error": false
+    }
+   ],
+   "respuesta": "En la última hora cerrada (09:00–10:00 GT), la demanda observada fue de 1,440.8 MW, mientras que la demanda programada era de 1,491.4 MW. La generación nacional alcanzó 1,518.5 MW y la interconexión observada fue de −77.7 MW (exportación neta).\nFuente: intervalo 09:00–10:00 GT · jornada 2026-11-29 · DEM SNI · AMM (gráfica pública de operación) consultado 2026-11-29 10:05 GT · programa WEB29112026V1.xlsx (versión 1) · cierre congelado 2026-11-29 10:05 GT",
+   "fuente": "Fuente: intervalo 09:00–10:00 GT · jornada 2026-11-29 · DEM SNI · AMM (gráfica pública de operación) consultado 2026-11-29 10:05 GT · programa WEB29112026V1.xlsx (versión 1) · cierre congelado 2026-11-29 10:05 GT"
+  },
+  {
+   "id": "ambos_inexistentes",
+   "descripcion": "Principal y alterno son ids que no existen; responde la plantilla con las cifras del servicio.",
+   "configuracion": {
+    "principal": "openai/modelo-inexistente-pulso",
+    "alterno": "anthropic/modelo-inexistente-pulso",
+    "timeout_principal_s": 25.0,
+    "timeout_alterno_s": 25.0,
+    "ruta": "producción (asistente.config + modelo_openrouter)"
+   },
+   "esperado": {
+    "modo": "plantilla",
+    "modelo_efectivo": "plantilla",
+    "cambio_alterno": true,
+    "resultados": [
+     "fallo",
+     "fallo"
+    ],
+    "motivos": [
+     "indisponible",
+     "error"
+    ]
+   },
+   "ok": true,
+   "comprobaciones": [
+    {
+     "nombre": "modo = plantilla",
+     "ok": true,
+     "detalle": "obtenido 'plantilla'"
+    },
+    {
+     "nombre": "modelo_efectivo = plantilla",
+     "ok": true,
+     "detalle": "obtenido 'plantilla'"
+    },
+    {
+     "nombre": "cambio_alterno",
+     "ok": true,
+     "detalle": "obtenido True"
+    },
+    {
+     "nombre": "intentos fallo → fallo",
+     "ok": true,
+     "detalle": "obtenido ['fallo', 'fallo']"
+    },
+    {
+     "nombre": "motivo_cambio en indisponible | error",
+     "ok": true,
+     "detalle": "obtenido 'error'"
+    },
+    {
+     "nombre": "cifra de demanda del servicio (MW)",
+     "ok": true,
+     "detalle": "1440.75 MW"
+    },
+    {
+     "nombre": "intervalo GT de la última hora cerrada",
+     "ok": true,
+     "detalle": "09:00–10:00 GT"
+    },
+    {
+     "nombre": "cifras verificadas",
+     "ok": true,
+     "detalle": ""
+    },
+    {
+     "nombre": "cita «Fuente:» al final",
+     "ok": true,
+     "detalle": ""
+    }
+   ],
+   "modo_respuesta": "plantilla",
+   "modelo_efectivo": "plantilla",
+   "cambio_alterno": true,
+   "motivo_cambio": "error",
+   "intentos": [
+    {
+     "modelo": "openai/modelo-inexistente-pulso",
+     "resultado": "fallo",
+     "motivo": "error",
+     "latencia_ms": 157,
+     "tokens_entrada": null,
+     "tokens_salida": null,
+     "costo_usd": null,
+     "costo_tipo": null,
+     "herramientas": [],
+     "detalle": "OpenAIInvalidRequestError: Error code: 400 - openai/modelo-inexistente-pulso is not a valid model ID"
+    },
+    {
+     "modelo": "anthropic/modelo-inexistente-pulso",
+     "resultado": "fallo",
+     "motivo": "error",
+     "latencia_ms": 135,
+     "tokens_entrada": null,
+     "tokens_salida": null,
+     "costo_usd": null,
+     "costo_tipo": null,
+     "herramientas": [],
+     "detalle": "OpenAIInvalidRequestError: Error code: 400 - anthropic/modelo-inexistente-pulso is not a valid model ID"
+    }
+   ],
+   "latencia_ms": 336,
+   "tokens_entrada": null,
+   "tokens_salida": null,
+   "costo_usd": null,
+   "costo_tipo": "no disponible",
+   "costo_contado_usd": 0.0,
+   "cifras_verificadas": true,
+   "cifras_sin_respaldo": [],
+   "herramientas": [
+    {
+     "nombre": "demanda",
+     "argumentos": {},
+     "error": false
+    },
+    {
+     "nombre": "desvio",
+     "argumentos": {},
+     "error": false
+    },
+    {
+     "nombre": "proyeccion",
+     "argumentos": {},
+     "error": false
+    },
+    {
+     "nombre": "ultima_maquina_despachada",
+     "argumentos": {},
+     "error": false
+    },
+    {
+     "nombre": "costo_y_poe",
+     "argumentos": {},
+     "error": false
+    }
+   ],
+   "respuesta": "El asistente de lenguaje no está disponible (error). Datos del servicio:\nIntervalo 09:00–10:00 GT de la jornada 2026-11-29 · estado congelada\n- Demanda local observada: 1,440.8 MW (DEM SNI · AMM)\n- Demanda programada: 1,491.4 MW (PROGRAMA DEM/Local · WEB29112026V1.xlsx)\n- Generación nacional: 1,518.5 MW (suma de 7 tecnologías · AMM)\n- Interconexión observada: -77.7 MW (INTERCONEXIÓN · AMM)\n- Desvío real vs programa: -3.40 % (-50.7 MW) · dentro del margen de ±5 % (programa WEB29112026V1.xlsx)\n- Proyección vigente: 1,487.1 MW (Ridge, emisión 2026-11-29 09:05 GT)\n- Última máquina despachada: pendiente de selección\n- POE programado: 66.47 US$/MWh · JAGUAR ENERGY (programado, no es precio realizado)\n- Precio spot realizado: no disponible (sin fuente observada verificable del precio spot realizado)\nSe usó la última hora cerrada: 2026-11-29 09:00–10:00 GT.\nFuente: intervalo 09:00–10:00 GT · jornada 2026-11-29 · DEM SNI · AMM (gráfica pública de operación) consultado 2026-11-29 10:05 GT · programa WEB29112026V1.xlsx (versión 1) · cierre congelado 2026-11-29 10:05 GT",
+   "fuente": "Fuente: intervalo 09:00–10:00 GT · jornada 2026-11-29 · DEM SNI · AMM (gráfica pública de operación) consultado 2026-11-29 10:05 GT · programa WEB29112026V1.xlsx (versión 1) · cierre congelado 2026-11-29 10:05 GT"
+  }
+ ]
+}

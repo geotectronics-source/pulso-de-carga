@@ -1,4 +1,5 @@
 {
+ "modo": "real (histórico AMM, sin red)",
  "B_base_vs_config": {
   "program": {
    "max_dif_beta": 1.1004530620084552e-12,

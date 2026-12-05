@@ -1,0 +1,290 @@
+{
+ "modo": "en vivo (red bloqueada a propósito)",
+ "generado": "2026-12-05T08:28:45-06:00",
+ "commit": "a537acb",
+ "comando": "HTTPS_PROXY=http://127.0.0.1:9 HTTP_PROXY=http://127.0.0.1:9 .venv/Scripts/python.exe entrenamiento/auditoria/aceptacion_recuperacion_vivo.py 2026-12-04 --repeticiones 3 --salida entrenamiento/auditoria/evidencia_fuente_inaccesible_20261205.json --modo 'en vivo (red bloqueada a propósito)'",
+ "proxy": {
+  "HTTPS_PROXY": "http://127.0.0.1:9",
+  "HTTP_PROXY": "http://127.0.0.1:9"
+ },
+ "agente": "Pulso-Demanda/1.0",
+ "fecha_operacion": "2026-12-04",
+ "almacenamiento": "vacío: base temporal y sin histórico local",
+ "encolados_al_arrancar": 72,
+ "consultas_al_amm": [
+  "https://www.amm.org.gt/pd.php?fecha=04122026&mes=12&anio=2026",
+  "https://www.amm.org.gt/pd.php?fecha=04122026&mes=12&anio=2026",
+  "https://www.amm.org.gt/pd.php?fecha=04122026&mes=12&anio=2026",
+  "https://www.amm.org.gt/ultpub/ultimas_pub_resul.php",
+  "https://www.amm.org.gt/ultpub/ultimas_pub_resul.php",
+  "https://www.amm.org.gt/ultpub/ultimas_pub_resul.php",
+  "https://www.amm.org.gt/pdfs2/post_despacho/POSDESPACHO_DIARIO/2026/12_DICIEMBRE/PD20261204.zip",
+  "https://www.amm.org.gt/pdfs2/post_despacho/POSDESPACHO_DIARIO/2026/12_DICIEMBRE/PD20261204.zip",
+  "https://www.amm.org.gt/pdfs2/post_despacho/POSDESPACHO_DIARIO/2026/12_DICIEMBRE/PD20261204.zip",
+  "https://www.amm.org.gt/pd.php?fecha=04122026&mes=12&anio=2026",
+  "https://www.amm.org.gt/pd.php?fecha=04122026&mes=12&anio=2026",
+  "https://www.amm.org.gt/pd.php?fecha=04122026&mes=12&anio=2026",
+  "https://www.amm.org.gt/pdfs2/post_despacho/POSDESPACHO_DIARIO/2026/12_DICIEMBRE/PD20261204.zip",
+  "https://www.amm.org.gt/pdfs2/post_despacho/POSDESPACHO_DIARIO/2026/12_DICIEMBRE/PD20261204.zip",
+  "https://www.amm.org.gt/pdfs2/post_despacho/POSDESPACHO_DIARIO/2026/12_DICIEMBRE/PD20261204.zip",
+  "https://www.amm.org.gt/pd.php?fecha=04122026&mes=12&anio=2026",
+  "https://www.amm.org.gt/pd.php?fecha=04122026&mes=12&anio=2026",
+  "https://www.amm.org.gt/pd.php?fecha=04122026&mes=12&anio=2026",
+  "https://www.amm.org.gt/pdfs2/post_despacho/POSDESPACHO_DIARIO/2026/12_DICIEMBRE/PD20261204.zip",
+  "https://www.amm.org.gt/pdfs2/post_despacho/POSDESPACHO_DIARIO/2026/12_DICIEMBRE/PD20261204.zip",
+  "https://www.amm.org.gt/pdfs2/post_despacho/POSDESPACHO_DIARIO/2026/12_DICIEMBRE/PD20261204.zip"
+ ],
+ "resultados": [
+  {
+   "tipo": "programa",
+   "estado": "pendiente",
+   "resultado": "error_acceso",
+   "mensaje": "sin respuesta del AMM: URLError: <urlopen error [WinError 10061] No se puede establecer una conexión ya que el equipo de destino denegó expresamente dicha conexión>",
+   "url": "https://www.amm.org.gt/pd.php?fecha=04122026&mes=12&anio=2026",
+   "falta": null
+  },
+  {
+   "tipo": "posdespacho",
+   "estado": "pendiente",
+   "resultado": "error_acceso",
+   "mensaje": "sin respuesta del AMM: URLError: <urlopen error [WinError 10061] No se puede establecer una conexión ya que el equipo de destino denegó expresamente dicha conexión>",
+   "url": "https://www.amm.org.gt/pdfs2/post_despacho/POSDESPACHO_DIARIO/2026/12_DICIEMBRE/PD20261204.zip",
+   "falta": null
+  }
+ ],
+ "programa_vigente": null,
+ "posdespacho_vigente": null,
+ "archivos": [],
+ "intentos": [
+  {
+   "tipo": "posdespacho",
+   "url": "https://www.amm.org.gt/pdfs2/post_despacho/POSDESPACHO_DIARIO/2026/12_DICIEMBRE/PD20261204.zip",
+   "consultado": "2026-12-05T08:30:35-06:00",
+   "resultado": "error_acceso",
+   "http_status": null,
+   "mensaje": "sin respuesta del AMM: URLError: <urlopen error [WinError 10061] No se puede establecer una conexión ya que el equipo de destino denegó expresamente dicha conexión>",
+   "origen": "arranque"
+  },
+  {
+   "tipo": "programa",
+   "url": "https://www.amm.org.gt/pd.php?fecha=04122026&mes=12&anio=2026",
+   "consultado": "2026-12-05T08:30:16-06:00",
+   "resultado": "error_acceso",
+   "http_status": null,
+   "mensaje": "sin respuesta del AMM: URLError: <urlopen error [WinError 10061] No se puede establecer una conexión ya que el equipo de destino denegó expresamente dicha conexión>",
+   "origen": "arranque"
+  },
+  {
+   "tipo": "posdespacho",
+   "url": "https://www.amm.org.gt/pdfs2/post_despacho/POSDESPACHO_DIARIO/2026/12_DICIEMBRE/PD20261204.zip",
+   "consultado": "2026-12-05T08:29:58-06:00",
+   "resultado": "error_acceso",
+   "http_status": null,
+   "mensaje": "sin respuesta del AMM: URLError: <urlopen error [WinError 10061] No se puede establecer una conexión ya que el equipo de destino denegó expresamente dicha conexión>",
+   "origen": "arranque"
+  },
+  {
+   "tipo": "programa",
+   "url": "https://www.amm.org.gt/pd.php?fecha=04122026&mes=12&anio=2026",
+   "consultado": "2026-12-05T08:29:40-06:00",
+   "resultado": "error_acceso",
+   "http_status": null,
+   "mensaje": "sin respuesta del AMM: URLError: <urlopen error [WinError 10061] No se puede establecer una conexión ya que el equipo de destino denegó expresamente dicha conexión>",
+   "origen": "arranque"
+  },
+  {
+   "tipo": "posdespacho",
+   "url": "https://www.amm.org.gt/pdfs2/post_despacho/POSDESPACHO_DIARIO/2026/12_DICIEMBRE/PD20261204.zip",
+   "consultado": "2026-12-05T08:29:04-06:00",
+   "resultado": "error_acceso",
+   "http_status": null,
+   "mensaje": "sin respuesta del AMM: URLError: <urlopen error [WinError 10061] No se puede establecer una conexión ya que el equipo de destino denegó expresamente dicha conexión>",
+   "origen": "arranque"
+  },
+  {
+   "tipo": "programa",
+   "url": "https://www.amm.org.gt/pd.php?fecha=04122026&mes=12&anio=2026",
+   "consultado": "2026-12-05T08:28:46-06:00",
+   "resultado": "error_acceso",
+   "http_status": null,
+   "mensaje": "sin respuesta del AMM: URLError: <urlopen error [WinError 10061] No se puede establecer una conexión ya que el equipo de destino denegó expresamente dicha conexión>",
+   "origen": "arranque"
+  }
+ ],
+ "cola": [
+  {
+   "tipo": "posdespacho",
+   "fecha": "2026-12-04",
+   "estado": "pendiente",
+   "intentos": 3,
+   "proximo": "2026-12-05T08:50:35-06:00",
+   "ultimo_resultado": "error_acceso",
+   "mensaje": "sin respuesta del AMM: URLError: <urlopen error [WinError 10061] No se puede establecer una conexión ya que el equipo de destino denegó expresamente dicha conexión>",
+   "actualizado": "2026-12-05T08:30:35-06:00",
+   "origen": "arranque",
+   "url": "https://www.amm.org.gt/pdfs2/post_despacho/POSDESPACHO_DIARIO/2026/12_DICIEMBRE/PD20261204.zip",
+   "falta": null,
+   "espera_hasta_proximo_s": 1182
+  },
+  {
+   "tipo": "programa",
+   "fecha": "2026-12-04",
+   "estado": "pendiente",
+   "intentos": 3,
+   "proximo": "2026-12-05T08:50:16-06:00",
+   "ultimo_resultado": "error_acceso",
+   "mensaje": "sin respuesta del AMM: URLError: <urlopen error [WinError 10061] No se puede establecer una conexión ya que el equipo de destino denegó expresamente dicha conexión>",
+   "actualizado": "2026-12-05T08:30:16-06:00",
+   "origen": "arranque",
+   "url": "https://www.amm.org.gt/pd.php?fecha=04122026&mes=12&anio=2026",
+   "falta": null,
+   "espera_hasta_proximo_s": 1163
+  }
+ ],
+ "pasadas": [
+  {
+   "pasada": 1,
+   "momento": "2026-12-05T08:29:40-06:00",
+   "resultados": [
+    {
+     "tipo": "programa",
+     "estado": "pendiente",
+     "resultado": "error_acceso",
+     "mensaje": "sin respuesta del AMM: URLError: <urlopen error [WinError 10061] No se puede establecer una conexión ya que el equipo de destino denegó expresamente dicha conexión>"
+    },
+    {
+     "tipo": "posdespacho",
+     "estado": "pendiente",
+     "resultado": "error_acceso",
+     "mensaje": "sin respuesta del AMM: URLError: <urlopen error [WinError 10061] No se puede establecer una conexión ya que el equipo de destino denegó expresamente dicha conexión>"
+    }
+   ],
+   "cola": [
+    {
+     "tipo": "posdespacho",
+     "fecha": "2026-12-04",
+     "estado": "pendiente",
+     "intentos": 1,
+     "proximo": "2026-12-05T08:34:04-06:00",
+     "ultimo_resultado": "error_acceso",
+     "mensaje": "sin respuesta del AMM: URLError: <urlopen error [WinError 10061] No se puede establecer una conexión ya que el equipo de destino denegó expresamente dicha conexión>",
+     "actualizado": "2026-12-05T08:29:04-06:00",
+     "origen": "arranque",
+     "url": "https://www.amm.org.gt/pdfs2/post_despacho/POSDESPACHO_DIARIO/2026/12_DICIEMBRE/PD20261204.zip",
+     "falta": null,
+     "espera_hasta_proximo_s": 263
+    },
+    {
+     "tipo": "programa",
+     "fecha": "2026-12-04",
+     "estado": "pendiente",
+     "intentos": 1,
+     "proximo": "2026-12-05T08:33:46-06:00",
+     "ultimo_resultado": "error_acceso",
+     "mensaje": "sin respuesta del AMM: URLError: <urlopen error [WinError 10061] No se puede establecer una conexión ya que el equipo de destino denegó expresamente dicha conexión>",
+     "actualizado": "2026-12-05T08:28:46-06:00",
+     "origen": "arranque",
+     "url": "https://www.amm.org.gt/pd.php?fecha=04122026&mes=12&anio=2026",
+     "falta": null,
+     "espera_hasta_proximo_s": 245
+    }
+   ]
+  },
+  {
+   "pasada": 2,
+   "momento": "2026-12-05T08:30:16-06:00",
+   "resultados": [
+    {
+     "tipo": "programa",
+     "estado": "pendiente",
+     "resultado": "error_acceso",
+     "mensaje": "sin respuesta del AMM: URLError: <urlopen error [WinError 10061] No se puede establecer una conexión ya que el equipo de destino denegó expresamente dicha conexión>"
+    },
+    {
+     "tipo": "posdespacho",
+     "estado": "pendiente",
+     "resultado": "error_acceso",
+     "mensaje": "sin respuesta del AMM: URLError: <urlopen error [WinError 10061] No se puede establecer una conexión ya que el equipo de destino denegó expresamente dicha conexión>"
+    }
+   ],
+   "cola": [
+    {
+     "tipo": "posdespacho",
+     "fecha": "2026-12-04",
+     "estado": "pendiente",
+     "intentos": 2,
+     "proximo": "2026-12-05T08:39:58-06:00",
+     "ultimo_resultado": "error_acceso",
+     "mensaje": "sin respuesta del AMM: URLError: <urlopen error [WinError 10061] No se puede establecer una conexión ya que el equipo de destino denegó expresamente dicha conexión>",
+     "actualizado": "2026-12-05T08:29:58-06:00",
+     "origen": "arranque",
+     "url": "https://www.amm.org.gt/pdfs2/post_despacho/POSDESPACHO_DIARIO/2026/12_DICIEMBRE/PD20261204.zip",
+     "falta": null,
+     "espera_hasta_proximo_s": 581
+    },
+    {
+     "tipo": "programa",
+     "fecha": "2026-12-04",
+     "estado": "pendiente",
+     "intentos": 2,
+     "proximo": "2026-12-05T08:39:40-06:00",
+     "ultimo_resultado": "error_acceso",
+     "mensaje": "sin respuesta del AMM: URLError: <urlopen error [WinError 10061] No se puede establecer una conexión ya que el equipo de destino denegó expresamente dicha conexión>",
+     "actualizado": "2026-12-05T08:29:40-06:00",
+     "origen": "arranque",
+     "url": "https://www.amm.org.gt/pd.php?fecha=04122026&mes=12&anio=2026",
+     "falta": null,
+     "espera_hasta_proximo_s": 563
+    }
+   ]
+  },
+  {
+   "pasada": 3,
+   "momento": "2026-12-05T08:30:53-06:00",
+   "resultados": [
+    {
+     "tipo": "programa",
+     "estado": "pendiente",
+     "resultado": "error_acceso",
+     "mensaje": "sin respuesta del AMM: URLError: <urlopen error [WinError 10061] No se puede establecer una conexión ya que el equipo de destino denegó expresamente dicha conexión>"
+    },
+    {
+     "tipo": "posdespacho",
+     "estado": "pendiente",
+     "resultado": "error_acceso",
+     "mensaje": "sin respuesta del AMM: URLError: <urlopen error [WinError 10061] No se puede establecer una conexión ya que el equipo de destino denegó expresamente dicha conexión>"
+    }
+   ],
+   "cola": [
+    {
+     "tipo": "posdespacho",
+     "fecha": "2026-12-04",
+     "estado": "pendiente",
+     "intentos": 3,
+     "proximo": "2026-12-05T08:50:35-06:00",
+     "ultimo_resultado": "error_acceso",
+     "mensaje": "sin respuesta del AMM: URLError: <urlopen error [WinError 10061] No se puede establecer una conexión ya que el equipo de destino denegó expresamente dicha conexión>",
+     "actualizado": "2026-12-05T08:30:35-06:00",
+     "origen": "arranque",
+     "url": "https://www.amm.org.gt/pdfs2/post_despacho/POSDESPACHO_DIARIO/2026/12_DICIEMBRE/PD20261204.zip",
+     "falta": null,
+     "espera_hasta_proximo_s": 1182
+    },
+    {
+     "tipo": "programa",
+     "fecha": "2026-12-04",
+     "estado": "pendiente",
+     "intentos": 3,
+     "proximo": "2026-12-05T08:50:16-06:00",
+     "ultimo_resultado": "error_acceso",
+     "mensaje": "sin respuesta del AMM: URLError: <urlopen error [WinError 10061] No se puede establecer una conexión ya que el equipo de destino denegó expresamente dicha conexión>",
+     "actualizado": "2026-12-05T08:30:16-06:00",
+     "origen": "arranque",
+     "url": "https://www.amm.org.gt/pd.php?fecha=04122026&mes=12&anio=2026",
+     "falta": null,
+     "espera_hasta_proximo_s": 1163
+    }
+   ]
+  }
+ ]
+}

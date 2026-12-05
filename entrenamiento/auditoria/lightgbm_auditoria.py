@@ -49,6 +49,14 @@ from protocolo import (BLOCKS, SCOPES, TEST, VALIDATION, WARMUP, agrupar, bloque
                        cargar, diebold_mariano, index, metricas, pares)
 import multi_model  # noqa: E402
 
+
+def metadatos():
+    """generado (hora GT), commit y sin_commit (metadatos de la evidencia de F7; ver metadatos_git.py)."""
+    from datetime import datetime, timedelta, timezone
+    from metadatos_git import commit_corto, sin_commit   # misma carpeta que este script
+    return dict(generado=datetime.now(timezone(timedelta(hours=-6))).isoformat(timespec="seconds"),
+                commit=commit_corto(RAIZ), sin_commit=sin_commit(RAIZ))
+
 warnings.filterwarnings("ignore", message="X does not have valid feature names")
 
 CAND_DIR = AQUI.parent / "candidatos" / "lightgbm"
@@ -116,7 +124,9 @@ def validacion(params, x, y, pr, masks, muestra=None):
 
 def main():
     t0 = time.time()
-    out = {}
+    # «modo» separa esta evidencia (datos reales del histórico del AMM, sin red) de la simulada (F7).
+    out = {"modo": "real (histórico AMM, sin red)"}
+    out.update(metadatos(), comando=".venv/Scripts/python.exe entrenamiento/auditoria/lightgbm_auditoria.py")
     d = cargar()
     pr = pares(d.n)
     masks = pr.scope_masks()

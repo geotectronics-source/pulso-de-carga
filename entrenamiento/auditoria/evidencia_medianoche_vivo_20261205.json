@@ -1,0 +1,1014 @@
+{
+  "modo": "en vivo (GET sobre la pila principal)",
+  "generado": "2026-12-05T08:29:27-06:00",
+  "commit": "a537acb",
+  "comando": "GET http://127.0.0.1:8000/api/cierre/{2026-12-03T23,2026-12-04T22,2026-12-04T23,2026-12-05T00,2026-12-05T01}, /api/operacion/2026-12-0{4,5}, /api/pronostico/2026-12-0{4,5}; GET https://wl12.amm.org.gt/GraficaPW/graficaAreaScada?dt={03,04,05}/12/2026 (gráfica pública que lee operacion.py); docker logs -t pulso-de-carga-pulso-1 y pulso-de-carga-airflow-1 (solo lectura, 00:00-02:30 GT). Ningún POST, reinicio ni exec sobre la pila principal; WhatsApp simulado.",
+  "consultas": {
+    "pila_cierres": "2026-12-05T08:20:53-06:00",
+    "pila_operacion": "2026-12-05T08:20:53-06:00",
+    "pila_pronostico": "2026-12-05T08:23:40-06:00",
+    "amm_grafica": "2026-12-05T08:21:14-06:00"
+  },
+  "cierres": {
+    "2026-12-04T22": {
+      "etapas": {
+        "recuperar": {
+          "estado": "ok",
+          "intentos": 1,
+          "actualizado": "2026-12-04T23:05:01-06:00"
+        },
+        "observar": {
+          "estado": "ok",
+          "intentos": 2,
+          "actualizado": "2026-12-04T23:10:07-06:00"
+        },
+        "pronosticar": {
+          "estado": "ok",
+          "intentos": 1,
+          "actualizado": "2026-12-04T23:10:10-06:00"
+        },
+        "reportar": {
+          "estado": "ok",
+          "intentos": 1,
+          "actualizado": "2026-12-04T23:10:11-06:00"
+        },
+        "entregar": {
+          "estado": "ok",
+          "intentos": 1,
+          "actualizado": "2026-12-04T23:10:11-06:00"
+        }
+      },
+      "congelado": {
+        "momento": "2026-12-04T23:10:11-06:00",
+        "dem_sni": 1820.90178,
+        "interconexion": 25.40622,
+        "generacion_nacional": 1795.49556,
+        "tecnologias": {
+          "vapor": 798.12374,
+          "geo": 30.85457,
+          "viento": 89.78,
+          "solar": 0.0,
+          "hidro": 564.45576,
+          "gas": 0.0,
+          "motores": 312.28149
+        },
+        "decimales_dem": 5,
+        "consulta_amm": "2026-12-04T23:10:07-06:00"
+      },
+      "reporte": {
+        "creado": "2026-12-04T23:10:11-06:00",
+        "tardio": false
+      },
+      "mensajes": [
+        {
+          "tipo": "reporte",
+          "etapa": "",
+          "destinatario": "simulado:coordinadores",
+          "estado": "simulado",
+          "creado": "2026-12-04T23:10:11-06:00"
+        },
+        {
+          "tipo": "reporte",
+          "etapa": "",
+          "destinatario": "simulado:gerentes",
+          "estado": "simulado",
+          "creado": "2026-12-04T23:10:11-06:00"
+        },
+        {
+          "tipo": "alerta",
+          "etapa": "",
+          "destinatario": "simulado:coordinadores",
+          "estado": "simulado",
+          "creado": "2026-12-04T23:10:11-06:00"
+        },
+        {
+          "tipo": "alerta",
+          "etapa": "",
+          "destinatario": "simulado:gerentes",
+          "estado": "simulado",
+          "creado": "2026-12-04T23:10:11-06:00"
+        },
+        {
+          "tipo": "anticipado",
+          "etapa": "",
+          "destinatario": "simulado:coordinadores",
+          "estado": "simulado",
+          "creado": "2026-12-04T23:10:11-06:00"
+        },
+        {
+          "tipo": "anticipado",
+          "etapa": "",
+          "destinatario": "simulado:gerentes",
+          "estado": "simulado",
+          "creado": "2026-12-04T23:10:11-06:00"
+        }
+      ],
+      "incidencias": []
+    },
+    "2026-12-04T23": {
+      "etapas": {
+        "recuperar": {
+          "estado": "ok",
+          "intentos": 1,
+          "actualizado": "2026-12-05T00:05:01-06:00"
+        },
+        "observar": {
+          "estado": "ok",
+          "intentos": 9,
+          "actualizado": "2026-12-05T02:05:01-06:00"
+        },
+        "pronosticar": {
+          "estado": "sin_ejecutar",
+          "intentos": null,
+          "actualizado": null
+        },
+        "reportar": {
+          "estado": "ok",
+          "intentos": 1,
+          "actualizado": "2026-12-05T02:05:01-06:00"
+        },
+        "entregar": {
+          "estado": "ok",
+          "intentos": 1,
+          "actualizado": "2026-12-05T02:05:01-06:00"
+        }
+      },
+      "congelado": {
+        "momento": "2026-12-05T02:05:01-06:00",
+        "dem_sni": 1634.08,
+        "interconexion": 0.0,
+        "generacion_nacional": 1640.9900000000002,
+        "tecnologias": {
+          "vapor": 794.44,
+          "geo": 27.01,
+          "viento": 80.98,
+          "solar": 0.0,
+          "hidro": 470.39,
+          "gas": 0.0,
+          "motores": 268.17
+        },
+        "decimales_dem": 2,
+        "consulta_amm": "2026-12-05T02:05:01-06:00"
+      },
+      "reporte": {
+        "creado": "2026-12-05T02:05:01-06:00",
+        "tardio": true
+      },
+      "mensajes": [
+        {
+          "tipo": "incidencia",
+          "etapa": "observar",
+          "destinatario": "simulado:coordinadores",
+          "estado": "simulado",
+          "creado": "2026-12-05T00:35:21-06:00"
+        },
+        {
+          "tipo": "incidencia",
+          "etapa": "reportar",
+          "destinatario": "simulado:coordinadores",
+          "estado": "simulado",
+          "creado": "2026-12-05T00:35:23-06:00"
+        },
+        {
+          "tipo": "reporte",
+          "etapa": "",
+          "destinatario": "simulado:coordinadores",
+          "estado": "omitido_tardio",
+          "creado": "2026-12-05T02:05:01-06:00"
+        },
+        {
+          "tipo": "reporte",
+          "etapa": "",
+          "destinatario": "simulado:gerentes",
+          "estado": "omitido_tardio",
+          "creado": "2026-12-05T02:05:01-06:00"
+        },
+        {
+          "tipo": "alerta",
+          "etapa": "",
+          "destinatario": "simulado:coordinadores",
+          "estado": "omitido_tardio",
+          "creado": "2026-12-05T02:05:01-06:00"
+        },
+        {
+          "tipo": "alerta",
+          "etapa": "",
+          "destinatario": "simulado:gerentes",
+          "estado": "omitido_tardio",
+          "creado": "2026-12-05T02:05:01-06:00"
+        }
+      ],
+      "incidencias": [
+        {
+          "etapa": "observar",
+          "creado": "2026-12-05T00:35:21-06:00",
+          "mensaje": "observar 2026-12-04T23: pendiente, faltan DEM SNI de la hora"
+        },
+        {
+          "etapa": "reportar",
+          "creado": "2026-12-05T00:35:23-06:00",
+          "mensaje": "Sin reporte del cierre 2026-12-04T23: observar no terminó"
+        }
+      ]
+    },
+    "2026-12-05T00": {
+      "etapas": {
+        "recuperar": {
+          "estado": "ok",
+          "intentos": 1,
+          "actualizado": "2026-12-05T01:05:01-06:00"
+        },
+        "observar": {
+          "estado": "ok",
+          "intentos": 5,
+          "actualizado": "2026-12-05T01:25:28-06:00"
+        },
+        "pronosticar": {
+          "estado": "ok",
+          "intentos": 1,
+          "actualizado": "2026-12-05T01:25:51-06:00"
+        },
+        "reportar": {
+          "estado": "ok",
+          "intentos": 1,
+          "actualizado": "2026-12-05T01:25:52-06:00"
+        },
+        "entregar": {
+          "estado": "ok",
+          "intentos": 1,
+          "actualizado": "2026-12-05T01:25:53-06:00"
+        }
+      },
+      "barrido_huecos": [
+        {
+          "hora": "2026-12-04T23",
+          "observar": "pendiente",
+          "faltan": [
+            "DEM SNI de la hora"
+          ]
+        }
+      ],
+      "congelado": {
+        "momento": "2026-12-05T01:25:52-06:00",
+        "dem_sni": 1534.09935,
+        "interconexion": 41.66043,
+        "generacion_nacional": 1492.4389199999998,
+        "tecnologias": {
+          "vapor": 793.13515,
+          "geo": 28.17487,
+          "viento": 76.59,
+          "solar": 0.11,
+          "hidro": 368.81738,
+          "gas": 0.0,
+          "motores": 225.61152
+        },
+        "decimales_dem": 5,
+        "consulta_amm": "2026-12-05T01:23:58-06:00"
+      },
+      "reporte": {
+        "creado": "2026-12-05T01:25:52-06:00",
+        "tardio": false
+      },
+      "mensajes": [
+        {
+          "tipo": "reporte",
+          "etapa": "",
+          "destinatario": "simulado:coordinadores",
+          "estado": "simulado",
+          "creado": "2026-12-05T01:25:53-06:00"
+        },
+        {
+          "tipo": "reporte",
+          "etapa": "",
+          "destinatario": "simulado:gerentes",
+          "estado": "simulado",
+          "creado": "2026-12-05T01:25:53-06:00"
+        }
+      ],
+      "incidencias": []
+    },
+    "2026-12-05T01": {
+      "etapas": {
+        "recuperar": {
+          "estado": "ok",
+          "intentos": 1,
+          "actualizado": "2026-12-05T02:05:01-06:00"
+        },
+        "observar": {
+          "estado": "ok",
+          "intentos": 2,
+          "actualizado": "2026-12-05T02:10:06-06:00"
+        },
+        "pronosticar": {
+          "estado": "ok",
+          "intentos": 1,
+          "actualizado": "2026-12-05T02:10:09-06:00"
+        },
+        "reportar": {
+          "estado": "ok",
+          "intentos": 1,
+          "actualizado": "2026-12-05T02:10:10-06:00"
+        },
+        "entregar": {
+          "estado": "ok",
+          "intentos": 1,
+          "actualizado": "2026-12-05T02:10:11-06:00"
+        }
+      },
+      "barrido_huecos": [
+        {
+          "hora": "2026-12-04T23",
+          "observar": "ok",
+          "reportar": "ok",
+          "entregar": "ok"
+        }
+      ],
+      "congelado": {
+        "momento": "2026-12-05T02:10:10-06:00",
+        "dem_sni": 1497.92392,
+        "interconexion": 85.56484,
+        "generacion_nacional": 1412.3590800000002,
+        "tecnologias": {
+          "vapor": 785.71707,
+          "geo": 28.37485,
+          "viento": 92.95,
+          "solar": 0.11,
+          "hidro": 304.87367,
+          "gas": 0.0,
+          "motores": 200.33349
+        },
+        "decimales_dem": 5,
+        "consulta_amm": "2026-12-05T02:10:06-06:00"
+      },
+      "reporte": {
+        "creado": "2026-12-05T02:10:10-06:00",
+        "tardio": false
+      },
+      "mensajes": [
+        {
+          "tipo": "reporte",
+          "etapa": "",
+          "destinatario": "simulado:coordinadores",
+          "estado": "simulado",
+          "creado": "2026-12-05T02:10:11-06:00"
+        },
+        {
+          "tipo": "reporte",
+          "etapa": "",
+          "destinatario": "simulado:gerentes",
+          "estado": "simulado",
+          "creado": "2026-12-05T02:10:11-06:00"
+        }
+      ],
+      "incidencias": []
+    }
+  },
+  "cierre_2026_12_03T23_existe": false,
+  "registro_servicio_hora_23": [
+    {
+      "momento_gt": "2026-12-05T00:05:01-06:00",
+      "ruta": "/api/cierre/recuperar",
+      "http": 200
+    },
+    {
+      "momento_gt": "2026-12-05T00:05:05-06:00",
+      "ruta": "/api/cierre/observar",
+      "http": 409
+    },
+    {
+      "momento_gt": "2026-12-05T00:10:07-06:00",
+      "ruta": "/api/cierre/observar",
+      "http": 409
+    },
+    {
+      "momento_gt": "2026-12-05T00:15:11-06:00",
+      "ruta": "/api/cierre/observar",
+      "http": 409
+    },
+    {
+      "momento_gt": "2026-12-05T00:20:13-06:00",
+      "ruta": "/api/cierre/observar",
+      "http": 409
+    },
+    {
+      "momento_gt": "2026-12-05T00:25:16-06:00",
+      "ruta": "/api/cierre/observar",
+      "http": 409
+    },
+    {
+      "momento_gt": "2026-12-05T00:30:18-06:00",
+      "ruta": "/api/cierre/observar",
+      "http": 409
+    },
+    {
+      "momento_gt": "2026-12-05T00:35:21-06:00",
+      "ruta": "/api/cierre/observar",
+      "http": 409
+    },
+    {
+      "momento_gt": "2026-12-05T00:35:21-06:00",
+      "ruta": "/api/cierre/incidencia",
+      "http": 200
+    },
+    {
+      "momento_gt": "2026-12-05T00:35:23-06:00",
+      "ruta": "/api/cierre/incidencia",
+      "http": 200
+    }
+  ],
+  "airflow_intentos_observar_hora_23": [
+    {
+      "inicio_gt": "2026-12-05T00:05:02-06:00",
+      "respuesta_409_gt": "2026-12-05T00:05:05-06:00",
+      "segundos": 2.3
+    },
+    {
+      "inicio_gt": "2026-12-05T00:10:05-06:00",
+      "respuesta_409_gt": "2026-12-05T00:10:07-06:00",
+      "segundos": 2.4
+    },
+    {
+      "inicio_gt": "2026-12-05T00:15:08-06:00",
+      "respuesta_409_gt": "2026-12-05T00:15:11-06:00",
+      "segundos": 2.4
+    },
+    {
+      "inicio_gt": "2026-12-05T00:20:11-06:00",
+      "respuesta_409_gt": "2026-12-05T00:20:13-06:00",
+      "segundos": 2.3
+    },
+    {
+      "inicio_gt": "2026-12-05T00:25:13-06:00",
+      "respuesta_409_gt": "2026-12-05T00:25:16-06:00",
+      "segundos": 2.3
+    },
+    {
+      "inicio_gt": "2026-12-05T00:30:16-06:00",
+      "respuesta_409_gt": "2026-12-05T00:30:18-06:00",
+      "segundos": 2.3
+    },
+    {
+      "inicio_gt": "2026-12-05T00:35:19-06:00",
+      "respuesta_409_gt": "2026-12-05T00:35:21-06:00",
+      "segundos": 2.2
+    }
+  ],
+  "amm_grafica_04_12_hora_23_y_24_crudo": [
+    {
+      "hora": "23",
+      "potencia": 1782.212,
+      "tipo": "DEMANDA LOCAL PROG"
+    },
+    {
+      "hora": "23",
+      "potencia": 1821.39,
+      "tipo": "DEM SNI"
+    },
+    {
+      "hora": "23",
+      "potencia": 89.78,
+      "tipo": "EÓLICO"
+    },
+    {
+      "hora": "23",
+      "potencia": 0.0,
+      "tipo": "FOTOVOLTAICA"
+    },
+    {
+      "hora": "23",
+      "potencia": 30.85,
+      "tipo": "GEOTÉRMICA"
+    },
+    {
+      "hora": "23",
+      "potencia": 564.46,
+      "tipo": "HIDROELÉCTRICA"
+    },
+    {
+      "hora": "23",
+      "potencia": 0.0,
+      "tipo": "INTER NETO"
+    },
+    {
+      "hora": "23",
+      "potencia": 25.41,
+      "tipo": "INTERCONEXIÓN"
+    },
+    {
+      "hora": "23",
+      "potencia": 312.27,
+      "tipo": "MOTOR RECIPROCANTE"
+    },
+    {
+      "hora": "23",
+      "potencia": 25.41,
+      "tipo": "POSITIVO"
+    },
+    {
+      "hora": "23",
+      "potencia": 0.0,
+      "tipo": "TURBINA DE GAS"
+    },
+    {
+      "hora": "23",
+      "potencia": 798.62,
+      "tipo": "TURBINA DE VAPOR"
+    },
+    {
+      "hora": "24",
+      "potencia": 1633.394,
+      "tipo": "DEMANDA LOCAL PROG"
+    },
+    {
+      "hora": "24",
+      "potencia": 1634.08,
+      "tipo": "DEM SNI"
+    },
+    {
+      "hora": "24",
+      "potencia": 80.98,
+      "tipo": "EÓLICO"
+    },
+    {
+      "hora": "24",
+      "potencia": 0.0,
+      "tipo": "FOTOVOLTAICA"
+    },
+    {
+      "hora": "24",
+      "potencia": 27.01,
+      "tipo": "GEOTÉRMICA"
+    },
+    {
+      "hora": "24",
+      "potencia": 470.39,
+      "tipo": "HIDROELÉCTRICA"
+    },
+    {
+      "hora": "24",
+      "potencia": -6.91,
+      "tipo": "INTER NETO"
+    },
+    {
+      "hora": "24",
+      "potencia": 0.0,
+      "tipo": "INTERCONEXIÓN"
+    },
+    {
+      "hora": "24",
+      "potencia": 268.17,
+      "tipo": "MOTOR RECIPROCANTE"
+    },
+    {
+      "hora": "24",
+      "potencia": 6.91,
+      "tipo": "POSITIVO"
+    },
+    {
+      "hora": "24",
+      "potencia": 0.0,
+      "tipo": "TURBINA DE GAS"
+    },
+    {
+      "hora": "24",
+      "potencia": 794.44,
+      "tipo": "TURBINA DE VAPOR"
+    }
+  ],
+  "amm_grafica_resumen": {
+    "dia_04_12": {
+      "21": {
+        "dem_sni": 2229.46,
+        "interconexion": 133.47,
+        "inter_neto": 0.0,
+        "positivo": 101.96,
+        "generacion_7_tecnologias": 2172.57,
+        "decimales_dem": 2,
+        "dem_menos_gen_menos_inter": -76.58
+      },
+      "22": {
+        "dem_sni": 1938.86,
+        "interconexion": 70.58,
+        "inter_neto": 0.0,
+        "positivo": 70.58,
+        "generacion_7_tecnologias": 1868.28,
+        "decimales_dem": 2,
+        "dem_menos_gen_menos_inter": 0.0
+      },
+      "23": {
+        "dem_sni": 1821.39,
+        "interconexion": 25.41,
+        "inter_neto": 0.0,
+        "positivo": 25.41,
+        "generacion_7_tecnologias": 1795.98,
+        "decimales_dem": 2,
+        "dem_menos_gen_menos_inter": 0.0
+      },
+      "24": {
+        "dem_sni": 1634.08,
+        "interconexion": 0.0,
+        "inter_neto": -6.91,
+        "positivo": 6.91,
+        "generacion_7_tecnologias": 1640.99,
+        "decimales_dem": 2,
+        "dem_menos_gen_menos_inter": -6.91
+      }
+    },
+    "dia_03_12_hora_23": {
+      "dem_sni": 1782.56,
+      "interconexion": 0.0,
+      "inter_neto": -23.03,
+      "positivo": 23.03,
+      "generacion_7_tecnologias": 1805.59,
+      "decimales_dem": 2,
+      "dem_menos_gen_menos_inter": -23.03
+    },
+    "dia_05_12": {
+      "1": {
+        "dem_sni_publicado": true,
+        "decimales_dem": 2,
+        "interconexion": 41.66,
+        "generacion_7_tecnologias": 1492.38
+      },
+      "2": {
+        "dem_sni_publicado": true,
+        "decimales_dem": 2,
+        "interconexion": 85.56,
+        "generacion_7_tecnologias": 1411.77
+      },
+      "3": {
+        "dem_sni_publicado": true,
+        "decimales_dem": 2,
+        "interconexion": 124.51,
+        "generacion_7_tecnologias": 1346.74
+      },
+      "4": {
+        "dem_sni_publicado": true,
+        "decimales_dem": 2,
+        "interconexion": 103.1,
+        "generacion_7_tecnologias": 1346.62
+      },
+      "5": {
+        "dem_sni_publicado": true,
+        "decimales_dem": 2,
+        "interconexion": 116.3,
+        "generacion_7_tecnologias": 1365.51
+      },
+      "6": {
+        "dem_sni_publicado": true,
+        "decimales_dem": 5,
+        "interconexion": 153.23456,
+        "generacion_7_tecnologias": 1443.70182
+      },
+      "7": {
+        "dem_sni_publicado": true,
+        "decimales_dem": 5,
+        "interconexion": 142.12575,
+        "generacion_7_tecnologias": 1529.50594
+      },
+      "8": {
+        "dem_sni_publicado": true,
+        "decimales_dem": 5,
+        "interconexion": 141.57235,
+        "generacion_7_tecnologias": 1581.84949
+      },
+      "9": {
+        "dem_sni_publicado": false,
+        "decimales_dem": null,
+        "interconexion": 114.96,
+        "generacion_7_tecnologias": 1549.7
+      },
+      "10": {
+        "dem_sni_publicado": false,
+        "decimales_dem": null,
+        "interconexion": 0.0,
+        "generacion_7_tecnologias": 0.0
+      },
+      "11": {
+        "dem_sni_publicado": false,
+        "decimales_dem": null,
+        "interconexion": 0.0,
+        "generacion_7_tecnologias": 0.0
+      },
+      "12": {
+        "dem_sni_publicado": false,
+        "decimales_dem": null,
+        "interconexion": 0.0,
+        "generacion_7_tecnologias": 0.0
+      },
+      "13": {
+        "dem_sni_publicado": false,
+        "decimales_dem": null,
+        "interconexion": 0.0,
+        "generacion_7_tecnologias": 0.0
+      },
+      "14": {
+        "dem_sni_publicado": false,
+        "decimales_dem": null,
+        "interconexion": 0.0,
+        "generacion_7_tecnologias": 0.0
+      },
+      "15": {
+        "dem_sni_publicado": false,
+        "decimales_dem": null,
+        "interconexion": 0.0,
+        "generacion_7_tecnologias": 0.0
+      },
+      "16": {
+        "dem_sni_publicado": false,
+        "decimales_dem": null,
+        "interconexion": 0.0,
+        "generacion_7_tecnologias": 0.0
+      },
+      "17": {
+        "dem_sni_publicado": false,
+        "decimales_dem": null,
+        "interconexion": 0.0,
+        "generacion_7_tecnologias": 0.0
+      },
+      "18": {
+        "dem_sni_publicado": false,
+        "decimales_dem": null,
+        "interconexion": 0.0,
+        "generacion_7_tecnologias": 0.0
+      },
+      "19": {
+        "dem_sni_publicado": false,
+        "decimales_dem": null,
+        "interconexion": 0.0,
+        "generacion_7_tecnologias": 0.0
+      },
+      "20": {
+        "dem_sni_publicado": false,
+        "decimales_dem": null,
+        "interconexion": 0.0,
+        "generacion_7_tecnologias": 0.0
+      },
+      "21": {
+        "dem_sni_publicado": false,
+        "decimales_dem": null,
+        "interconexion": 0.0,
+        "generacion_7_tecnologias": 0.0
+      },
+      "22": {
+        "dem_sni_publicado": false,
+        "decimales_dem": null,
+        "interconexion": 0.0,
+        "generacion_7_tecnologias": 0.0
+      },
+      "23": {
+        "dem_sni_publicado": false,
+        "decimales_dem": null,
+        "interconexion": 0.0,
+        "generacion_7_tecnologias": 0.0
+      },
+      "24": {
+        "dem_sni_publicado": false,
+        "decimales_dem": null,
+        "interconexion": 0.0,
+        "generacion_7_tecnologias": 0.0
+      }
+    },
+    "horas_del_05_12": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24
+    ]
+  },
+  "congelado_frente_a_amm_ahora": [
+    {
+      "dia": "2026-12-04",
+      "intervalo": "20:00-21:00",
+      "hora_amm": 21,
+      "congelado_dem": 2229.50888,
+      "congelado_inter": 101.95819,
+      "decimales_congelado": 5,
+      "amm_ahora_dem": 2229.46,
+      "amm_ahora_inter": 133.47,
+      "decimales_amm_ahora": 2
+    },
+    {
+      "dia": "2026-12-04",
+      "intervalo": "21:00-22:00",
+      "hora_amm": 22,
+      "congelado_dem": 1938.97129,
+      "congelado_inter": 70.5756,
+      "decimales_congelado": 5,
+      "amm_ahora_dem": 1938.86,
+      "amm_ahora_inter": 70.58,
+      "decimales_amm_ahora": 2
+    },
+    {
+      "dia": "2026-12-04",
+      "intervalo": "22:00-23:00",
+      "hora_amm": 23,
+      "congelado_dem": 1820.90178,
+      "congelado_inter": 25.40622,
+      "decimales_congelado": 5,
+      "amm_ahora_dem": 1821.39,
+      "amm_ahora_inter": 25.41,
+      "decimales_amm_ahora": 2
+    },
+    {
+      "dia": "2026-12-04",
+      "intervalo": "23:00-24:00",
+      "hora_amm": 24,
+      "congelado_dem": 1634.08,
+      "congelado_inter": 0.0,
+      "decimales_congelado": 2,
+      "amm_ahora_dem": 1634.08,
+      "amm_ahora_inter": 0.0,
+      "decimales_amm_ahora": 2
+    },
+    {
+      "dia": "2026-12-05",
+      "intervalo": "00:00-01:00",
+      "hora_amm": 1,
+      "congelado_dem": 1534.09935,
+      "congelado_inter": 41.66043,
+      "decimales_congelado": 5,
+      "amm_ahora_dem": 1534.04,
+      "amm_ahora_inter": 41.66,
+      "decimales_amm_ahora": 2
+    },
+    {
+      "dia": "2026-12-05",
+      "intervalo": "01:00-02:00",
+      "hora_amm": 2,
+      "congelado_dem": 1497.92392,
+      "congelado_inter": 85.56484,
+      "decimales_congelado": 5,
+      "amm_ahora_dem": 1497.33,
+      "amm_ahora_inter": 85.56,
+      "decimales_amm_ahora": 2
+    },
+    {
+      "dia": "2026-12-05",
+      "intervalo": "02:00-03:00",
+      "hora_amm": 3,
+      "congelado_dem": 1471.39415,
+      "congelado_inter": 124.51134,
+      "decimales_congelado": 5,
+      "amm_ahora_dem": 1471.25,
+      "amm_ahora_inter": 124.51,
+      "decimales_amm_ahora": 2
+    },
+    {
+      "dia": "2026-12-05",
+      "intervalo": "03:00-04:00",
+      "hora_amm": 4,
+      "congelado_dem": 1450.09833,
+      "congelado_inter": 103.10199,
+      "decimales_congelado": 5,
+      "amm_ahora_dem": 1449.72,
+      "amm_ahora_inter": 103.1,
+      "decimales_amm_ahora": 2
+    },
+    {
+      "dia": "2026-12-05",
+      "intervalo": "04:00-05:00",
+      "hora_amm": 5,
+      "congelado_dem": 1482.26183,
+      "congelado_inter": 116.30396,
+      "decimales_congelado": 5,
+      "amm_ahora_dem": 1481.81,
+      "amm_ahora_inter": 116.3,
+      "decimales_amm_ahora": 2
+    },
+    {
+      "dia": "2026-12-05",
+      "intervalo": "05:00-06:00",
+      "hora_amm": 6,
+      "congelado_dem": 1596.93689,
+      "congelado_inter": 153.23456,
+      "decimales_congelado": 5,
+      "amm_ahora_dem": 1596.93638,
+      "amm_ahora_inter": 153.23456,
+      "decimales_amm_ahora": 5
+    },
+    {
+      "dia": "2026-12-05",
+      "intervalo": "06:00-07:00",
+      "hora_amm": 7,
+      "congelado_dem": 1671.63211,
+      "congelado_inter": 142.12575,
+      "decimales_congelado": 5,
+      "amm_ahora_dem": 1671.63169,
+      "amm_ahora_inter": 142.12575,
+      "decimales_amm_ahora": 5
+    },
+    {
+      "dia": "2026-12-05",
+      "intervalo": "07:00-08:00",
+      "hora_amm": 8,
+      "congelado_dem": 1723.42184,
+      "congelado_inter": 141.57235,
+      "decimales_congelado": 5,
+      "amm_ahora_dem": 1723.42184,
+      "amm_ahora_inter": 141.57235,
+      "decimales_amm_ahora": 5
+    }
+  ],
+  "pronostico": {
+    "dia_2026_12_05": {
+      "longitudes_forecasts": [
+        0,
+        23,
+        22,
+        21,
+        20,
+        19,
+        18,
+        17,
+        16
+      ],
+      "cortes_con_emision": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "corte_1": {
+        "corte": 1,
+        "emision": "2026-12-05T01:23:58-06:00",
+        "version_manana": null,
+        "ridge_hoy": 23,
+        "ridge_manana": null,
+        "modelos": {
+          "SARIMAX": 47,
+          "LightGBM": 47
+        }
+      }
+    },
+    "dia_2026_12_04": {
+      "corte_19": {
+        "corte": 19,
+        "emision": "2026-12-04T19:10:09-06:00",
+        "version_manana": "WEB05122026.xlsx",
+        "ridge_hoy": 5,
+        "ridge_manana": 24,
+        "modelos": {
+          "SARIMAX": 29,
+          "LightGBM": 29
+        }
+      },
+      "corte_23": {
+        "corte": 23,
+        "emision": "2026-12-04T23:10:10-06:00",
+        "version_manana": "WEB05122026V1.xlsx",
+        "ridge_hoy": 1,
+        "ridge_manana": 24,
+        "modelos": {
+          "SARIMAX": 25,
+          "LightGBM": 25
+        }
+      }
+    }
+  },
+  "conclusiones": [
+    "El DEM SNI de 23:00-24:00 del 04/12 llegó tarde; lo más probable es que el retraso fuera de la fuente (AMM) y no un error de Pulso: los 7 intentos de observar de 00:05 a 00:35 respondieron 409 en 2-3 s, muy por debajo del tiempo límite de 18 s de operacion.get, lo que descarta un tiempo de espera agotado. Es compatible con que la gráfica respondiera sin DEM SNI en la hora 24, pero no lo prueba: un fallo rápido de la conexión (rechazo, reinicio o DNS) también deja scada=None con el aviso «Generación real: sin conexión con el AMM» y produce el mismo 409 («DEM SNI de la hora») en el mismo tiempo, y el detalle del 409 (avisos) no quedó registrado. El barrido de 01:05 siguió sin dato y el de 02:05 lo encontró.",
+    "Pulso lee bien la hora 24: «hora» N de la gráfica es el intervalo (N-1):00-N:00 del mismo dt (las interconexiones congeladas de 21:00, 22:00 y 00:00 coinciden al redondear con las horas 22 y 23 del 04/12 y la hora 1 del 05/12); la gráfica del 05/12 empieza en la hora 1, no publica una hora 0. observar consulta con force=True (sin caché) y parse_scada no vacía horas de días pasados.",
+    "Los 2 decimales son el dato consolidado del AMM: el tiempo real llega con 5 decimales y el AMM lo reemplaza horas después (las horas 1-5 del 05/12, congeladas con 5 decimales, hoy se publican con 2). En las consultas de Pulso (00:05-00:35 y 01:05) la hora 24 del 04/12 no tenía DEM SNI y a las 02:05 ya estaba consolidada (2 decimales). Como Pulso no consultó entre 00:35 y 01:05 ni entre 01:05 y 02:05, no se puede descartar que un valor en tiempo real (5 decimales) apareciera y se reemplazara dentro de esos huecos. Es una sola medianoche observada (Pulso no cerró la del 03/12); conviene repetir la observación otra noche.",
+    "interconexion 0.0 es un valor publicado por el AMM, no un faltante convertido en 0: la hora 24 del 04/12 sigue con INTERCONEXIÓN 0.0 en el dato consolidado y trae INTER NETO -6.91 (DEM = generación - 6.91: exportación neta). El mismo patrón aparece en la hora 23 del 03/12 (0.0 y -23.03). Pulso no lee INTER NETO. Para horas aún no publicadas el AMM usa 0.0 como relleno (horas 10-24 del 05/12), pero esas horas no traen DEM SNI y Pulso las descarta.",
+    "Un campo ausente queda None en parse_scada (no se guarda 0); lo cubre test_medianoche.Interconexion.",
+    "Consecuencia de política vigente: sin el cierre de las 23:00 no hubo emisión del corte 0 del 05/12 (forecasts[0] vacío) y pronosticar quedó sin_ejecutar; la última emisión que cubre el 05/12 completo es la del corte 23 del 04/12.",
+    "Las dos incidencias de las 00:35 (observar y reportar) salen del DAG: reportar (all_done) falla sin observar y su on_failure_callback registra otra incidencia; ambas van a coordinadores (simuladas)."
+  ],
+  "correccion_posterior": {
+    "fecha": "2026-12-05",
+    "campos": [
+      "conclusiones[0]",
+      "conclusiones[2]"
+    ],
+    "motivo": "Revisión de F7: dos conclusiones se presentaban como hechos sin que los datos lo establecieran. Se reescribieron como hipótesis compatibles con los datos; ningún dato crudo ni cifra cambió. Para confirmarlas, un sondeo de otra medianoche debe guardar cada respuesta de la gráfica y los avisos del 409 (X05).",
+    "texto_original": {
+      "conclusiones[0]": "El DEM SNI de 23:00-24:00 del 04/12 se retrasó en la fuente (AMM), no por un error de Pulso: los 7 intentos de observar de 00:05 a 00:35 respondieron 409 en 2-3 s (muy por debajo del tiempo límite de 18 s de operacion.get), así que la gráfica respondió sin DEM SNI en la hora 24; el barrido de 01:05 siguió sin dato y el de 02:05 lo encontró.",
+      "conclusiones[2]": "Los 2 decimales son el dato consolidado del AMM: el tiempo real llega con 5 decimales y el AMM lo reemplaza horas después (las horas 1-5 del 05/12, congeladas con 5 decimales, hoy se publican con 2). La hora 24 del 04/12 nunca apareció en tiempo real: llegó directamente consolidada entre 01:05 y 02:05. Es una sola medianoche observada (Pulso no cerró la del 03/12); conviene repetir la observación otra noche."
+    }
+  }
+}

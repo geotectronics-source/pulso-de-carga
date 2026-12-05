@@ -206,4 +206,45 @@ Para comparar a mano con el AMM:
 
 1. Confirmar la lectura de «la hora N» en las preguntas al asistente. Se implementó como el número del AMM, igual que los rótulos (§6); «a las N» sigue siendo hora de reloj.
 2. Si la hora que acaba de terminar, sin DEM SNI todavía, se muestra «pendiente de DEM SNI» con su generación.
-3. Cuándo reconstruir la pila principal para aplicar el servicio, el tablero y el MCP nuevos, y medir después en vivo el retraso real del reporte.
+3. ~~Cuándo reconstruir la pila principal~~. Se reconstruyó el 05/12 a las 14:11 GT, después del posdespacho del 04/12 (§10).
+4. Qué programa dibuja «Demanda programada» en las horas en que el archivo de despacho trae cuartos de hora (§10.3): Pulso usa el promedio ponderado por duración (el método de F2, con el que se entrenó y se calcula el desvío); la gráfica del AMM muestra el cuarto de hora máximo. Como mínimo, conviene explicarlo en la leyenda.
+5. Si el cierre al minuto debe seguir congelando el primer DEM SNI que publica el AMM, que luego revisa entre +14 y +24 MW en algunas horas (§10.2), o esperar unos minutos más a cambio de reportar más tarde.
+
+## 10. Verificación en vivo después de reconstruir (05/12/2026)
+
+La pila principal se reconstruyó con `docker compose up -d --build` a las 14:11 GT, después del cierre de la Hora 14 y de la pasada final del posdespacho del 04/12 (V05). Se conservaron los volúmenes. Tres verificadores de solo lectura (GET, Airflow y MLflow) cotejaron la pila contra el AMM, y otros agentes intentaron refutar cada hallazgo. Ninguno resultó ser un defecto.
+
+### 10.1 Qué se comprobó
+
+- **Datos (15 horas cerradas).** `cierres[h].real` es el primer DEM SNI publicado de la Hora h+1. Se vio en vivo en la Hora 14 (1792.56882, que el AMM revisó a 1793.64 hacia las 14:40) y en la Hora 15 (1882.15184, publicado a las 15:09:57 y congelado a las 15:10:19). `consolidado[h].real` es el valor actual del AMM y `dif_real` = consolidado − congelado, con su signo, en las 15 horas.
+- **Hora en curso.** `en_curso` solo aparece para la hora del reloj, con la generación parcial del AMM y sin DEM SNI. Las horas futuras que el AMM llena con 0.0 no aparecen como cierre.
+- **Excel, consulta y MCP.** El libro, generado con los JS servidos (iguales byte a byte a `dist/`), trae «Hora AMM» = h+1 en Jornada y Proyección, con 0 diferencias frente a los cierres. `/api/cierre`, `/api/consulta/*` y las herramientas MCP traen `hora_amm` y `etiqueta` correctos.
+- **Reportes.** Los 14 reportes del 05/12 anteriores a la reconstrucción conservan «· intervalo HH:00–HH:00 GT» (§6, evidencia versionada). El primero con el código nuevo (Hora 15, 15:10:23) dice «Jornada 05/12/2026 · Hora 15 · 14:00–15:00 GT», igual que sus dos mensajes simulados.
+- **MLflow.** «Pulso-Asistente» tiene 12 corridas de evaluación; «Pulso - Demanda SNI» conserva Ridge, SARIMAX, LightGBM y la línea base AMM, y los tres modelos registrados siguen con el alias «operativo».
+- **Tablero en el navegador.** Las tarjetas y los rótulos usan «Hora N · …». «Demanda de hoy» pone la Hora 14 en 14:00 y la proyección empieza en 15:00. El cubrimiento dibuja la hora en curso rayada y marcada «en curso · parcial AMM», con los círculos del consolidado aparte.
+
+### 10.2 Retraso real del reporte
+
+Hora de salida del reporte del 05/12 e intentos de `observar` (logs de Airflow):
+
+| Cierre | Reintentos | Reporte | Intentos |
+|---|---|---|---|
+| Horas 2–5 y 7–10 | cada 5 min | HH:10 | 2 |
+| Hora 11 · 10:00–11:00 | cada minuto | 11:07:13 | 3 |
+| Hora 12 · 11:00–12:00 | cada minuto | 12:08:20 | 4 |
+| Hora 13 · 12:00–13:00 | cada minuto | 13:09:20 | 5 |
+| Hora 14 · 13:00–14:00 | cada minuto | 14:10:26 | 6 |
+| Hora 15 · 14:00–15:00 | cada minuto | 15:10:23 | 6 |
+
+Con los reintentos de 1 minuto el reporte sale entre 20 y 60 s después de que el AMM publica el DEM SNI: la Hora 11 se publicó a las 11:06:49 y la Hora 15 a las 15:09:57. Ese día el AMM publicó cada hora un poco más tarde (de HH:07 a HH:10). A las 14:09:19 el AMM todavía no tenía el DEM SNI de la Hora 14. Por eso las últimas horas salieron cerca de HH:10: el retraso es del AMM, no del sondeo.
+
+El costo del cierre al minuto es que congela el primer valor publicado. El AMM revisó después las Horas 11, 12 y 13 en +24.18, +24.38 y +14.9 MW (las demás en menos de 7 MW). Ninguna alerta cambió. El tablero muestra la revisión aparte como «AMM consolidado» (decisión 5 de §9).
+
+### 10.3 Programa del archivo frente al programa que grafica el AMM
+
+En 18 horas la «Demanda programada» de Pulso coincide con la DEMANDA LOCAL PROG del AMM con menos de 0.003 MW de diferencia. En las Horas 11, 12, 13, 19, 20 y 21 del 05/12 difiere hasta en 39 MW. El motivo es que en esas horas la hoja PROGRAMA de `WEB05122026V1.xlsx` viene en cuartos de hora:
+
+- el AMM grafica el cuarto de hora máximo de la hora (Hora 11: 1718.82, el de 10:31–10:45);
+- Pulso usa el promedio ponderado por duración (1702.04), como en F2 y en el entrenamiento.
+
+No hay redespacho ni error de lectura. El desvío y las alertas se calculan contra el promedio. Con el máximo, la Hora 13 daría +6.4 % en vez de +5.85 %; seguiría siendo alerta. Queda como decisión 4 de §9.

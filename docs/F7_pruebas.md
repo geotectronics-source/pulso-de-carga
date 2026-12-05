@@ -8,7 +8,7 @@ Cada requisito de aceptación tiene una prueba sin red que lo fija y, cuando se 
 
 Hay tres clases de evidencia y nunca se mezclan:
 
-- **Simulado (sin red):** AMM, clima, LLM y WhatsApp falsos. Son 23 módulos con 327 pruebas desde F7b (22 módulos y 303 pruebas al cerrar F7), más la jornada simulada y la evaluación simulada del asistente.
+- **Simulado (sin red):** AMM, clima, LLM y WhatsApp falsos. Son 23 módulos con 334 pruebas desde F7b (327 en `7bc4022`, 334 desde `e6d2a76`; 22 módulos y 303 pruebas al cerrar F7), más la jornada simulada y la evaluación simulada del asistente.
 - **Datos reales sin red:** el histórico real del AMM (`historico.csv`, 8,808 h). Cubre el reentrenamiento y las auditorías de los modelos.
 - **En vivo:** AMM, Open-Meteo u OpenRouter reales, la pila principal (solo GET) o una pila desechable levantada desde un clon limpio. El texto de `modo` dice cuál de ellas.
 
@@ -51,7 +51,7 @@ La matriz parte de la investigación de la fase A. Incluye las correcciones de l
 |---|---|---|---|
 | R1 | (1) Arranque vacío: programa y posdespacho publicados, origen, huellas y 24 h | ambos | **Sin red:** T06 (`test_1`). **En vivo:** V01 (02/12). V09 repitió el caso desde almacenamiento vacío: `origen: arranque`, 1 completo, 3 pendientes, 2 vigilando |
 | R2 | (2) Archivo aún no publicado, DEM SNI en vivo, reinicio y búsqueda pendiente | ambos | **Sin red:** T06 (`test_2`) y T07, con reinicio dentro del mismo proceso. **En vivo:** V10 hizo un reinicio real de `pulso` en la pila desechable. El programa del 06/12 siguió pendiente con los mismos intentos y origen, y Operación siguió mostrando 9 horas de DEM SNI. V05 aporta un caso indirecto en la pila principal: el PD del 03/12 siguió pendiente a través de la recreación de las 09:49 |
-| R3 | (3) Archivo que aparece, conciliación repetida, una copia por versión, un reporte por destinatario | **sin red:** cubierto. **en vivo:** pendiente | **Sin red:** T07, con cierres reales de F4, un reinicio, el posdespacho que aparece y tres ciclos. Las tablas `cierre`, `reporte`, `mensajes`, `aviso` y `cierre_etapa` quedan iguales fila por fila. T06 (`test_3`) compara ahora también las tablas de F4. **En vivo:** V05 ya muestra las huellas de los reportes del 04/12 sin cambio. La pasada con PD20261204 es X01: la espera (`--esperar`) sigue en marcha, solo con GET sobre la pila principal, y cerrará la fila cuando el AMM publique el archivo |
+| R3 | (3) Archivo que aparece, conciliación repetida, una copia por versión, un reporte por destinatario | ambos | **Sin red:** T07, con cierres reales de F4, un reinicio, el posdespacho que aparece y tres ciclos. Las tablas `cierre`, `reporte`, `mensajes`, `aviso` y `cierre_etapa` quedan iguales fila por fila. T06 (`test_3`) compara ahora también las tablas de F4. **En vivo:** V05, pasada final de la espera (`--esperar`, solo GET sobre la pila principal; cerró X01). PD20261204.zip se recibió a las 12:19 del 05/12 con una sola fila (versión 1); la conciliación de 24 h dio MAE 6.326 MW (máx. 46.88 MW); las huellas de los 17 reportes, 44 mensajes y 17 cierres del 04/12 no cambiaron después de dos cierres posteriores, que no volvieron a descargar el archivo. Código 0, 117 consultas GET |
 | R4 | (4) Revisión: versión anterior y sus emisiones consultables | ambos | **Sin red:** T06 (`test_4`) y T11 (`test_c`). **En vivo:** V05 (`version_anterior_consultable`) y V01 (tres versiones del 02/12) |
 | R5 | (5) Mismo DEM SNI en ambas pestañas, API, Excel y reporte, con cambio de jornada y cierre tardío | ambos | **Sin red:** T11 (`test_j`) y T19. **En vivo:** V04 cubre 17 horas sin diferencias, incluidas las 07 y 23 tardías y la columna del día anterior (`pron_prev`) |
 | R6 | Portal con fecha errónea o sin hoja conserva el pendiente | ambos | **Sin red:** T05, T04 y T06 (`test_5`), más el caso de T07. **En vivo:** V06. El AMM sirve `WEB04122026.xlsx` con contenido del 05/12; el archivo queda `pendiente/archivo_invalido` y no hay programa vigente |
@@ -69,11 +69,11 @@ La matriz parte de la investigación de la fase A. Incluye las correcciones de l
 | P4 | Tres predictores por separado en MLflow | ambos | H05 en el `mlflow.db` local y H06 en el MLflow de Compose, que incluye la línea base AMM / mediana. Lo comprueba T02. En el clon limpio de `4eada6e` el registro del servicio `modelos` dice «AMM / mediana: importada» (registro de servicios de la corrida, no versionado) |
 | P5 | Dos LLM por separado; simulado aparte de real | ambos | S02, S03, V12–V17 y T02/T14. El clon limpio de `4eada6e` importó las 12 corridas en «Pulso-Asistente» («12 corridas de evaluación (12 nuevas)» en el registro del servicio `modelos`, no versionado), con los tags `modo`, `ronda` y `conjunto` |
 | P6 | Descarga real con fecha publicada y almacenamiento vacío | en vivo | Igual que R1 (V01 y V09) |
-| P7 | Archivo pendiente que luego aparece | sin red cubierto; en vivo parcial | Igual que R2 y R3. **En vivo:** el PD del 03/12 (V05) apareció a las 12:26 con MAE de conciliación 7.645 MW. Falta el PD del 04/12 (X01) |
+| P7 | Archivo pendiente que luego aparece | ambos | Igual que R2 y R3. **En vivo (V05):** el PD del 03/12 apareció a las 12:26 con MAE de conciliación 7.645 MW, y el del 04/12 a las 12:19 del 05/12 con MAE 6.326 MW (antes, 404 en las pasadas de 08:24 y 08:31) |
 | P8 | Libro inválido | ambos | Igual que R6 |
 | P9 | Revisión | ambos | Igual que R4 |
 | P10 | Reinicio | ambos | **Sin red:** T07 y T11. **En vivo:** V02 (proceso nuevo) y V10 (reinicio de contenedor) |
-| P11 | Posdespacho tardío completa el histórico y preserva el reporte enviado | sin red cubierto; en vivo parcial | **Sin red:** T07: `real_horario(D)` es igual al posdespacho y el pronóstico preliminar de D+7 pasa de `None` a 24 valores, con los reportes intactos. **En vivo:** el 03/12 completó el histórico, pero ese día no tenía reportes. Lo que falta es X01 |
+| P11 | Posdespacho tardío completa el histórico y preserva el reporte enviado | ambos | **Sin red:** T07: `real_horario(D)` es igual al posdespacho y el pronóstico preliminar de D+7 pasa de `None` a 24 valores, con los reportes intactos. **En vivo:** el 03/12 completó el histórico, pero ese día no tenía reportes. El 04/12 sí tenía 17 reportes: su PD completó las 24 horas del histórico sin nulos y los reportes, mensajes y cierres quedaron iguales (V05, cierra X01) |
 | P12 | Fuente inaccesible: limitación y reintento pendiente | ambos | **Sin red:** T05, T12 y T13. **En vivo:** V07. Limitaciones en el §7 |
 | P13 | Simulado separado de la evidencia en vivo | cubierto | El índice y el campo `modo`, ahora también en `lightgbm_auditoria.json`, `sarimax_auditoria.json` y `openrouter_modelos.json`. Excepción: V03, el cotejo de F6 que se conserva sin reescribir. S01 ya lleva `generado`, `commit`, `sin_commit` y `comando`: se regeneró sobre `4eada6e` y `git diff` muestra solo esas 4 líneas agregadas |
 | P14 | Conservar las métricas realmente obtenidas | cubierto | H01 obtiene diferencia 0.0000 en los 29 MAE. Se conservan las rondas v1 y v2 del asistente (V12–V14). `test_e2e_cierre` ya no reescribe su evidencia salvo con `PULSO_EVIDENCIA=1`, y los scripts en vivo aceptan `--salida` con archivos fechados |
@@ -85,7 +85,7 @@ La matriz parte de la investigación de la fase A. Incluye las correcciones de l
 | M1 | Sin información posterior al corte | parcial | T01 (corte 14), T03 (sombra) y H02. Los modelos operativos en los cortes 0, 19 y 23 no tienen prueba propia (§7) |
 | M2 | Integridad del histórico (8,808 h) | cubierto | H01 guarda el sha256 y las 8,808 horas de `historico.csv`; T03 |
 | M3 | MAE de referencia | cubierto | H01: AMM 48.8936 (48.89), Ridge 29.1853 (29.19), SARIMAX preliminar 45.8981 (45.90) y LightGBM mañana con programa 41.7862 (41.79) |
-| O1 | La conciliación no dispara otro WhatsApp | sin red cubierto; en vivo parcial | T07, que controla además el máximo de un mensaje por (tipo, día, hora, destinatario), y T06 (`test_3`). En vivo, V05 ya muestra los 44 mensajes sin cambio; falta X01 |
+| O1 | La conciliación no dispara otro WhatsApp | ambos | T07, que controla además el máximo de un mensaje por (tipo, día, hora, destinatario), y T06 (`test_3`). En vivo (V05), los 44 mensajes del 04/12 siguen iguales después de conciliar su PD y de dos cierres más |
 | O3 / O4 | Aviso anticipado; reporte dentro del margen; «pendiente de selección» | ambos | T08, T11 y los reportes en vivo de V04 |
 | O5 | WhatsApp: simulación, aceptación y entrega | simulado | T08 (`aceptado`, 429→`pendiente`, webhook firmado→`entregado`/`leido`). En vivo solo hay envío simulado (§7) |
 | O6 | Reintento por etapa sin duplicar | ambos | T10, T11 y V02 |
@@ -131,7 +131,7 @@ F7 se repartió en nueve líneas (A–I). Cada una tenía archivos propios y nin
    - incrusta la línea base de los reportes, mensajes y cierres del 04/12;
    - espera el PD del 04/12;
    - comprueba las aceptaciones (2) a (5).
-3. Generó V04, V05 (parcial), V06 y V07.
+3. Generó V04, V05 (parcial hasta la pasada final de las 14:06 del 05/12, que cerró X01), V06 y V07.
 
 **Línea D · Pila desechable desde un clon limpio.**
 1. Escribió `pila_desechable.py`. El script:
@@ -164,7 +164,7 @@ F7 se repartió en nueve líneas (A–I). Cada una tenía archivos propios y nin
    - 5 grupos de resultados o experimentos de MLflow;
    - 6 pendientes.
 2. Comprobó que cada archivo existe y que su `modo` coincide con el índice.
-3. Después del commit de F7 el índice se regeneró con 52 filas: 22 módulos, 22 JSON, 5 grupos de resultados o experimentos de MLflow, la corrida completa de la suite (S04, antes la pendiente X04) y 2 pendientes (X01 y X05). Las pendientes X03 y X06 pasaron a S01, V09 y V10; sus ids no se reutilizan.
+3. Después del commit de F7 el índice se regeneró con 52 filas: 22 módulos, 22 JSON, 5 grupos de resultados o experimentos de MLflow, la corrida completa de la suite (S04, antes la pendiente X04) y 2 pendientes (X01 y X05). Las pendientes X03 y X06 pasaron a S01, V09 y V10; sus ids no se reutilizan. El 05/12 a las 15:14, con la pasada final de la espera, X01 pasó a V05 y quedó una sola pendiente (X05).
 4. Agregó `modo` a `lightgbm_auditoria.json`, `sarimax_auditoria.json` y `openrouter_modelos.json` y a sus generadores, sin cambiar ninguna cifra.
 
 **Línea G · Corredor único e higiene de la prueba de extremo a extremo.**
@@ -337,7 +337,7 @@ python entrenamiento/reproducir.py --rapido
 ```bash
 # En vivo, solo GET sobre la pila en marcha (127.0.0.1:8000)
 python entrenamiento/auditoria/cotejo_salidas.py --dia 2026-12-04 --guardar --salida entrenamiento/auditoria/evidencia_cotejo_salidas_20261204.json
-# X01 (pendiente): espera el PD del 04/12; esta espera está en marcha y cerrará X01 cuando el AMM publique el archivo
+# V05 (cerró X01): espera el PD del 04/12 y escribe la pasada final; el 05/12 terminó a las 14:06 con código 0
 python entrenamiento/auditoria/aceptacion_recuperacion_vivo_2a5.py --esperar --hasta 20:00 --cada 300
 
 # En vivo con base temporal (no toca la pila)
@@ -367,7 +367,7 @@ Para comprobar el índice (que cada archivo existe y que su `modo` coincide), us
 - **¿Cómo saben que conciliar el posdespacho no cambia lo que ya se envió?**
   - `test_aceptacion_recuperacion` cierra horas reales, reinicia, publica el posdespacho y corre tres ciclos. Las tablas de cierre, reporte, mensajes y avisos quedan iguales fila por fila, con un solo mensaje por destinatario.
   - Las mutaciones a propósito (un mensaje duplicado, una cola borrada) hacen fallar la prueba.
-  - En vivo, las huellas de los 17 reportes y 44 mensajes del 04/12 se compararán cuando el AMM publique el PD (X01, pendiente; la espera está en marcha).
+  - En vivo, cuando el AMM publicó el PD del 04/12 (recibido a las 12:19 del 05/12), las huellas de los 17 reportes, 44 mensajes y 17 cierres de ese día quedaron iguales tras la conciliación de 24 h (MAE 6.326 MW) y dos cierres más (V05).
 - **¿Arranca desde un clon limpio?**
   - Sí: `docker compose up -d --build`, sin `.env`. En el clon limpio del commit de F7 (`4eada6e`) todo quedó sano a los 39.7 s con imágenes en caché, el primer cierre corrió al arrancar y MLflow importó la línea base AMM y las 12 evaluaciones del asistente.
   - Lo probamos en una pila desechable con otro nombre de proyecto y otros puertos, y la pila principal no se tocó.

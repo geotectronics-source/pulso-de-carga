@@ -1,27 +1,654 @@
 {
  "modo": "en vivo (GET sobre la pila principal)",
- "generado": "2026-12-05T08:31:39-06:00",
- "commit": "a537acb",
- "comando": ".venv/Scripts/python.exe entrenamiento/auditoria/aceptacion_recuperacion_vivo_2a5.py --ahora",
+ "generado": "2026-12-05T14:06:33-06:00",
+ "commit": "e6d2a76",
+ "sin_commit": [],
+ "comando": ".venv/Scripts/python.exe entrenamiento/auditoria/aceptacion_recuperacion_vivo_2a5.py --esperar --hasta 20:00 --cada 300",
  "base": "http://127.0.0.1:8000",
  "dia": "2026-12-04",
- "inicio": "2026-12-05T08:31:38-06:00",
- "modo_ejecucion": "ahora",
- "hasta": null,
- "cada_s": null,
- "estado": "posdespacho pendiente (aún no publicado o no descargado)",
- "codigo_salida": 2,
+ "inicio": "2026-12-05T09:51:31-06:00",
+ "modo_ejecucion": "esperar",
+ "hasta": "2026-12-05T20:00:00-06:00",
+ "cada_s": 300,
+ "estado": "ok",
+ "codigo_salida": 0,
  "resumen": {
-  "posdespacho_publicado": false,
+  "posdespacho_publicado": true,
   "una_fila_por_version": true,
-  "conciliacion_24h": false,
-  "historia_completada": false,
+  "conciliacion_24h": true,
+  "historia_completada": true,
   "huellas_sin_cambio": true,
   "linea_tiempo_anterior": true,
-  "version_anterior_consultable": true
+  "version_anterior_consultable": true,
+  "ciclos_posteriores": true
  },
- "posdespacho_detectado": null,
- "sondeos": [],
+ "posdespacho_detectado": "2026-12-05T12:21:31-06:00",
+ "sondeos": [
+  {
+   "momento": "2026-12-05T09:51:31-06:00",
+   "posdespacho": false,
+   "cola": [
+    {
+     "tipo": "posdespacho",
+     "estado": "pendiente",
+     "proximo": "2026-12-05T10:00:00-06:00",
+     "ultimo_resultado": "sin_publicacion"
+    }
+   ]
+  },
+  {
+   "momento": "2026-12-05T09:56:31-06:00",
+   "posdespacho": false,
+   "cola": [
+    {
+     "tipo": "posdespacho",
+     "estado": "pendiente",
+     "proximo": "2026-12-05T10:00:00-06:00",
+     "ultimo_resultado": "sin_publicacion"
+    }
+   ]
+  },
+  {
+   "momento": "2026-12-05T10:01:31-06:00",
+   "posdespacho": false,
+   "cola": [
+    {
+     "tipo": "posdespacho",
+     "estado": "pendiente",
+     "proximo": "2026-12-05T10:00:00-06:00",
+     "ultimo_resultado": "sin_publicacion"
+    }
+   ]
+  },
+  {
+   "momento": "2026-12-05T10:06:31-06:00",
+   "posdespacho": false,
+   "cola": [
+    {
+     "tipo": "posdespacho",
+     "estado": "pendiente",
+     "proximo": "2026-12-05T10:09:32-06:00",
+     "ultimo_resultado": "sin_publicacion"
+    }
+   ]
+  },
+  {
+   "momento": "2026-12-05T10:11:31-06:00",
+   "posdespacho": false,
+   "cola": [
+    {
+     "tipo": "posdespacho",
+     "estado": "pendiente",
+     "proximo": "2026-12-05T10:19:33-06:00",
+     "ultimo_resultado": "sin_publicacion"
+    }
+   ]
+  },
+  {
+   "momento": "2026-12-05T10:16:31-06:00",
+   "posdespacho": false,
+   "cola": [
+    {
+     "tipo": "posdespacho",
+     "estado": "pendiente",
+     "proximo": "2026-12-05T10:19:33-06:00",
+     "ultimo_resultado": "sin_publicacion"
+    }
+   ]
+  },
+  {
+   "momento": "2026-12-05T10:21:31-06:00",
+   "posdespacho": false,
+   "cola": [
+    {
+     "tipo": "posdespacho",
+     "estado": "pendiente",
+     "proximo": "2026-12-05T10:39:35-06:00",
+     "ultimo_resultado": "sin_publicacion"
+    }
+   ]
+  },
+  {
+   "momento": "2026-12-05T10:26:31-06:00",
+   "posdespacho": false,
+   "cola": [
+    {
+     "tipo": "posdespacho",
+     "estado": "pendiente",
+     "proximo": "2026-12-05T10:39:35-06:00",
+     "ultimo_resultado": "sin_publicacion"
+    }
+   ]
+  },
+  {
+   "momento": "2026-12-05T10:31:31-06:00",
+   "posdespacho": false,
+   "cola": [
+    {
+     "tipo": "posdespacho",
+     "estado": "pendiente",
+     "proximo": "2026-12-05T10:39:35-06:00",
+     "ultimo_resultado": "sin_publicacion"
+    }
+   ]
+  },
+  {
+   "momento": "2026-12-05T10:36:31-06:00",
+   "posdespacho": false,
+   "cola": [
+    {
+     "tipo": "posdespacho",
+     "estado": "pendiente",
+     "proximo": "2026-12-05T10:39:35-06:00",
+     "ultimo_resultado": "sin_publicacion"
+    }
+   ]
+  },
+  {
+   "momento": "2026-12-05T10:41:31-06:00",
+   "posdespacho": false,
+   "cola": [
+    {
+     "tipo": "posdespacho",
+     "estado": "pendiente",
+     "proximo": "2026-12-05T11:19:37-06:00",
+     "ultimo_resultado": "sin_publicacion"
+    }
+   ]
+  },
+  {
+   "momento": "2026-12-05T10:46:31-06:00",
+   "posdespacho": false,
+   "cola": [
+    {
+     "tipo": "posdespacho",
+     "estado": "pendiente",
+     "proximo": "2026-12-05T11:19:37-06:00",
+     "ultimo_resultado": "sin_publicacion"
+    }
+   ]
+  },
+  {
+   "momento": "2026-12-05T10:51:31-06:00",
+   "posdespacho": false,
+   "cola": [
+    {
+     "tipo": "posdespacho",
+     "estado": "pendiente",
+     "proximo": "2026-12-05T11:19:37-06:00",
+     "ultimo_resultado": "sin_publicacion"
+    }
+   ]
+  },
+  {
+   "momento": "2026-12-05T10:56:31-06:00",
+   "posdespacho": false,
+   "cola": [
+    {
+     "tipo": "posdespacho",
+     "estado": "pendiente",
+     "proximo": "2026-12-05T11:19:37-06:00",
+     "ultimo_resultado": "sin_publicacion"
+    }
+   ]
+  },
+  {
+   "momento": "2026-12-05T11:01:31-06:00",
+   "posdespacho": false,
+   "cola": [
+    {
+     "tipo": "posdespacho",
+     "estado": "pendiente",
+     "proximo": "2026-12-05T11:19:37-06:00",
+     "ultimo_resultado": "sin_publicacion"
+    }
+   ]
+  },
+  {
+   "momento": "2026-12-05T11:06:31-06:00",
+   "posdespacho": false,
+   "cola": [
+    {
+     "tipo": "posdespacho",
+     "estado": "pendiente",
+     "proximo": "2026-12-05T11:19:37-06:00",
+     "ultimo_resultado": "sin_publicacion"
+    }
+   ]
+  },
+  {
+   "momento": "2026-12-05T11:11:31-06:00",
+   "posdespacho": false,
+   "cola": [
+    {
+     "tipo": "posdespacho",
+     "estado": "pendiente",
+     "proximo": "2026-12-05T11:19:37-06:00",
+     "ultimo_resultado": "sin_publicacion"
+    }
+   ]
+  },
+  {
+   "momento": "2026-12-05T11:16:31-06:00",
+   "posdespacho": false,
+   "cola": [
+    {
+     "tipo": "posdespacho",
+     "estado": "pendiente",
+     "proximo": "2026-12-05T11:19:37-06:00",
+     "ultimo_resultado": "sin_publicacion"
+    }
+   ]
+  },
+  {
+   "momento": "2026-12-05T11:21:31-06:00",
+   "posdespacho": false,
+   "cola": [
+    {
+     "tipo": "posdespacho",
+     "estado": "pendiente",
+     "proximo": "2026-12-05T12:19:41-06:00",
+     "ultimo_resultado": "sin_publicacion"
+    }
+   ]
+  },
+  {
+   "momento": "2026-12-05T11:26:31-06:00",
+   "posdespacho": false,
+   "cola": [
+    {
+     "tipo": "posdespacho",
+     "estado": "pendiente",
+     "proximo": "2026-12-05T12:19:41-06:00",
+     "ultimo_resultado": "sin_publicacion"
+    }
+   ]
+  },
+  {
+   "momento": "2026-12-05T11:31:31-06:00",
+   "posdespacho": false,
+   "cola": [
+    {
+     "tipo": "posdespacho",
+     "estado": "pendiente",
+     "proximo": "2026-12-05T12:19:41-06:00",
+     "ultimo_resultado": "sin_publicacion"
+    }
+   ]
+  },
+  {
+   "momento": "2026-12-05T11:36:31-06:00",
+   "posdespacho": false,
+   "cola": [
+    {
+     "tipo": "posdespacho",
+     "estado": "pendiente",
+     "proximo": "2026-12-05T12:19:41-06:00",
+     "ultimo_resultado": "sin_publicacion"
+    }
+   ]
+  },
+  {
+   "momento": "2026-12-05T11:41:31-06:00",
+   "posdespacho": false,
+   "cola": [
+    {
+     "tipo": "posdespacho",
+     "estado": "pendiente",
+     "proximo": "2026-12-05T12:19:41-06:00",
+     "ultimo_resultado": "sin_publicacion"
+    }
+   ]
+  },
+  {
+   "momento": "2026-12-05T11:46:31-06:00",
+   "posdespacho": false,
+   "cola": [
+    {
+     "tipo": "posdespacho",
+     "estado": "pendiente",
+     "proximo": "2026-12-05T12:19:41-06:00",
+     "ultimo_resultado": "sin_publicacion"
+    }
+   ]
+  },
+  {
+   "momento": "2026-12-05T11:51:31-06:00",
+   "posdespacho": false,
+   "cola": [
+    {
+     "tipo": "posdespacho",
+     "estado": "pendiente",
+     "proximo": "2026-12-05T12:19:41-06:00",
+     "ultimo_resultado": "sin_publicacion"
+    }
+   ]
+  },
+  {
+   "momento": "2026-12-05T11:56:31-06:00",
+   "posdespacho": false,
+   "cola": [
+    {
+     "tipo": "posdespacho",
+     "estado": "pendiente",
+     "proximo": "2026-12-05T12:19:41-06:00",
+     "ultimo_resultado": "sin_publicacion"
+    }
+   ]
+  },
+  {
+   "momento": "2026-12-05T12:01:31-06:00",
+   "posdespacho": false,
+   "cola": [
+    {
+     "tipo": "posdespacho",
+     "estado": "pendiente",
+     "proximo": "2026-12-05T12:19:41-06:00",
+     "ultimo_resultado": "sin_publicacion"
+    }
+   ]
+  },
+  {
+   "momento": "2026-12-05T12:06:31-06:00",
+   "posdespacho": false,
+   "cola": [
+    {
+     "tipo": "posdespacho",
+     "estado": "pendiente",
+     "proximo": "2026-12-05T12:19:41-06:00",
+     "ultimo_resultado": "sin_publicacion"
+    }
+   ]
+  },
+  {
+   "momento": "2026-12-05T12:11:31-06:00",
+   "posdespacho": false,
+   "cola": [
+    {
+     "tipo": "posdespacho",
+     "estado": "pendiente",
+     "proximo": "2026-12-05T12:19:41-06:00",
+     "ultimo_resultado": "sin_publicacion"
+    }
+   ]
+  },
+  {
+   "momento": "2026-12-05T12:16:31-06:00",
+   "posdespacho": false,
+   "cola": [
+    {
+     "tipo": "posdespacho",
+     "estado": "pendiente",
+     "proximo": "2026-12-05T12:19:41-06:00",
+     "ultimo_resultado": "sin_publicacion"
+    }
+   ]
+  },
+  {
+   "momento": "2026-12-05T12:21:31-06:00",
+   "posdespacho": true,
+   "cola": [
+    {
+     "tipo": "posdespacho",
+     "estado": "vigilando",
+     "proximo": "2026-12-06T12:19:47-06:00",
+     "ultimo_resultado": "ok"
+    }
+   ]
+  },
+  {
+   "momento": "2026-12-05T12:26:31-06:00",
+   "posdespacho": true,
+   "cola": [
+    {
+     "tipo": "posdespacho",
+     "estado": "vigilando",
+     "proximo": "2026-12-06T12:19:47-06:00",
+     "ultimo_resultado": "ok"
+    }
+   ]
+  },
+  {
+   "momento": "2026-12-05T12:31:31-06:00",
+   "posdespacho": true,
+   "cola": [
+    {
+     "tipo": "posdespacho",
+     "estado": "vigilando",
+     "proximo": "2026-12-06T12:19:47-06:00",
+     "ultimo_resultado": "ok"
+    }
+   ]
+  },
+  {
+   "momento": "2026-12-05T12:36:31-06:00",
+   "posdespacho": true,
+   "cola": [
+    {
+     "tipo": "posdespacho",
+     "estado": "vigilando",
+     "proximo": "2026-12-06T12:19:47-06:00",
+     "ultimo_resultado": "ok"
+    }
+   ]
+  },
+  {
+   "momento": "2026-12-05T12:41:31-06:00",
+   "posdespacho": true,
+   "cola": [
+    {
+     "tipo": "posdespacho",
+     "estado": "vigilando",
+     "proximo": "2026-12-06T12:19:47-06:00",
+     "ultimo_resultado": "ok"
+    }
+   ]
+  },
+  {
+   "momento": "2026-12-05T12:46:32-06:00",
+   "posdespacho": true,
+   "cola": [
+    {
+     "tipo": "posdespacho",
+     "estado": "vigilando",
+     "proximo": "2026-12-06T12:19:47-06:00",
+     "ultimo_resultado": "ok"
+    }
+   ]
+  },
+  {
+   "momento": "2026-12-05T12:51:32-06:00",
+   "posdespacho": true,
+   "cola": [
+    {
+     "tipo": "posdespacho",
+     "estado": "vigilando",
+     "proximo": "2026-12-06T12:19:47-06:00",
+     "ultimo_resultado": "ok"
+    }
+   ]
+  },
+  {
+   "momento": "2026-12-05T12:56:32-06:00",
+   "posdespacho": true,
+   "cola": [
+    {
+     "tipo": "posdespacho",
+     "estado": "vigilando",
+     "proximo": "2026-12-06T12:19:47-06:00",
+     "ultimo_resultado": "ok"
+    }
+   ]
+  },
+  {
+   "momento": "2026-12-05T13:01:32-06:00",
+   "posdespacho": true,
+   "cola": [
+    {
+     "tipo": "posdespacho",
+     "estado": "vigilando",
+     "proximo": "2026-12-06T12:19:47-06:00",
+     "ultimo_resultado": "ok"
+    }
+   ]
+  },
+  {
+   "momento": "2026-12-05T13:06:32-06:00",
+   "posdespacho": true,
+   "cola": [
+    {
+     "tipo": "posdespacho",
+     "estado": "vigilando",
+     "proximo": "2026-12-06T12:19:47-06:00",
+     "ultimo_resultado": "ok"
+    }
+   ]
+  },
+  {
+   "momento": "2026-12-05T13:11:32-06:00",
+   "posdespacho": true,
+   "cola": [
+    {
+     "tipo": "posdespacho",
+     "estado": "vigilando",
+     "proximo": "2026-12-06T12:19:47-06:00",
+     "ultimo_resultado": "ok"
+    }
+   ]
+  },
+  {
+   "momento": "2026-12-05T13:16:32-06:00",
+   "posdespacho": true,
+   "cola": [
+    {
+     "tipo": "posdespacho",
+     "estado": "vigilando",
+     "proximo": "2026-12-06T12:19:47-06:00",
+     "ultimo_resultado": "ok"
+    }
+   ]
+  },
+  {
+   "momento": "2026-12-05T13:21:32-06:00",
+   "posdespacho": true,
+   "cola": [
+    {
+     "tipo": "posdespacho",
+     "estado": "vigilando",
+     "proximo": "2026-12-06T12:19:47-06:00",
+     "ultimo_resultado": "ok"
+    }
+   ]
+  },
+  {
+   "momento": "2026-12-05T13:26:32-06:00",
+   "posdespacho": true,
+   "cola": [
+    {
+     "tipo": "posdespacho",
+     "estado": "vigilando",
+     "proximo": "2026-12-06T12:19:47-06:00",
+     "ultimo_resultado": "ok"
+    }
+   ]
+  },
+  {
+   "momento": "2026-12-05T13:31:32-06:00",
+   "posdespacho": true,
+   "cola": [
+    {
+     "tipo": "posdespacho",
+     "estado": "vigilando",
+     "proximo": "2026-12-06T12:19:47-06:00",
+     "ultimo_resultado": "ok"
+    }
+   ]
+  },
+  {
+   "momento": "2026-12-05T13:36:32-06:00",
+   "posdespacho": true,
+   "cola": [
+    {
+     "tipo": "posdespacho",
+     "estado": "vigilando",
+     "proximo": "2026-12-06T12:19:47-06:00",
+     "ultimo_resultado": "ok"
+    }
+   ]
+  },
+  {
+   "momento": "2026-12-05T13:41:32-06:00",
+   "posdespacho": true,
+   "cola": [
+    {
+     "tipo": "posdespacho",
+     "estado": "vigilando",
+     "proximo": "2026-12-06T12:19:47-06:00",
+     "ultimo_resultado": "ok"
+    }
+   ]
+  },
+  {
+   "momento": "2026-12-05T13:46:32-06:00",
+   "posdespacho": true,
+   "cola": [
+    {
+     "tipo": "posdespacho",
+     "estado": "vigilando",
+     "proximo": "2026-12-06T12:19:47-06:00",
+     "ultimo_resultado": "ok"
+    }
+   ]
+  },
+  {
+   "momento": "2026-12-05T13:51:32-06:00",
+   "posdespacho": true,
+   "cola": [
+    {
+     "tipo": "posdespacho",
+     "estado": "vigilando",
+     "proximo": "2026-12-06T12:19:47-06:00",
+     "ultimo_resultado": "ok"
+    }
+   ]
+  },
+  {
+   "momento": "2026-12-05T13:56:32-06:00",
+   "posdespacho": true,
+   "cola": [
+    {
+     "tipo": "posdespacho",
+     "estado": "vigilando",
+     "proximo": "2026-12-06T12:19:47-06:00",
+     "ultimo_resultado": "ok"
+    }
+   ]
+  },
+  {
+   "momento": "2026-12-05T14:01:32-06:00",
+   "posdespacho": true,
+   "cola": [
+    {
+     "tipo": "posdespacho",
+     "estado": "vigilando",
+     "proximo": "2026-12-06T12:19:47-06:00",
+     "ultimo_resultado": "ok"
+    }
+   ]
+  },
+  {
+   "momento": "2026-12-05T14:06:32-06:00",
+   "posdespacho": true,
+   "cola": [
+    {
+     "tipo": "posdespacho",
+     "estado": "vigilando",
+     "proximo": "2026-12-06T12:19:47-06:00",
+     "ultimo_resultado": "ok"
+    }
+   ]
+  }
+ ],
  "contenedores": {
   "disponible": true,
   "contenedores": {
@@ -58,18 +685,32 @@
  },
  "comprobaciones": {
   "posdespacho_publicado": {
-   "ok": false,
-   "posdespacho": [],
+   "ok": true,
+   "posdespacho": [
+    {
+     "id": 9,
+     "tipo": "posdespacho",
+     "nombre": "PD20261204.zip",
+     "clase": "posdespacho",
+     "version": 1,
+     "sha256": "e7712e03a523e6436656f75c0ebea1cbd2b18dec8f27ed7036b72c2925a56416",
+     "bytes": 503716,
+     "last_modified": "Sat, 05 Dec 2026 18:00:03 GMT",
+     "primera_recepcion": "2026-12-05T12:19:47-06:00",
+     "consultado": "2026-12-05T12:19:47-06:00",
+     "vigente": true
+    }
+   ],
    "cola": [
     {
      "tipo": "posdespacho",
      "fecha": "2026-12-04",
-     "estado": "pendiente",
+     "estado": "vigilando",
      "intentos": 0,
-     "proximo": "2026-12-05T10:00:00-06:00",
-     "ultimo_resultado": "sin_publicacion",
-     "mensaje": "el AMM aún no publica PD20261204.zip (HTTP 404)",
-     "actualizado": "2026-12-05T00:03:35-06:00",
+     "proximo": "2026-12-06T12:19:47-06:00",
+     "ultimo_resultado": "ok",
+     "mensaje": "PD20261204.zip versión 1 (nueva)",
+     "actualizado": "2026-12-05T12:19:47-06:00",
      "origen": "ciclo",
      "url": "https://www.amm.org.gt/pdfs2/post_despacho/POSDESPACHO_DIARIO/2026/12_DICIEMBRE/PD20261204.zip",
      "falta": null
@@ -90,6 +731,42 @@
    ],
    "ultimos_intentos": [
     {
+     "consultado": "2026-12-05T12:19:47-06:00",
+     "resultado": "ok",
+     "http_status": null,
+     "origen": "ciclo"
+    },
+    {
+     "consultado": "2026-12-05T11:19:41-06:00",
+     "resultado": "sin_publicacion",
+     "http_status": 404,
+     "origen": "ciclo"
+    },
+    {
+     "consultado": "2026-12-05T10:39:37-06:00",
+     "resultado": "sin_publicacion",
+     "http_status": 404,
+     "origen": "ciclo"
+    },
+    {
+     "consultado": "2026-12-05T10:19:35-06:00",
+     "resultado": "sin_publicacion",
+     "http_status": 404,
+     "origen": "ciclo"
+    },
+    {
+     "consultado": "2026-12-05T10:09:33-06:00",
+     "resultado": "sin_publicacion",
+     "http_status": 404,
+     "origen": "ciclo"
+    },
+    {
+     "consultado": "2026-12-05T10:04:32-06:00",
+     "resultado": "sin_publicacion",
+     "http_status": 404,
+     "origen": "ciclo"
+    },
+    {
      "consultado": "2026-12-05T00:03:35-06:00",
      "resultado": "sin_publicacion",
      "http_status": 404,
@@ -100,6 +777,19 @@
   "una_fila_por_version": {
    "ok": true,
    "filas": [
+    {
+     "id": 9,
+     "tipo": "posdespacho",
+     "nombre": "PD20261204.zip",
+     "clase": "posdespacho",
+     "version": 1,
+     "sha256": "e7712e03a523e6436656f75c0ebea1cbd2b18dec8f27ed7036b72c2925a56416",
+     "bytes": 503716,
+     "last_modified": "Sat, 05 Dec 2026 18:00:03 GMT",
+     "primera_recepcion": "2026-12-05T12:19:47-06:00",
+     "consultado": "2026-12-05T12:19:47-06:00",
+     "vigente": true
+    },
     {
      "id": 1,
      "tipo": "programa",
@@ -143,26 +833,240 @@
    "duplicadas_por_version": [],
    "duplicadas_por_sha256": [],
    "filas_linea_base_alteradas": [],
-   "ids_al_detectar": null,
+   "ids_al_detectar": [
+    1,
+    2,
+    3,
+    9
+   ],
    "ids_ahora": [
     1,
     2,
-    3
+    3,
+    9
    ],
-   "filas_nuevas_tras_ciclos": null
+   "filas_nuevas_tras_ciclos": []
   },
   "conciliacion_24h": {
-   "ok": false,
-   "motivo": "sin posdespacho",
-   "respuesta": {
-    "fecha": "2026-12-04",
-    "definicion": "diferencia = posdespacho − DEM SNI observado (MW)",
-    "versiones": []
-   }
+   "ok": true,
+   "definicion": "diferencia = posdespacho − DEM SNI observado (MW)",
+   "versiones": [
+    {
+     "nombre": "PD20261204.zip",
+     "version": 1,
+     "sha256_posdespacho": "e7712e03a523e6436656f75c0ebea1cbd2b18dec8f27ed7036b72c2925a56416",
+     "primera_recepcion": "2026-12-05T12:19:47-06:00",
+     "horas": 24,
+     "horas_observadas": 24,
+     "mae_mw": 6.326,
+     "max_abs_mw": 46.88
+    }
+   ],
+   "horas": [
+    {
+     "hora": 0,
+     "observado_dem_sni": 1550.36,
+     "posdespacho": 1550.36,
+     "diferencia": 0.0,
+     "fuente": "operation_day"
+    },
+    {
+     "hora": 1,
+     "observado_dem_sni": 1487.74,
+     "posdespacho": 1487.74,
+     "diferencia": 0.0,
+     "fuente": "operation_day"
+    },
+    {
+     "hora": 2,
+     "observado_dem_sni": 1445.63,
+     "posdespacho": 1445.63,
+     "diferencia": 0.0,
+     "fuente": "operation_day"
+    },
+    {
+     "hora": 3,
+     "observado_dem_sni": 1464.6,
+     "posdespacho": 1464.6,
+     "diferencia": 0.0,
+     "fuente": "operation_day"
+    },
+    {
+     "hora": 4,
+     "observado_dem_sni": 1537.25,
+     "posdespacho": 1537.25,
+     "diferencia": 0.0,
+     "fuente": "operation_day"
+    },
+    {
+     "hora": 5,
+     "observado_dem_sni": 1680.7,
+     "posdespacho": 1680.7,
+     "diferencia": 0.0,
+     "fuente": "operation_day"
+    },
+    {
+     "hora": 6,
+     "observado_dem_sni": 1782.25,
+     "posdespacho": 1782.25,
+     "diferencia": 0.0,
+     "fuente": "operation_day"
+    },
+    {
+     "hora": 7,
+     "observado_dem_sni": 1837.73,
+     "posdespacho": 1837.73,
+     "diferencia": 0.0,
+     "fuente": "operation_day"
+    },
+    {
+     "hora": 8,
+     "observado_dem_sni": 1882.67,
+     "posdespacho": 1882.6700000000003,
+     "diferencia": 0.0,
+     "fuente": "operation_day"
+    },
+    {
+     "hora": 9,
+     "observado_dem_sni": 1908.05,
+     "posdespacho": 1908.05,
+     "diferencia": 0.0,
+     "fuente": "operation_day"
+    },
+    {
+     "hora": 10,
+     "observado_dem_sni": 1953.76,
+     "posdespacho": 1927.3025,
+     "diferencia": -26.4575,
+     "fuente": "operation_day"
+    },
+    {
+     "hora": 11,
+     "observado_dem_sni": 1991.12,
+     "posdespacho": 1964.59,
+     "diferencia": -26.53,
+     "fuente": "operation_day"
+    },
+    {
+     "hora": 12,
+     "observado_dem_sni": 1996.39,
+     "posdespacho": 1992.1575,
+     "diferencia": -4.2325,
+     "fuente": "operation_day"
+    },
+    {
+     "hora": 13,
+     "observado_dem_sni": 2050.49,
+     "posdespacho": 2050.49,
+     "diferencia": 0.0,
+     "fuente": "operation_day"
+    },
+    {
+     "hora": 14,
+     "observado_dem_sni": 2107.7,
+     "posdespacho": 2107.7,
+     "diferencia": 0.0,
+     "fuente": "operation_day"
+    },
+    {
+     "hora": 15,
+     "observado_dem_sni": 2203.97,
+     "posdespacho": 2203.97,
+     "diferencia": 0.0,
+     "fuente": "operation_day"
+    },
+    {
+     "hora": 16,
+     "observado_dem_sni": 2191.96,
+     "posdespacho": 2191.96,
+     "diferencia": 0.0,
+     "fuente": "operation_day"
+    },
+    {
+     "hora": 17,
+     "observado_dem_sni": 2320.93,
+     "posdespacho": 2320.93,
+     "diferencia": 0.0,
+     "fuente": "operation_day"
+    },
+    {
+     "hora": 18,
+     "observado_dem_sni": 2342.3,
+     "posdespacho": 2331.2299999999996,
+     "diferencia": -11.07,
+     "fuente": "operation_day"
+    },
+    {
+     "hora": 19,
+     "observado_dem_sni": 2313.63,
+     "posdespacho": 2276.97,
+     "diferencia": -36.66,
+     "fuente": "operation_day"
+    },
+    {
+     "hora": 20,
+     "observado_dem_sni": 2229.46,
+     "posdespacho": 2182.58,
+     "diferencia": -46.88,
+     "fuente": "operation_day"
+    },
+    {
+     "hora": 21,
+     "observado_dem_sni": 1938.86,
+     "posdespacho": 1938.86,
+     "diferencia": 0.0,
+     "fuente": "operation_day"
+    },
+    {
+     "hora": 22,
+     "observado_dem_sni": 1821.39,
+     "posdespacho": 1821.39,
+     "diferencia": 0.0,
+     "fuente": "operation_day"
+    },
+    {
+     "hora": 23,
+     "observado_dem_sni": 1634.08,
+     "posdespacho": 1634.0799999999997,
+     "diferencia": 0.0,
+     "fuente": "operation_day"
+    }
+   ]
   },
   "historia_completada": {
-   "ok": false,
-   "motivo": "sin posdespacho"
+   "ok": true,
+   "fuente": "/api/amm/archivos lectura.horas del posdespacho vigente (amm_recuperacion.real_amm: respaldo de la serie real cuando history_actual.json no tiene la fecha)",
+   "horas": 24,
+   "sin_nulos": true,
+   "coincide_con_conciliacion": true,
+   "columna": 160,
+   "n_intervalos": 42,
+   "serie_mw": [
+    1550.36,
+    1487.74,
+    1445.63,
+    1464.6,
+    1537.25,
+    1680.7,
+    1782.25,
+    1837.73,
+    1882.6700000000003,
+    1908.05,
+    1927.3025,
+    1964.59,
+    1992.1575,
+    2050.49,
+    2107.7,
+    2203.97,
+    2191.96,
+    2320.93,
+    2331.2299999999996,
+    2276.97,
+    2182.58,
+    1938.86,
+    1821.39,
+    1634.0799999999997
+   ]
   },
   "huellas_sin_cambio": {
    "ok": true,
@@ -351,6 +1255,13 @@
      "http_status": null,
      "origen": "ciclo",
      "mensaje": "PD20261203.zip versión 1 (nueva)"
+    },
+    {
+     "consultado": "2026-12-05T12:29:49-06:00",
+     "resultado": "ok",
+     "http_status": null,
+     "origen": "ciclo",
+     "mensaje": "PD20261203.zip versión 1 (sin cambios)"
     }
    ],
    "n_404_antes_del_reinicio": 1,
@@ -367,7 +1278,7 @@
      "bytes": 741502,
      "last_modified": "Fri, 04 Dec 2026 18:00:03 GMT",
      "primera_recepcion": "2026-12-04T12:26:28-06:00",
-     "consultado": "2026-12-04T12:26:28-06:00",
+     "consultado": "2026-12-05T12:29:49-06:00",
      "vigente": true
     }
    ],
@@ -377,10 +1288,10 @@
      "fecha": "2026-12-03",
      "estado": "vigilando",
      "intentos": 0,
-     "proximo": "2026-12-05T12:26:28-06:00",
+     "proximo": "2026-12-06T12:29:49-06:00",
      "ultimo_resultado": "ok",
-     "mensaje": "PD20261203.zip versión 1 (nueva)",
-     "actualizado": "2026-12-04T12:26:28-06:00",
+     "mensaje": "PD20261203.zip versión 1 (sin cambios)",
+     "actualizado": "2026-12-05T12:29:49-06:00",
      "origen": "arranque",
      "url": "https://www.amm.org.gt/pdfs2/post_despacho/POSDESPACHO_DIARIO/2026/12_DICIEMBRE/PD20261203.zip",
      "falta": null
@@ -521,14 +1432,50 @@
      "emitido": "2026-12-04T09:49:53-06:00"
     }
    ]
+  },
+  "ciclos_posteriores": {
+   "ok": true,
+   "primera_recepcion": "2026-12-05T12:19:47-06:00",
+   "ciclos": [
+    {
+     "cierre": "2026-12-05T12",
+     "recuperar": "2026-12-05T13:05:02-06:00",
+     "procesados": 0,
+     "descargados": 0,
+     "nuevas_versiones": []
+    },
+    {
+     "cierre": "2026-12-05T13",
+     "recuperar": "2026-12-05T14:05:01-06:00",
+     "procesados": 0,
+     "descargados": 0,
+     "nuevas_versiones": []
+    }
+   ],
+   "descarga_en_cierre": null
   }
  },
- "consultas": 24,
+ "consultas": 117,
  "consultas_no_200": [],
  "pasadas": [
   {
    "generado": "2026-12-05T08:24:54-06:00",
    "comando": ".venv/Scripts/python.exe entrenamiento/auditoria/aceptacion_recuperacion_vivo_2a5.py --ahora --linea-base <temporal>/antes_pd_20261204.json",
+   "estado": "posdespacho pendiente (aún no publicado o no descargado)",
+   "codigo_salida": 2,
+   "resumen": {
+    "posdespacho_publicado": false,
+    "una_fila_por_version": true,
+    "conciliacion_24h": false,
+    "historia_completada": false,
+    "huellas_sin_cambio": true,
+    "linea_tiempo_anterior": true,
+    "version_anterior_consultable": true
+   }
+  },
+  {
+   "generado": "2026-12-05T08:31:39-06:00",
+   "comando": ".venv/Scripts/python.exe entrenamiento/auditoria/aceptacion_recuperacion_vivo_2a5.py --ahora",
    "estado": "posdespacho pendiente (aún no publicado o no descargado)",
    "codigo_salida": 2,
    "resumen": {

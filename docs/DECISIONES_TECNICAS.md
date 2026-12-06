@@ -173,3 +173,37 @@ Usuario ──► FastAPI «pulso» (8000) ◄── GET ── MCP (8001) ◄�
              └── SQLite (volumen mediciones)
 Todo empaquetado con Docker Compose; código, datos de entrenamiento, pesos y evidencia versionados con Git.
 ```
+
+## 4. Dónde se guardan los datos del AMM (programa y posdespacho)
+
+Pulso guarda **cada versión publicada** del programa de despacho diario y del posdespacho, y nunca sobrescribe una anterior. Lo hace `amm_recuperacion.py` (F3), y todo vive en el volumen Docker `mediciones`, montado en `/app/data`, así que sobrevive a reinicios y reconstrucciones.
+
+| Qué | Dónde | Contenido |
+|---|---|---|
+| Archivo original, byte a byte | `data/amm/<tipo>/<fecha>/<huella>_<nombre>` (p. ej. `data/amm/programa/2026-12-05/d3b5f424e0c1_WEB05122026V1.xlsx`, `data/amm/posdespacho/2026-12-04/6f104bd05161_PD20261204.zip`) | El libro `.xlsx` del programa (original, V y R) o el `.zip` del posdespacho, tal como lo sirvió el AMM |
+| Catálogo de versiones | Tabla `amm_archivo` de `data/pulso.db` (SQLite) | Una fila por versión: tipo, fecha, nombre, clase (`original`, `V`, `R`) y número; URL de origen; huella **SHA-256**; tamaño, `Last-Modified` y `ETag`; hora de consulta y de **primera recepción**; lectura ya procesada (24 h de DEM/Local del programa o Demanda SNI del posdespacho). Clave única (tipo, fecha, sha256): una misma versión se guarda una sola vez |
+| Cola de búsqueda | Tabla `amm_cola` | Estado por (tipo, fecha): pendiente, vigilando o completo, con intentos y próximo intento; persiste entre reinicios |
+| Bitácora de intentos | Tabla `amm_intento` | Cada consulta al AMM con su URL, resultado y código HTTP |
+| Conciliación | Tabla `amm_conciliacion` | Cada versión del posdespacho frente al DEM SNI observado, hora por hora (diferencia = posdespacho − observado) |
+| Programa con que se evaluó cada hora | Tabla `cierre` | Al cerrar la hora se congelan el archivo, la versión y los valores del programa (y el DEM SNI real). Un disparador de SQLite impide modificarlo o borrarlo |
+
+**Reglas.**
+
+- **Programa vigente** de un día = el original o la V más alta. Los redespachos R se guardan aparte y no cambian el vigente.
+- **Posdespacho:** el AMM lo publica hacia el mediodía de D+1 y puede republicarlo hasta D+10. Una republicación con otra huella es una versión nueva, y se usa la más reciente. La cola deja de vigilar un día en su consulta de D+11.
+- **Una versión nueva no reescribe el pasado:** los cierres, reportes y mensajes ya enviados conservan el programa con que se evaluaron; la versión anterior y sus emisiones siguen consultables.
+
+**Consulta (solo lectura).**
+
+- `GET /api/amm/archivos/{fecha}`: todas las versiones del día, cuál es la vigente y el estado de la cola.
+- `GET /api/amm/archivo/{id}`: el archivo crudo.
+- `GET /api/amm/conciliacion/{fecha}`: el posdespacho frente al DEM SNI.
+- El panel «Recuperación del AMM» de la pestaña Operación muestra lo mismo.
+
+**Límites y relación con Git y DVC.**
+
+- El almacén empieza cuando arranca la recuperación en vivo; en esta instalación, el 03/12/2026.
+- Los días anteriores están consolidados en `historico.csv` (programa vigente y posdespacho hora por hora), que sí está en Git. Sus libros originales del AMM no están en el almacén.
+- `data/` queda fuera de Git a propósito: son datos de operación que crecen cada día, y los libros pesan varios MB cada uno.
+- Su integridad la dan las huellas SHA-256 del catálogo. Versionarlos con DVC y un remoto es la mejora futura señalada en §2.2.
+- Para reproducir desde un clon limpio no hacen falta: con el almacén vacío, Pulso vuelve a descargar del AMM los últimos 35 días publicados (aceptación R1, evidencia V01).

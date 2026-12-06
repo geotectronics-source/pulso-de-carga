@@ -1,0 +1,629 @@
+{
+ "prueba": "Reinicio real (aceptación 2), persistencia de la UMD (A6) y LLM apagado (O12/O13) sobre la pila desechable (F7)",
+ "modo": "en vivo (pila desechable, clon limpio, WhatsApp simulado)",
+ "generado": "2026-12-05T18:29:12-06:00",
+ "commit": "b81b223",
+ "sin_commit": [],
+ "comando": "python entrenamiento/auditoria/pila_desechable.py --carpeta <carpeta temporal nueva> --proyecto pulso-f8 --puertos 200 --esperar-cierre auto",
+ "proyecto": "pulso-f8",
+ "puertos": {
+  "mlflow": 5200,
+  "pulso": 8200,
+  "mcp": 8201,
+  "entrenador": 8202,
+  "airflow": 8280
+ },
+ "plan_de_cierre": {
+  "proximo_hh05": "2026-12-05T19:05:00-06:00",
+  "minutos_faltantes": 34.8,
+  "esperar": false
+ },
+ "umd": {
+  "marcas": [
+   {
+    "papel": "ultima_cerrada",
+    "dia": "2026-12-05",
+    "hora": 17,
+    "archivo": "WEB05122026V1.xlsx",
+    "posicion": 163,
+    "nemo": "MAG-B1",
+    "put_status": 200,
+    "put_respuesta": {
+     "hour": 17,
+     "file": "WEB05122026V1.xlsx",
+     "position": 163,
+     "nemo": "MAG-B1",
+     "marked": "2026-12-05T18:30:11-06:00"
+    }
+   }
+  ],
+  "put_host_ajeno_status": 403
+ },
+ "reinicio": {
+  "archivo_pendiente_elegido": {
+   "tipo": "programa",
+   "fecha": "2026-12-06",
+   "estado": "pendiente",
+   "intentos": 1,
+   "origen": "arranque",
+   "ultimo_resultado": "sin_publicacion",
+   "mensaje": "el AMM aún no lista un programa para 06/12/2026",
+   "actualizado": "2026-12-05T18:29:31-06:00",
+   "proximo": "2026-12-05T18:34:31-06:00"
+  },
+  "cola_antes": {
+   "status": 200,
+   "activo": true,
+   "resumen": {
+    "completo": 1,
+    "pendiente": 2,
+    "vigilando": 3
+   },
+   "cola": [
+    {
+     "tipo": "programa",
+     "fecha": "2026-12-06",
+     "estado": "pendiente",
+     "intentos": 1,
+     "origen": "arranque",
+     "ultimo_resultado": "sin_publicacion",
+     "mensaje": "el AMM aún no lista un programa para 06/12/2026",
+     "actualizado": "2026-12-05T18:29:31-06:00",
+     "proximo": "2026-12-05T18:34:31-06:00"
+    },
+    {
+     "tipo": "programa",
+     "fecha": "2026-12-05",
+     "estado": "vigilando",
+     "intentos": 0,
+     "origen": "arranque",
+     "ultimo_resultado": "ok",
+     "mensaje": "3 libro(s) listados; 3 nuevo(s)",
+     "actualizado": "2026-12-05T18:29:31-06:00",
+     "proximo": "2026-12-05T18:34:31-06:00"
+    },
+    {
+     "tipo": "posdespacho",
+     "fecha": "2026-12-04",
+     "estado": "vigilando",
+     "intentos": 0,
+     "origen": "arranque",
+     "ultimo_resultado": "ok",
+     "mensaje": "PD20261204.zip versión 1 (nueva)",
+     "actualizado": "2026-12-05T18:29:44-06:00",
+     "proximo": "2026-12-06T18:29:44-06:00"
+    },
+    {
+     "tipo": "programa",
+     "fecha": "2026-12-04",
+     "estado": "pendiente",
+     "intentos": 1,
+     "origen": "arranque",
+     "ultimo_resultado": "archivo_invalido",
+     "mensaje": "WEB04122026.xlsx: el programa corresponde al 05/12/2026, no al 04/12/2026",
+     "actualizado": "2026-12-05T18:29:37-06:00",
+     "proximo": "2026-12-05T18:34:37-06:00"
+    },
+    {
+     "tipo": "posdespacho",
+     "fecha": "2026-12-03",
+     "estado": "vigilando",
+     "intentos": 0,
+     "origen": "arranque",
+     "ultimo_resultado": "ok",
+     "mensaje": "PD20261203.zip versión 1 (nueva)",
+     "actualizado": "2026-12-05T18:29:45-06:00",
+     "proximo": "2026-12-06T18:29:45-06:00"
+    },
+    {
+     "tipo": "programa",
+     "fecha": "2026-12-03",
+     "estado": "completo",
+     "intentos": 0,
+     "origen": "arranque",
+     "ultimo_resultado": "ok",
+     "mensaje": "2 libro(s) listados; 2 nuevo(s)",
+     "actualizado": "2026-12-05T18:29:40-06:00",
+     "proximo": "2026-12-04T00:00:00-06:00"
+    }
+   ],
+   "ultimos_archivos": [
+    {
+     "tipo": "posdespacho",
+     "fecha": "2026-12-03",
+     "nombre": "PD20261203.zip",
+     "version": 1,
+     "sha256": "9b0cf0707b2cc56d3eaf78acdd00ded17bd08b9efcf80af507e7742c491dbc33",
+     "primera_recepcion": "2026-12-05T18:29:45-06:00"
+    },
+    {
+     "tipo": "posdespacho",
+     "fecha": "2026-12-04",
+     "nombre": "PD20261204.zip",
+     "version": 1,
+     "sha256": "e7712e03a523e6436656f75c0ebea1cbd2b18dec8f27ed7036b72c2925a56416",
+     "primera_recepcion": "2026-12-05T18:29:44-06:00"
+    },
+    {
+     "tipo": "programa",
+     "fecha": "2026-12-03",
+     "nombre": "WEB03122026V1.xlsx",
+     "version": 1,
+     "sha256": "4ed56ed977c4216b060334588c2fb7ef3bccf87ca5ca37fd082b45bf200b1089",
+     "primera_recepcion": "2026-12-05T18:29:42-06:00"
+    },
+    {
+     "tipo": "programa",
+     "fecha": "2026-12-03",
+     "nombre": "WEB03122026.xlsx",
+     "version": 0,
+     "sha256": "255ac3ec1f7354887590d102ac88ad7f1b06571342d5b7f2c026bfb87ae68231",
+     "primera_recepcion": "2026-12-05T18:29:41-06:00"
+    },
+    {
+     "tipo": "programa",
+     "fecha": "2026-12-04",
+     "nombre": "WEB04122026R2_0801.xlsx",
+     "version": 2,
+     "sha256": "c1131df8ae4b175e15f50b3bb8a53a4a40d49a462fb857bb610e65e7cdc09342",
+     "primera_recepcion": "2026-12-05T18:29:39-06:00"
+    },
+    {
+     "tipo": "programa",
+     "fecha": "2026-12-04",
+     "nombre": "WEB04122026R1_0501.xlsx",
+     "version": 1,
+     "sha256": "7d52935ed58eb9cdfc7fca9df8f560be14d5279cc14b33bfaeb17f2713fb9171",
+     "primera_recepcion": "2026-12-05T18:29:38-06:00"
+    },
+    {
+     "tipo": "programa",
+     "fecha": "2026-12-05",
+     "nombre": "WEB05122026R1_1701.xlsx",
+     "version": 1,
+     "sha256": "baa9ad9d42fa0e7a1d1e71e7d5e4e012937d850f0a9bf245aeca012f1a885829",
+     "primera_recepcion": "2026-12-05T18:29:35-06:00"
+    },
+    {
+     "tipo": "programa",
+     "fecha": "2026-12-05",
+     "nombre": "WEB05122026V1.xlsx",
+     "version": 1,
+     "sha256": "d3b5f424e0c17da8fbd56e76aca849b028ae6615e1faf2a6c10d0ebfaddf0c8d",
+     "primera_recepcion": "2026-12-05T18:29:33-06:00"
+    },
+    {
+     "tipo": "programa",
+     "fecha": "2026-12-05",
+     "nombre": "WEB05122026.xlsx",
+     "version": 0,
+     "sha256": "006e09728283f52094d8f6967f49251e22bcc6e335bd628cbd9a831587d407a6",
+     "primera_recepcion": "2026-12-05T18:29:31-06:00"
+    }
+   ]
+  },
+  "operacion_antes": {
+   "status": 200,
+   "s": 0.02,
+   "plan_archivo": "WEB05122026V1.xlsx",
+   "grupos_ldm": 7,
+   "horas_con_dem_sni": 18,
+   "ultima_hora_con_dem_sni": 17,
+   "dem_sni_ultima": 2155.93273,
+   "horas_congeladas": [
+    17
+   ],
+   "marcas": [
+    {
+     "hour": 17,
+     "file": "WEB05122026V1.xlsx",
+     "position": 163,
+     "nemo": "MAG-B1",
+     "marked": "2026-12-05T18:30:11-06:00"
+    }
+   ],
+   "avisos": []
+  },
+  "umd_antes": [
+   {
+    "marcas_de_la_hora": [
+     {
+      "hour": 17,
+      "file": "WEB05122026V1.xlsx",
+      "position": 163,
+      "nemo": "MAG-B1",
+      "marked": "2026-12-05T18:30:11-06:00"
+     }
+    ],
+    "consulta_hora": {
+     "status": 200,
+     "estado": "marcada",
+     "nemo": "MAG-B1",
+     "texto": "MAG-B1 · MAGDALENA BLOQUE 1 · 11.9 MW · 341.40 US$/MWh · LDM Demanda media 13:00–17:59",
+     "marcada": "2026-12-05T18:30:11-06:00",
+     "nota": "UMD marcada por el operador después del cierre; el reporte archivado la informó «pendiente de selección»."
+    }
+   }
+  ],
+  "restart": {
+   "comando": "docker compose -p pulso-f8 -f compose.yaml -f <override> restart pulso",
+   "rc": 0,
+   "segundos": 1.1,
+   "sano_tras_segundos": 6.7,
+   "contenedor": "pulso-f8-pulso-1",
+   "iniciado_antes": "2026-12-06T00:29:30.208097285Z",
+   "iniciado_despues": "2026-12-06T00:30:12.830658852Z",
+   "reinicio_real": true
+  },
+  "cola_despues": {
+   "status": 200,
+   "activo": true,
+   "resumen": {
+    "completo": 1,
+    "pendiente": 2,
+    "vigilando": 3
+   },
+   "cola": [
+    {
+     "tipo": "programa",
+     "fecha": "2026-12-06",
+     "estado": "pendiente",
+     "intentos": 1,
+     "origen": "arranque",
+     "ultimo_resultado": "sin_publicacion",
+     "mensaje": "el AMM aún no lista un programa para 06/12/2026",
+     "actualizado": "2026-12-05T18:29:31-06:00",
+     "proximo": "2026-12-05T18:34:31-06:00"
+    },
+    {
+     "tipo": "programa",
+     "fecha": "2026-12-05",
+     "estado": "vigilando",
+     "intentos": 0,
+     "origen": "arranque",
+     "ultimo_resultado": "ok",
+     "mensaje": "3 libro(s) listados; 3 nuevo(s)",
+     "actualizado": "2026-12-05T18:29:31-06:00",
+     "proximo": "2026-12-05T18:34:31-06:00"
+    },
+    {
+     "tipo": "posdespacho",
+     "fecha": "2026-12-04",
+     "estado": "vigilando",
+     "intentos": 0,
+     "origen": "arranque",
+     "ultimo_resultado": "ok",
+     "mensaje": "PD20261204.zip versión 1 (nueva)",
+     "actualizado": "2026-12-05T18:29:44-06:00",
+     "proximo": "2026-12-06T18:29:44-06:00"
+    },
+    {
+     "tipo": "programa",
+     "fecha": "2026-12-04",
+     "estado": "pendiente",
+     "intentos": 1,
+     "origen": "arranque",
+     "ultimo_resultado": "archivo_invalido",
+     "mensaje": "WEB04122026.xlsx: el programa corresponde al 05/12/2026, no al 04/12/2026",
+     "actualizado": "2026-12-05T18:29:37-06:00",
+     "proximo": "2026-12-05T18:34:37-06:00"
+    },
+    {
+     "tipo": "posdespacho",
+     "fecha": "2026-12-03",
+     "estado": "vigilando",
+     "intentos": 0,
+     "origen": "arranque",
+     "ultimo_resultado": "ok",
+     "mensaje": "PD20261203.zip versión 1 (nueva)",
+     "actualizado": "2026-12-05T18:29:45-06:00",
+     "proximo": "2026-12-06T18:29:45-06:00"
+    },
+    {
+     "tipo": "programa",
+     "fecha": "2026-12-03",
+     "estado": "completo",
+     "intentos": 0,
+     "origen": "arranque",
+     "ultimo_resultado": "ok",
+     "mensaje": "2 libro(s) listados; 2 nuevo(s)",
+     "actualizado": "2026-12-05T18:29:40-06:00",
+     "proximo": "2026-12-04T00:00:00-06:00"
+    }
+   ],
+   "ultimos_archivos": [
+    {
+     "tipo": "posdespacho",
+     "fecha": "2026-12-03",
+     "nombre": "PD20261203.zip",
+     "version": 1,
+     "sha256": "9b0cf0707b2cc56d3eaf78acdd00ded17bd08b9efcf80af507e7742c491dbc33",
+     "primera_recepcion": "2026-12-05T18:29:45-06:00"
+    },
+    {
+     "tipo": "posdespacho",
+     "fecha": "2026-12-04",
+     "nombre": "PD20261204.zip",
+     "version": 1,
+     "sha256": "e7712e03a523e6436656f75c0ebea1cbd2b18dec8f27ed7036b72c2925a56416",
+     "primera_recepcion": "2026-12-05T18:29:44-06:00"
+    },
+    {
+     "tipo": "programa",
+     "fecha": "2026-12-03",
+     "nombre": "WEB03122026V1.xlsx",
+     "version": 1,
+     "sha256": "4ed56ed977c4216b060334588c2fb7ef3bccf87ca5ca37fd082b45bf200b1089",
+     "primera_recepcion": "2026-12-05T18:29:42-06:00"
+    },
+    {
+     "tipo": "programa",
+     "fecha": "2026-12-03",
+     "nombre": "WEB03122026.xlsx",
+     "version": 0,
+     "sha256": "255ac3ec1f7354887590d102ac88ad7f1b06571342d5b7f2c026bfb87ae68231",
+     "primera_recepcion": "2026-12-05T18:29:41-06:00"
+    },
+    {
+     "tipo": "programa",
+     "fecha": "2026-12-04",
+     "nombre": "WEB04122026R2_0801.xlsx",
+     "version": 2,
+     "sha256": "c1131df8ae4b175e15f50b3bb8a53a4a40d49a462fb857bb610e65e7cdc09342",
+     "primera_recepcion": "2026-12-05T18:29:39-06:00"
+    },
+    {
+     "tipo": "programa",
+     "fecha": "2026-12-04",
+     "nombre": "WEB04122026R1_0501.xlsx",
+     "version": 1,
+     "sha256": "7d52935ed58eb9cdfc7fca9df8f560be14d5279cc14b33bfaeb17f2713fb9171",
+     "primera_recepcion": "2026-12-05T18:29:38-06:00"
+    },
+    {
+     "tipo": "programa",
+     "fecha": "2026-12-05",
+     "nombre": "WEB05122026R1_1701.xlsx",
+     "version": 1,
+     "sha256": "baa9ad9d42fa0e7a1d1e71e7d5e4e012937d850f0a9bf245aeca012f1a885829",
+     "primera_recepcion": "2026-12-05T18:29:35-06:00"
+    },
+    {
+     "tipo": "programa",
+     "fecha": "2026-12-05",
+     "nombre": "WEB05122026V1.xlsx",
+     "version": 1,
+     "sha256": "d3b5f424e0c17da8fbd56e76aca849b028ae6615e1faf2a6c10d0ebfaddf0c8d",
+     "primera_recepcion": "2026-12-05T18:29:33-06:00"
+    },
+    {
+     "tipo": "programa",
+     "fecha": "2026-12-05",
+     "nombre": "WEB05122026.xlsx",
+     "version": 0,
+     "sha256": "006e09728283f52094d8f6967f49251e22bcc6e335bd628cbd9a831587d407a6",
+     "primera_recepcion": "2026-12-05T18:29:31-06:00"
+    }
+   ]
+  },
+  "operacion_despues": {
+   "status": 200,
+   "s": 0.02,
+   "plan_archivo": "WEB05122026V1.xlsx",
+   "grupos_ldm": 7,
+   "horas_con_dem_sni": 18,
+   "ultima_hora_con_dem_sni": 17,
+   "dem_sni_ultima": 2155.93273,
+   "horas_congeladas": [
+    17
+   ],
+   "marcas": [
+    {
+     "hour": 17,
+     "file": "WEB05122026V1.xlsx",
+     "position": 163,
+     "nemo": "MAG-B1",
+     "marked": "2026-12-05T18:30:11-06:00"
+    }
+   ],
+   "avisos": []
+  },
+  "umd_despues": [
+   {
+    "marcas_de_la_hora": [
+     {
+      "hour": 17,
+      "file": "WEB05122026V1.xlsx",
+      "position": 163,
+      "nemo": "MAG-B1",
+      "marked": "2026-12-05T18:30:11-06:00"
+     }
+    ],
+    "consulta_hora": {
+     "status": 200,
+     "estado": "marcada",
+     "nemo": "MAG-B1",
+     "texto": "MAG-B1 · MAGDALENA BLOQUE 1 · 11.9 MW · 341.40 US$/MWh · LDM Demanda media 13:00–17:59",
+     "marcada": "2026-12-05T18:30:11-06:00",
+     "nota": "UMD marcada por el operador después del cierre; el reporte archivado la informó «pendiente de selección»."
+    }
+   }
+  ],
+  "archivo_pendiente_tras_reinicio": {
+   "tipo": "programa",
+   "fecha": "2026-12-06",
+   "estado": "pendiente",
+   "intentos": 1,
+   "origen": "arranque",
+   "ultimo_resultado": "sin_publicacion",
+   "mensaje": "el AMM aún no lista un programa para 06/12/2026",
+   "actualizado": "2026-12-05T18:29:31-06:00",
+   "proximo": "2026-12-05T18:34:31-06:00"
+  },
+  "veredicto": {
+   "reinicio_real": true,
+   "pendiente_sigue_pendiente": true,
+   "cola_persistio": true,
+   "origen_conservado": true,
+   "operacion_muestra_dem_sni": true,
+   "umd_persistio": true,
+   "consulta_muestra_umd": true
+  }
+ },
+ "llm_apagado": {
+  "asistente_estado": {
+   "principal": "openai/gpt-4.1-mini",
+   "alterno": "anthropic/claude-haiku-4.5",
+   "clave": false,
+   "timeout_s": 25.0,
+   "base_url": "https://openrouter.ai/api/v1",
+   "mcp": {
+    "modo": "streamable_http",
+    "url": "http://mcp:8001/mcp",
+    "servicio": null
+   },
+   "token_requerido": false,
+   "precios": "disponibles"
+  },
+  "respuestas": [
+   {
+    "pregunta": "¿Cuál fue la demanda de la última hora cerrada y su desvío contra el programa?",
+    "status": 200,
+    "s": 0.55,
+    "modo": "plantilla",
+    "modelo_efectivo": "plantilla",
+    "fuente": "Fuente: Hora 18 · 17:00–18:00 GT · jornada 2026-12-05 · DEM SNI · AMM (gráfica pública de operación) consultado 2026-12-05 18:29 GT · programa WEB05122026V1.xlsx (versión 1) · cierre congelado 2026-12-05 18:29 GT",
+    "costo_usd": null,
+    "costo_tipo": "no disponible",
+    "cifras_verificadas": true,
+    "cifras_sin_respaldo": [],
+    "latencia_ms": 532,
+    "intentos": [
+     {
+      "modelo": "openai/gpt-4.1-mini",
+      "resultado": "omitido",
+      "motivo": "sin credenciales",
+      "latencia_ms": 0
+     },
+     {
+      "modelo": "anthropic/claude-haiku-4.5",
+      "resultado": "omitido",
+      "motivo": "sin credenciales",
+      "latencia_ms": 0
+     }
+    ],
+    "motivo_cambio": null,
+    "cambio_alterno": false,
+    "respuesta": "El asistente de lenguaje no está disponible (sin credenciales). Datos del servicio:\nHora 18 · 17:00–18:00 GT de la jornada 2026-12-05 · estado congelada\n- Demanda local observada: 2,155.9 MW (DEM SNI · AMM)\n- Demanda programada: 2,147.9 MW (PROGRAMA DEM/Local · WEB05122026V1.xlsx)\n- Generación nacional: 2,128.4 MW (suma de 7 tecnologías · AMM)\n- Interconexión observada: 27.6 MW (INTERCONEXIÓN · AMM)\n- Desvío real vs programa: +0.37 % (+8.0 MW) · dentro del margen de ±5 % (programa WEB05122026V1.xlsx)\n- Última máquina despachada: MAG-B1 · costo de mérito 341.40 US$/MWh (marcada por el operador)\n- POE programado: 163.31 US$/MWh · ARIZONA (programado, no es precio realizado)\n- POE programado − costo de mérito de la UMD: -178.09 US$/MWh (calculado por el servicio)\n- Precio spot realizado: no disponible (sin fuente observada verificable del precio spot realizado)\nSe usó la última hora cerrada: 2026-12-05 Hora 18 · 17:00–18:00 GT. UMD marcada por el operador después del cierre; el reporte archivado la informó «pendiente de selección».\nFuente: Hora 18 · 17:00–18:00 GT · jornada 2026-12-05 · DEM SNI · AMM (gráfica pública de operación) consultado 2026-12-05 18:29 GT · programa WEB05122026V1.xlsx (versión 1) · cierre congelado 2026-12-05 18:29 GT",
+    "cifras_en_respuesta": [
+     "18",
+     "17",
+     "00",
+     "18",
+     "00",
+     "2026",
+     "12",
+     "05",
+     "2,155.9",
+     "2,147.9",
+     "05122026",
+     "1."
+    ],
+    "herramientas": [
+     "demanda",
+     "desvio",
+     "proyeccion",
+     "ultima_maquina_despachada",
+     "costo_y_poe"
+    ]
+   },
+   {
+    "pregunta": "¿Cuál es la última máquina despachada de la última hora cerrada?",
+    "status": 200,
+    "s": 0.08,
+    "modo": "plantilla",
+    "modelo_efectivo": "plantilla",
+    "fuente": "Fuente: Hora 18 · 17:00–18:00 GT · jornada 2026-12-05 · DEM SNI · AMM (gráfica pública de operación) consultado 2026-12-05 18:29 GT · programa WEB05122026V1.xlsx (versión 1) · cierre congelado 2026-12-05 18:29 GT",
+    "costo_usd": null,
+    "costo_tipo": "no disponible",
+    "cifras_verificadas": true,
+    "cifras_sin_respaldo": [],
+    "latencia_ms": 56,
+    "intentos": [
+     {
+      "modelo": "openai/gpt-4.1-mini",
+      "resultado": "omitido",
+      "motivo": "sin credenciales",
+      "latencia_ms": 0
+     },
+     {
+      "modelo": "anthropic/claude-haiku-4.5",
+      "resultado": "omitido",
+      "motivo": "sin credenciales",
+      "latencia_ms": 0
+     }
+    ],
+    "motivo_cambio": null,
+    "cambio_alterno": false,
+    "respuesta": "El asistente de lenguaje no está disponible (sin credenciales). Datos del servicio:\nHora 18 · 17:00–18:00 GT de la jornada 2026-12-05 · estado congelada\n- Demanda local observada: 2,155.9 MW (DEM SNI · AMM)\n- Demanda programada: 2,147.9 MW (PROGRAMA DEM/Local · WEB05122026V1.xlsx)\n- Generación nacional: 2,128.4 MW (suma de 7 tecnologías · AMM)\n- Interconexión observada: 27.6 MW (INTERCONEXIÓN · AMM)\n- Desvío real vs programa: +0.37 % (+8.0 MW) · dentro del margen de ±5 % (programa WEB05122026V1.xlsx)\n- Última máquina despachada: MAG-B1 · costo de mérito 341.40 US$/MWh (marcada por el operador)\n- POE programado: 163.31 US$/MWh · ARIZONA (programado, no es precio realizado)\n- POE programado − costo de mérito de la UMD: -178.09 US$/MWh (calculado por el servicio)\n- Precio spot realizado: no disponible (sin fuente observada verificable del precio spot realizado)\nSe usó la última hora cerrada: 2026-12-05 Hora 18 · 17:00–18:00 GT. UMD marcada por el operador después del cierre; el reporte archivado la informó «pendiente de selección».\nFuente: Hora 18 · 17:00–18:00 GT · jornada 2026-12-05 · DEM SNI · AMM (gráfica pública de operación) consultado 2026-12-05 18:29 GT · programa WEB05122026V1.xlsx (versión 1) · cierre congelado 2026-12-05 18:29 GT",
+    "cifras_en_respuesta": [
+     "18",
+     "17",
+     "00",
+     "18",
+     "00",
+     "2026",
+     "12",
+     "05",
+     "2,155.9",
+     "2,147.9",
+     "05122026",
+     "1."
+    ],
+    "herramientas": [
+     "demanda",
+     "desvio",
+     "proyeccion",
+     "ultima_maquina_despachada",
+     "costo_y_poe"
+    ]
+   }
+  ],
+  "host_ajeno_status": 403,
+  "operacion_con_llm_apagado": {
+   "status": 200,
+   "s": 0.02,
+   "plan_archivo": "WEB05122026V1.xlsx",
+   "grupos_ldm": 7,
+   "horas_con_dem_sni": 18,
+   "ultima_hora_con_dem_sni": 17,
+   "dem_sni_ultima": 2155.93273,
+   "horas_congeladas": [
+    17
+   ],
+   "marcas": [
+    {
+     "hour": 17,
+     "file": "WEB05122026V1.xlsx",
+     "position": 163,
+     "nemo": "MAG-B1",
+     "marked": "2026-12-05T18:30:11-06:00"
+    }
+   ],
+   "avisos": []
+  },
+  "veredicto": {
+   "sin_clave": true,
+   "plantilla_con_cifras": true,
+   "costo_nulo": true,
+   "operacion_funciona": true
+  }
+ },
+ "cierre_siguiente": {
+  "omitido": "faltaban 34.8 min para el HH:05 (> 25); vale el cierre de arranque de evidencia_compose_limpio"
+ },
+ "terminado": "2026-12-05T18:30:30-06:00",
+ "completo": true,
+ "errores": [],
+ "evidencia_relacionada": "entrenamiento/auditoria/evidencia_compose_limpio_20261205.json"
+}

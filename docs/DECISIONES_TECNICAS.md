@@ -11,7 +11,7 @@ Este documento justifica las herramientas que usa el proyecto. Las decisiones de
 | **Apache Airflow** | Sí | Orquesta el cierre horario (HH:05) y la política de reentrenamiento (03:30) |
 | **MLflow** | Sí | Registro de experimentos y de modelos: los 3 predictores, la línea base del AMM, la evaluación de los 2 LLM y los reentrenamientos; alias `operativo` / `candidato` / `anterior` |
 | **Docker** (y Docker Compose) | Sí | Empaqueta y levanta los 6 servicios con un solo comando desde un clon limpio |
-| **FastAPI** | Sí | API REST del servicio `pulso` (30 rutas) y servidor del tablero web |
+| **FastAPI** | Sí | API REST del servicio `pulso` (28 rutas, 30 operaciones) y servidor del tablero web |
 | **LangChain** | Sí | Agente del asistente gerencial: llama a las herramientas MCP y cambia de LLM principal a alterno si falla |
 | **MCP** (Model Context Protocol) | Sí | Servidor de 8 herramientas de **solo lectura** que expone los datos de Pulso al asistente |
 
@@ -116,7 +116,7 @@ Este documento justifica las herramientas que usa el proyecto. Las decisiones de
 
 **Para qué se usa.** `service.py` (FastAPI 0.115, servido con Uvicorn) es el servicio central `pulso`:
 
-- **API REST de 30 rutas**, organizada por routers:
+- **API REST de 28 rutas (30 operaciones)**, organizada por routers:
   - jornadas y pronóstico (`/api/days`, `/api/pronostico`);
   - operación y UMD (`/api/operacion`);
   - recuperación del AMM (`/api/amm/*`);
@@ -207,3 +207,93 @@ Pulso guarda **cada versión publicada** del programa de despacho diario y del p
 - `data/` queda fuera de Git a propósito: son datos de operación que crecen cada día, y los libros pesan varios MB cada uno.
 - Su integridad la dan las huellas SHA-256 del catálogo. Versionarlos con DVC y un remoto es la mejora futura señalada en §2.2.
 - Para reproducir desde un clon limpio no hacen falta: con el almacén vacío, Pulso vuelve a descargar del AMM los últimos 35 días publicados (aceptación R1, evidencia V01).
+
+## 5. Elección de modelos con evidencia
+
+Los requisitos piden justificar cada modelo por **calidad, latencia, costo y privacidad**, con la evidencia en MLflow. Aquí está el resumen; el detalle y la discusión estadística están en [F2_modelos.md](F2_modelos.md), [F2b_ridge_v2.md](F2b_ridge_v2.md), [F5_asistente_mcp.md](F5_asistente_mcp.md) y [F7d_reentrenamiento.md](F7d_reentrenamiento.md).
+
+### 5.1 Predictores de demanda: Ridge, SARIMAX y LightGBM
+
+**Calidad.** Se usó un protocolo único (`entrenamiento/protocolo.py`):
+- entrenamiento creciente con validación en tres bloques (jun–jul, ago–sep y oct 2026);
+- una sola prueba final con los modelos fijados al 31/10/2026 (emisiones del 01/11 al 01/12);
+- los tres modelos se miden sobre los **mismos pares emisión–objetivo** y se comparan con Diebold-Mariano.
+
+MAE en MW en prueba, con los pesos en producción:
+
+| Escenario | AMM / mediana | Ridge | SARIMAX | LightGBM | Curva oficial y por qué |
+|---|---:|---:|---:|---:|---|
+| Siguiente hora | 48.89 | **29.19** | 29.34 | 37.56 | **Ridge**: −19.7 MW frente al AMM y −8.4 MW frente a LightGBM (p < 0.001); ≈ SARIMAX |
+| Resto de hoy | 50.14 | 43.73 | 45.67 | 43.03 | **Ridge**: los tres superan al AMM (p < 0.001) y entre ellos no hay diferencia significativa; se queda el que fijan los requisitos |
+| Mañana con programa | 46.91 | 46.34 | 47.82 | **41.79** | **Ridge** (requisito). LightGBM es mejor (−4.6 MW, p = 0.033) y se calcula en cada emisión; cambiar la curva oficial es una **decisión del equipo** (F2 §7.3) |
+| Mañana preliminar | 50.25 | — | **45.90** | 46.48 | **SARIMAX**: −4.4 MW frente a la mediana de 4 semanas (p < 0.001) |
+
+- **Por qué tres modelos y no uno:** cada escenario tiene un ganador distinto, y la diferencia es estadísticamente comprobada.
+- **Por qué no los candidatos «mejorados»:** se probaron 6,725 configuraciones de Ridge, búsquedas de SARIMAX y 36 de LightGBM, todas elegidas solo con validación. En prueba ninguna mejoró de forma significativa, así que producción conserva los pesos entregados (alias `operativo`).
+- **Retador en sombra:** Ridge v2 sí mejoró «resto de hoy» en validación y en prueba (41.63, −2.1 MW, p = 0.045). Corre en sombra y solo se promueve con evidencia nueva (`GET /api/sombra`).
+- **Sin fuga de información:** cuatro auditorías adversariales lo confirmaron, cada una con un script independiente.
+
+**Latencia.** Se mide con `entrenamiento/auditoria/latencia_modelos.py` → `evidencia_latencia_modelos.json`, en el equipo de desarrollo, con la jornada del 29/11 y el corte de las 14:00. Los tiempos se cuentan con el modelo ya cargado:
+
+| Paso | Mediana | p95 |
+|---|---:|---:|
+| Ridge, resto de hoy (10 h) | 0.013 ms | 0.014 ms |
+| Ridge, mañana con programa (24 h) | 0.038 ms | 0.041 ms |
+| SARIMAX + LightGBM (34 h) | 0.51 ms | 0.60 ms |
+| Carga única de `trees.model` (importar LightGBM y leer el archivo; una vez por proceso, `lru_cache`) | ≈ 2.9 s | — |
+
+Pronosticar cuesta menos de 1 ms por emisión, así que la latencia no decide entre los tres modelos: lo que domina el cierre horario es esperar al AMM y a Open-Meteo. Para el pronóstico no hacía falta un modelo más pesado (redes neuronales, ensambles grandes), porque no mostraría ventaja de calidad sobre estos datos.
+
+**Costo.** Los tres corren en la CPU del contenedor `pulso`: no usan GPU ni servicios de pago. Reentrenarlos cuesta unos minutos de CPU al mes en el contenedor `entrenador` (F7d).
+
+**Privacidad.** Usan solo datos públicos del AMM (demanda, programa y posdespacho) y clima de Open-Meteo. No hay datos personales, y nada sale de la máquina para pronosticar.
+
+**Evidencia en MLflow.**
+- El experimento «Pulso - Entrenamiento de modelos» tiene parámetros, MAE por escenario y bloque, huella del CSV, versión del código y artefactos.
+- El registro de modelos tiene los alias `operativo`, `candidato` y `anterior`.
+- La línea base «AMM / mediana» se importa en el arranque de Compose.
+
+### 5.2 Asistente: `openai/gpt-4.1-mini` (principal) y `anthropic/claude-haiku-4.5` (alterno)
+
+**Calidad.**
+- `entrenamiento/evaluar_llm.py` le hace a cada modelo, por separado, las mismas 11 preguntas del requisito, más 10 de control redactadas por otro agente.
+- La calificación es determinista (cifras, palabras obligatorias, intervalo, cita); no se usa un LLM como juez.
+- Todo queda en MLflow, experimento «Pulso-Asistente», con el tag `modo=real`.
+- Se conservan las tres rondas, también la línea base que salió mal.
+
+| Ronda final (v3) | gpt-4.1-mini | claude-haiku-4.5 |
+|---|---:|---:|
+| Exactitud, 11 preguntas | 1.000 | 1.000 |
+| Exactitud, control (10 nuevas) | 0.900 | 1.000 |
+| Latencia media (p95) | 2.6 s (3.8 s) | 2.2 s (2.8 s) |
+| Costo real de la corrida de 11 (`usage.cost`) | 0.0063 US$ | 0.0769 US$ |
+| Costo por consulta | ≈ 0.0006 US$ | ≈ 0.007 US$ |
+
+**Por qué este reparto:**
+- **gpt-4.1-mini es el principal:** iguala en exactitud en el conjunto principal y cuesta unas **12 veces menos** por consulta. Para un asistente que se consulta muchas veces al día, el costo pesa más que 0.4 s de latencia.
+- **Haiku es el alterno:** es de otro proveedor, así que una caída de OpenAI no deja al asistente sin modelo. Además es algo más rápido y fue el más robusto en el conjunto de control.
+- **Sin clave o con ambos modelos caídos,** el asistente responde con una **plantilla**: mismas cifras, mismas herramientas MCP, sin LLM. La caída de ambos se evalúa aparte (`respaldo_exactitud` = 1.0).
+
+**Calidad que no depende del modelo.**
+- El código calcula las cifras y el LLM solo redacta. Por ejemplo, el servicio entrega `poe_menos_costo_umd`.
+- `verificar()` marca cualquier cifra que no venga de una herramienta.
+- Dos requisitos los garantiza el código, aunque el modelo los omita: «última hora cerrada» y «spot no disponible».
+
+**Privacidad.**
+- A OpenRouter solo viajan la pregunta del gerente y los resultados de las 8 herramientas MCP de **solo lectura**: demanda, programa, costos y POE, todos públicos del AMM.
+- No viajan teléfonos, destinatarios de WhatsApp ni tokens: ninguna herramienta los expone.
+- La clave `OPENROUTER_API_KEY` vive solo en `.env`, que no se versiona.
+- Sin clave, no sale nada a la red.
+
+## 6. Otras decisiones clave
+
+| Decisión | Por qué |
+|---|---|
+| **Convención horaria del AMM:** «Hora N · (N−1):00–N:00 GT», con cada valor dibujado al final de su hora | Es como publica el AMM su gráfica y su despacho. Así el operador ve en Pulso la misma hora que en el portal (F7b) |
+| **Un cierre persistido como única fuente:** al cerrar la hora se congelan el DEM SNI y el programa vigente | El tablero, el Excel, el reporte, el WhatsApp y el asistente muestran las mismas cifras. Si después se publica una versión nueva, no reescribe lo ya reportado (disparadores de SQLite) |
+| **SQLite y no un servidor de base de datos** | Un solo escritor (`pulso`) y volumen moderado (24 cierres al día). Se respalda copiando un archivo. Un servidor aparte complicaría el arranque de un solo comando sin beneficio para la demo |
+| **WhatsApp simulado por defecto** (`WA_ENABLED=false`) | El requisito pide no enviar mensajes reales durante el desarrollo. Los mensajes se archivan con su estado y los destinatarios reales viven solo en `.env` |
+| **Promoción humana de modelos:** el reentrenamiento solo registra `candidato` | Un modelo peor en producción le da al operador una mala señal, así que el riesgo es asimétrico. La compuerta Diebold-Mariano filtra, y la persona decide y puede revertir (F7d) |
+| **Retadores en sombra** (Ridge v2, LightGBM en «mañana») | Se miden con datos nuevos sin afectar lo que ve el operador |
+| **Puertos solo en 127.0.0.1, sin token por defecto** | La demo corre en una sola máquina. Al exponerla, los tokens (`PULSO_*_TOKEN`) protegen las escrituras y el gasto del asistente |
+| **Licencia MIT** | Repositorio público para la evaluación; permite reutilizar el código citando la fuente |

@@ -4,14 +4,15 @@ No es prueba unitaria: usa Docker, la red (AMM y Open-Meteo reales) y tarda entr
 Solo usa la biblioteca estándar. Pasos:
 
  1. git clone del HEAD del repositorio local en <carpeta>/repo (solo archivos versionados, sin .env).
- 2. Override FUERA del clon (<carpeta>/override.yaml): puertos 127.0.0.1:5000+D/8000+D/8001+D/8080+D
+ 2. Override FUERA del clon (<carpeta>/override.yaml): puertos 127.0.0.1:5000+D/8000+D/8001+D/8002+D/8080+D
     (D = --puertos, 200 por defecto), imagen <proyecto>-servicio para pulso y mcp (no pisa la etiqueta
     pulso-de-carga-servicio de la pila principal), --allowed-hosts de MLflow y PULSO_MCP_HOSTS ampliados
     con los puertos nuevos (etiqueta !override de Compose), WA_ENABLED=false y sin OPENROUTER_API_KEY.
  3. docker compose -p <proyecto> ... up -d --build sin .env; espera a que todo esté sano y mide tiempos.
  4. Humo: /docs, /openapi.json, /api/days, /api/consulta/ahora, /api/operacion/<hoy>,
     /api/pronostico/<hoy>, /api/amm/estado (aceptación 1 desde almacenamiento vacío),
-    /api/asistente/estado, modelos registrados en MLflow y DAG de Airflow (POST /auth/token).
+    /api/asistente/estado, modelos registrados en MLflow, /salud y /estado del entrenador (F7d) y
+    DAG de Airflow (POST /auth/token).
  5. Cierre de arranque: Airflow ejecuta el último intervalo vencido al iniciar; se espera y se archiva.
  6. Marca de la UMD (A6) en la última hora cerrada (y en la hora abierta si se esperará su cierre) con
     Origin/Host del tablero; /api/consulta/hora debe mostrarla.
@@ -60,8 +61,9 @@ PILA_PRINCIPAL = "pulso-de-carga"
 IMAGEN_PRINCIPAL = "pulso-de-carga-servicio"
 DAG = "pulso_cierre_horario"
 AIRFLOW_USUARIO, AIRFLOW_CLAVE = "admin", "pulso-dev"   # valores de desarrollo documentados (.env.example)
-PUERTOS_BASE = {"mlflow": 5000, "pulso": 8000, "mcp": 8001, "airflow": 8080}
-ESPERADO = {"mlflow": "healthy", "modelos": "exited(0)", "pulso": "healthy", "mcp": "healthy", "airflow": "healthy"}
+PUERTOS_BASE = {"mlflow": 5000, "pulso": 8000, "mcp": 8001, "entrenador": 8002, "airflow": 8080}
+ESPERADO = {"mlflow": "healthy", "modelos": "exited(0)", "pulso": "healthy", "mcp": "healthy",
+            "entrenador": "healthy", "airflow": "healthy"}
 # Variables del anfitrión que Compose podría interpolar o heredar: no pasan a la pila desechable.
 PREFIJOS_FUERA = ("COMPOSE_", "PULSO_", "WA_", "OPENROUTER_", "LLM_", "AIRFLOW_", "MLFLOW_", "DOCKER_DEFAULT_PLATFORM")
 TERMINALES = ("success", "failed")
@@ -405,6 +407,9 @@ services:
       - "127.0.0.1:{p['mcp']}:8001"
     environment:
       PULSO_MCP_HOSTS: {json.dumps(hosts_mcp)}
+  entrenador:
+    ports: !override
+      - "127.0.0.1:{p['entrenador']}:8002"
   airflow:
     ports: !override
       - "127.0.0.1:{p['airflow']}:8080"
@@ -462,6 +467,12 @@ def humo(pila, ev, hoy):
         dict(nombre=m.get("name"), alias=m.get("aliases"),
              versiones=[dict(version=v.get("version"), estado=v.get("status")) for v in m.get("latest_versions") or []])
         for m in (r.get("json") or {}).get("registered_models") or []])
+    # Entrenador (F7d): salud y estado (operativo en MLflow, corridas) sin disparar ningún reentrenamiento
+    base_ent = f"http://127.0.0.1:{pila.puertos['entrenador']}"
+    r = http("GET", f"{base_ent}/salud", timeout=60)
+    s["entrenador_salud"] = dict(status=r.get("status"), cuerpo=r.get("json"))
+    r = http("GET", f"{base_ent}/estado", timeout=120)
+    s["entrenador_estado"] = dict(status=r.get("status"), s=r.get("s"), cuerpo=r.get("json"))
     # Airflow: token, DAG y errores de importación
     st = pila.token()
     mala = http("POST", f"http://127.0.0.1:{pila.puertos['airflow']}/auth/token",
@@ -668,7 +679,7 @@ def main(argv=None):
     ap.add_argument("--carpeta", required=True, help="carpeta de trabajo NUEVA fuera del repo (clon, override, registros)")
     ap.add_argument("--proyecto", default="pulso-f7", help="nombre del proyecto de Compose desechable")
     ap.add_argument("--puertos", type=int, default=200,
-                    help="desplazamiento sobre 5000/8000/8001/8080 (200 → 5200/8200/8201/8280)")
+                    help="desplazamiento sobre 5000/8000/8001/8002/8080 (200 → 5200/8200/8201/8202/8280)")
     ap.add_argument("--esperar-cierre", choices=("auto", "si", "no"), default="auto",
                     help="esperar el próximo HH:05 (auto: solo si faltan menos de --ventana minutos)")
     ap.add_argument("--ventana", type=float, default=25, help="minutos máximos hasta el HH:05 en modo auto")

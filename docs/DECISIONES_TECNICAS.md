@@ -237,9 +237,9 @@ MAE en MW en prueba, con los pesos en producción:
 
 | Paso | Mediana | p95 |
 |---|---:|---:|
-| Ridge, resto de hoy (10 h) | 0.013 ms | 0.014 ms |
-| Ridge, mañana con programa (24 h) | 0.038 ms | 0.041 ms |
-| SARIMAX + LightGBM (34 h) | 0.51 ms | 0.60 ms |
+| Ridge, resto de hoy (10 h) | 0.015 ms | 0.016 ms |
+| Ridge, mañana con programa (24 h) | 0.039 ms | 0.046 ms |
+| SARIMAX + LightGBM (34 h) | 0.55 ms | 0.62 ms |
 | Carga única de `trees.model` (importar LightGBM y leer el archivo; una vez por proceso, `lru_cache`) | ≈ 2.9 s | — |
 
 Pronosticar cuesta menos de 1 ms por emisión, así que la latencia no decide entre los tres modelos: lo que domina el cierre horario es esperar al AMM y a Open-Meteo. Para el pronóstico no hacía falta un modelo más pesado (redes neuronales, ensambles grandes), porque no mostraría ventaja de calidad sobre estos datos.

@@ -1,14 +1,14 @@
 {
  "modo": "índice (no ejecuta nada; cada fila lleva el modo de su evidencia)",
- "generado": "2026-12-05T16:56:05-06:00",
- "commit": "9a80db1",
+ "generado": "2026-12-05T18:32:21-06:00",
+ "commit": "02cea62",
  "comando": "python -c \"import json;from pathlib import Path as P;i=json.load(open('entrenamiento/auditoria/indice_evidencia.json',encoding='utf-8'));m=[f['id'] for f in i['filas'] if f['tipo']=='evidencia_json' and (not P(f['archivo']).exists() or json.load(open(f['archivo'],encoding='utf-8')).get('modo')!=f['modo_en_archivo'])];print('diferencias:',m or 'ninguna')\"",
  "descripcion": "Índice de la evidencia de pruebas de Pulso de Carga (F7). Grupos: «simulado» (sin red: fuentes, LLM y WhatsApp falsos), «real_sin_red» (datos reales del histórico del AMM, sin red), «en_vivo» (AMM, Open-Meteo u OpenRouter reales, o la pila Docker en marcha) y «pendiente» (evidencia que falta generar, con su comando). «modo_en_archivo» es el campo tal como está en el JSON; «modo» es la clasificación del índice. Las rutas son relativas a la raíz del repositorio. Las filas pendientes X01, X03, X04 y X06 ya están hechas (V05, S01, S04, V09 y V10) y sus ids no se reutilizan.",
  "nota_commit": "Las evidencias V04, V06, V07, V08 declaran «commit» a537acb, pero se generaron con cambios de F7 aún sin commit en el árbol de trabajo (los scripts que las generaron no existen en ese commit o difieren); la columna «commit» de cada fila lo dice. V18 también declara a537acb, pero con «sin_commit» de 30 archivos, entre ellos su propio script, que no existe en ese commit. V04, V05 y V08 no se pueden repetir igual: dependen del estado de la pila principal del 04–05/12. V06 depende de que el AMM siga sirviendo WEB04122026.xlsx con el programa de otro día (a las 09:55 del 05/12 aún lo servía, según la cola de V09). V06, V07 (proxy muerto y base temporal, sin la pila principal) y V18 (clave de OpenRouter, ≈US$ 0.016) se podían regenerar sobre 4eada6e, pero no se regeneraron. S01, H01, S04, V09, V10 se generaron después del commit de F7 (4eada6e) con el árbol limpio («sin_commit» []); V09 y V10 construyeron un clon limpio de ese commit. V05 declara el HEAD que había al escribir su pasada final (árbol limpio); su script no cambia desde 4eada6e y la espera empezó a las 09:51 del 05/12. Desde la revisión de F7 cada script de evidencia registra «sin_commit» (archivos con cambios sin commit al generarla; [] = árbol limpio).",
  "totales": {
   "modulos_de_prueba": 27,
   "pruebas_descubiertas": 489,
-  "evidencias_json": 23,
+  "evidencias_json": 26,
   "pendientes": 1
  },
  "requisitos": {
@@ -50,6 +50,7 @@
   "M2": "§3 Integridad del histórico (8,808 h)",
   "M3": "§3 MAE de referencia (Ridge 29.19, SARIMAX 45.90, LightGBM 41.79, AMM 48.89)",
   "M4": "F7d Reentrenamiento: periodicidad, datos firmes, compuerta frente al operativo y promoción manual (decisión del equipo)",
+  "M5": "F8 / Hackathon Elección de modelos justificada por calidad, latencia, costo y privacidad",
   "O1": "§2 La conciliación no dispara otro WhatsApp",
   "O3": "§5 Aviso anticipado sin repetir",
   "O4": "§5 Reporte también dentro del margen; UMD «pendiente de selección»",
@@ -784,11 +785,33 @@
    "fecha": "2026-12-05",
    "generado": "2026-12-05T16:55:47-06:00",
    "commit": "9a80db1 (árbol limpio)",
-   "versionado": "versionado en 9a80db1",
+   "versionado": "versionado en 233e80f",
    "comando": "python entrenamiento/auditoria/evidencia_reentrenamiento.py --guardar",
    "conectividad": "ninguna",
    "credenciales": "ninguna",
    "estado": "presente"
+  },
+  {
+   "id": "H08",
+   "grupo": "real_sin_red",
+   "tipo": "evidencia_json",
+   "archivo": "entrenamiento/auditoria/evidencia_latencia_modelos.json",
+   "requisitos": [
+    "M5",
+    "P14"
+   ],
+   "descripcion": "Latencia de inferencia con los artefactos del repositorio (jornada 29/11, corte 14:00; mediana): Ridge resto de hoy 0.015 ms, Ridge mañana 0.039 ms, SARIMAX + LightGBM 0.553 ms; carga única de trees.model 2.9 s por proceso",
+   "modo": "medición local (artefactos del repositorio, sin red)",
+   "modo_en_archivo": "medición local (artefactos del repositorio, sin red)",
+   "fecha": "2026-12-05",
+   "generado": "2026-12-05T18:31:33-06:00",
+   "commit": "02cea62 (árbol limpio)",
+   "versionado": "nuevo sobre 02cea62 (se versiona en el commit siguiente)",
+   "comando": "python entrenamiento/auditoria/latencia_modelos.py --guardar",
+   "conectividad": "ninguna",
+   "credenciales": "ninguna",
+   "estado": "presente",
+   "notas": "Medición local del equipo de desarrollo, no de producción; sirve para comparar órdenes de magnitud con el asistente (segundos)."
   },
   {
    "id": "H04",
@@ -1312,6 +1335,57 @@
    "credenciales": "OPENROUTER_API_KEY (≈US$ 0.016; tope previo 0.032 ≤ 0.05)",
    "estado": "presente",
    "notas": "La clave nunca se escribe (enmascarada en registros y evidencia). Base SQLite temporal con el estado fijo simulado del 29/11; sin WhatsApp. Un id inválido llega como HTTP 400 y se clasifica «error», no «indisponible»: el cambio al alterno ocurre igual."
+  },
+  {
+   "id": "V19",
+   "grupo": "en_vivo",
+   "tipo": "evidencia_json",
+   "archivo": "entrenamiento/auditoria/evidencia_compose_limpio_f8_20261205.json",
+   "requisitos": [
+    "P3",
+    "R1",
+    "A8",
+    "P6",
+    "M4"
+   ],
+   "descripcion": "F8: clon limpio de b81b223 (198 archivos versionados, sin .env, árbol limpio) con los 6 servicios, incluido entrenador: up 22.2 s, todo sano a los 37.9 s; humo de API (28 rutas, 30 operaciones), tablero, MLflow, entrenador (/salud y /estado 200) y Airflow (pulso_cierre_horario activo, pulso_reentrenamiento pausado, sin errores de importación); cierre de arranque (hora 17); desmontaje limpio en 8.0 s; pila principal intacta",
+   "modo": "en vivo (pila desechable, clon limpio, WhatsApp simulado)",
+   "modo_en_archivo": "en vivo (pila desechable, clon limpio, WhatsApp simulado)",
+   "fecha": "2026-12-05",
+   "generado": "2026-12-05T18:29:12-06:00",
+   "commit": "b81b223 (árbol limpio)",
+   "versionado": "versionado en 02cea62",
+   "comando": "python entrenamiento/auditoria/pila_desechable.py --carpeta <carpeta temporal nueva> --proyecto pulso-f8 --sobrescribir   (luego renombrado a *_f8_*)",
+   "conectividad": "Docker; red: AMM y Open-Meteo",
+   "credenciales": "ninguna",
+   "estado": "presente",
+   "notas": "Repite V09 con la pila de F7d (servicio entrenador) antes de publicar. El script escribe con la fecha del día; para no reemplazar V09/V10, que la matriz de F7 cita en detalle, los dos archivos se renombraron con «_f8_»."
+  },
+  {
+   "id": "V20",
+   "grupo": "en_vivo",
+   "tipo": "evidencia_json",
+   "archivo": "entrenamiento/auditoria/evidencia_reinicio_umd_vivo_f8_20261205.json",
+   "requisitos": [
+    "R2",
+    "A6",
+    "P10",
+    "O12",
+    "O13",
+    "R9"
+   ],
+   "descripcion": "F8, pila desechable del clon limpio de b81b223: reinicio real de pulso (sano a los 6.7 s) con la cola y el origen conservados; UMD marcada en la hora 17 sobrevive al reinicio; asistente sin clave en plantilla mientras Operación sigue. No esperó el cierre siguiente (faltaban más de 25 min para el HH:05)",
+   "modo": "en vivo (pila desechable, clon limpio, WhatsApp simulado)",
+   "modo_en_archivo": "en vivo (pila desechable, clon limpio, WhatsApp simulado)",
+   "fecha": "2026-12-05",
+   "generado": "2026-12-05T18:29:12-06:00",
+   "commit": "b81b223 (árbol limpio)",
+   "versionado": "versionado en 02cea62",
+   "comando": "python entrenamiento/auditoria/pila_desechable.py --carpeta <carpeta temporal nueva> --proyecto pulso-f8 --sobrescribir   (luego renombrado a *_f8_*)",
+   "conectividad": "Docker; red: AMM y Open-Meteo",
+   "credenciales": "ninguna",
+   "estado": "presente",
+   "notas": "La UMD marcada (MAG-B1) es una unidad de prueba elegida por el script, no la UMD real."
   },
   {
    "id": "X05",

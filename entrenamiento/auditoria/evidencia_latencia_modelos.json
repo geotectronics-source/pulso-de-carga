@@ -1,0 +1,39 @@
+{
+ "modo": "medición local (artefactos del repositorio, sin red)",
+ "generado": "2026-12-05T18:31:33-06:00",
+ "commit": "02cea62",
+ "sin_commit": [],
+ "comando": ".venv/Scripts/python.exe entrenamiento/auditoria/latencia_modelos.py --guardar",
+ "equipo": {
+  "procesador": "Intel64 Family 6 Model 198 Stepping 2, GenuineIntel",
+  "sistema": "Windows",
+  "python": "3.12.13"
+ },
+ "jornada": "2026-11-29",
+ "corte": "14:00",
+ "importacion_modulos_ms": 570.4,
+ "carga_unica_trees_model_ms": 2936.0,
+ "resultados": {
+  "Ridge · resto de hoy (engine.predict)": {
+   "horas": 10,
+   "mediana_ms": 0.015,
+   "p95_ms": 0.016,
+   "repeticiones": 50
+  },
+  "Ridge · mañana con programa (horizon.issue_next)": {
+   "horas": 24,
+   "mediana_ms": 0.039,
+   "p95_ms": 0.046,
+   "repeticiones": 50
+  },
+  "SARIMAX + LightGBM (multi_model.alternatives, modelo cargado)": {
+   "horas": {
+    "SARIMAX": 34,
+    "LightGBM": 34
+   },
+   "mediana_ms": 0.553,
+   "p95_ms": 0.619,
+   "repeticiones": 50
+  }
+ }
+}

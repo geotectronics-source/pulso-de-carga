@@ -1,8 +1,28 @@
 # Pulso de Carga | Ridge, SARIMAX y LightGBM
 
+**Pulso de Carga** pronostica y vigila, hora por hora, la demanda del Sistema Nacional Interconectado (SNI) de Guatemala. Es el proyecto de la hackathon de Product Development (Universidad Galileo).
+
+**El problema.** El programa de despacho diario del AMM se equivoca en promedio entre 47 y 50 MW por hora (error absoluto medio en noviembre de 2026). Además, quien coordina la operación tiene que comparar a mano la demanda real contra el programa, avisar cuando el desvío pasa del 5 % y registrar la última unidad despachada (UMD).
+
+**Qué hace Pulso.** A las HH:05 de Guatemala, sin que nadie abra un navegador:
+- descarga del AMM el programa y el posdespacho y del clima de Open-Meteo, y conserva cada versión con su huella;
+- cierra la hora y pronostica el resto de hoy y mañana con Ridge, SARIMAX y LightGBM, registrados en MLflow;
+- envía un reporte y las alertas por WhatsApp (simulado en desarrollo).
+
+El tablero, el Excel, el reporte y un asistente gerencial (LangChain + MCP + OpenRouter) leen el mismo cierre persistido. En noviembre de 2026, Ridge bajó el error de la siguiente hora de 48.9 a 29.2 MW.
+
+**Documentación de entrega.**
+
+| Documento | Contenido |
+|---|---|
+| [docs/DECISIONES_TECNICAS.md](docs/DECISIONES_TECNICAS.md) | Herramientas (Git, DVC, Airflow, MLflow, Docker, FastAPI, LangChain, MCP), elección de modelos por calidad, latencia, costo y privacidad, y decisiones clave |
+| [docs/GUION_PRESENTACION.md](docs/GUION_PRESENTACION.md) | Guion de 5 min de presentación y 10 min de demo, con reparto para la defensa |
+| [docs/F7_pruebas.md](docs/F7_pruebas.md) y [entrenamiento/auditoria/INDICE_EVIDENCIA.md](entrenamiento/auditoria/INDICE_EVIDENCIA.md) | Matriz de aceptación y evidencia, simulada aparte de la evidencia en vivo |
+| [docs/PLAN_DE_TRABAJO.md](docs/PLAN_DE_TRABAJO.md) | Fases F0–F8 y su criterio de terminado; detalle por fase en `docs/F1_…` a `docs/F7d_…` |
+
 ## Inicio rápido
 
-**Requisitos.** Docker Desktop (Windows o macOS) o Docker Engine (Linux) con Docker Compose 2.24 o posterior (`docker compose version`): `compose.yaml` declara `.env` con `env_file` y `required: false`, que las versiones anteriores no reconocen. Hacen falta unos 6 GB libres en disco; solo la imagen de Airflow (`apache/airflow:3.3.2-python3.12`) supone unos 650 MB de descarga. Deben estar libres en 127.0.0.1 los puertos 5000, 8000, 8001 y 8080.
+**Requisitos.** Docker Desktop (Windows o macOS) o Docker Engine (Linux) con Docker Compose 2.24 o posterior (`docker compose version`): `compose.yaml` declara `.env` con `env_file` y `required: false`, que las versiones anteriores no reconocen. Hacen falta unos 6 GB libres en disco; solo la imagen de Airflow (`apache/airflow:3.3.2-python3.12`) supone unos 650 MB de descarga. Deben estar libres en 127.0.0.1 los puertos 5000, 8000, 8001, 8002 y 8080.
 
 ```bash
 git clone <url del repositorio> pulso-de-carga
@@ -11,7 +31,7 @@ docker compose up -d --build
 docker compose ps
 ```
 
-**Primer arranque.** Tarda unos 2–3 min, más las descargas. El orden es `mlflow` → `modelos` (registra los modelos en MLflow y termina) → `pulso` → `mcp`, `entrenador` y `airflow`. En `docker compose ps`, `mlflow`, `pulso`, `mcp` y `airflow` deben quedar `healthy`. `modelos` solo aparece con `docker compose ps -a`, como terminado con código 0. Airflow corre el primer cierre horario en cuanto queda listo y desde ahí cada HH:05 GT (detalle en [airflow/README.md](airflow/README.md)). `docker compose down` detiene la pila y conserva los volúmenes: mediciones, registro de MLflow y estado de Airflow.
+**Primer arranque.** Tarda unos 2–3 min, más las descargas. El orden es `mlflow` → `modelos` (registra los modelos en MLflow y termina) → `pulso` → `mcp`, `entrenador` y `airflow`. En `docker compose ps`, `mlflow`, `pulso`, `mcp`, `entrenador` y `airflow` deben quedar `healthy` (desde un clon limpio, a los ≈40 s de terminar la construcción; evidencia V19). `modelos` solo aparece con `docker compose ps -a`, como terminado con código 0. Airflow corre el primer cierre horario en cuanto queda listo y desde ahí cada HH:05 GT (detalle en [airflow/README.md](airflow/README.md)). `docker compose down` detiene la pila y conserva los volúmenes: mediciones, registro de MLflow y estado de Airflow.
 
 | Qué | Dirección |
 |---|---|
@@ -211,3 +231,7 @@ Se registra en el experimento **Pulso-Asistente** de MLflow (`MLFLOW_TRACKING_UR
 - La caída de ambos modelos se mide aparte (`respaldo_exactitud` = 1.0 en las dos corridas), porque ahí no se invoca ningún modelo.
 
 La evaluación real con OpenRouter (04/12/2026) se hizo en tres rondas, y todas quedan en MLflow con `modo=real`. La línea base dio gpt-4.1-mini 0.600 y claude-haiku-4.5 0.800. Revelaba un error del verificador (tomaba el año de una fecha como cifra), una herramienta incompleta para datos atrasados y un modelo haciendo restas. Tras corregir el código, sin tocar las preguntas ni los criterios, la ronda final dio 1.000 para ambos en el conjunto principal. En el conjunto de control (`entrenamiento/preguntas_llm_control.json`, 10 preguntas nuevas, con `--preguntas`) dio 0.900 para gpt y 1.000 para Haiku. gpt-4.1-mini sigue como principal porque cuesta unas 12 veces menos por consulta. Detalle, límites de la medición y evidencia en `docs/F5_asistente_mcp.md`.
+
+## Licencia
+
+MIT, ver [LICENSE](LICENSE). Los libros del AMM incluidos en `datos/` son públicos y los publica el Administrador del Mercado Mayorista; se incluyen solo como ejemplos para reproducir las pruebas.

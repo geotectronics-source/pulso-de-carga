@@ -11,7 +11,7 @@ docker compose up -d --build
 docker compose ps
 ```
 
-**Primer arranque.** Tarda unos 2–3 min, más las descargas. El orden es `mlflow` → `modelos` (registra los modelos en MLflow y termina) → `pulso` → `mcp` y `airflow`. En `docker compose ps`, `mlflow`, `pulso`, `mcp` y `airflow` deben quedar `healthy`. `modelos` solo aparece con `docker compose ps -a`, como terminado con código 0. Airflow corre el primer cierre horario en cuanto queda listo y desde ahí cada HH:05 GT (detalle en [airflow/README.md](airflow/README.md)). `docker compose down` detiene la pila y conserva los volúmenes: mediciones, registro de MLflow y estado de Airflow.
+**Primer arranque.** Tarda unos 2–3 min, más las descargas. El orden es `mlflow` → `modelos` (registra los modelos en MLflow y termina) → `pulso` → `mcp`, `entrenador` y `airflow`. En `docker compose ps`, `mlflow`, `pulso`, `mcp` y `airflow` deben quedar `healthy`. `modelos` solo aparece con `docker compose ps -a`, como terminado con código 0. Airflow corre el primer cierre horario en cuanto queda listo y desde ahí cada HH:05 GT (detalle en [airflow/README.md](airflow/README.md)). `docker compose down` detiene la pila y conserva los volúmenes: mediciones, registro de MLflow y estado de Airflow.
 
 | Qué | Dirección |
 |---|---|
@@ -20,6 +20,9 @@ docker compose ps
 | MLflow | http://localhost:5000 |
 | Airflow | http://localhost:8080 (usuario `admin`, clave `pulso-dev`: valores de desarrollo, no secretos) |
 | Servidor MCP (streamable-http) | http://127.0.0.1:8001/mcp |
+| Servicio de reentrenamiento (`entrenador`) | http://127.0.0.1:8002/estado |
+
+**Herramientas.** Git, Apache Airflow, MLflow, Docker (Compose), FastAPI, LangChain y MCP: qué hace cada una en Pulso y por qué se eligió (y por qué no se usó DVC) en [docs/DECISIONES_TECNICAS.md](docs/DECISIONES_TECNICAS.md).
 
 Todos los puertos se publican solo en 127.0.0.1. Si uno está ocupado (por ejemplo el 5000 por AirPlay en macOS), cambie el puerto de la máquina, que es el primer número de `ports` en `compose.yaml` (`"127.0.0.1:5001:5000"`). MLflow y MCP admiten `localhost` y `127.0.0.1` con cualquier puerto.
 

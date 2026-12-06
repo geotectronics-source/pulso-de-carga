@@ -17,7 +17,7 @@ Reparto sugerido (ver [PLAN_DE_TRABAJO.md](PLAN_DE_TRABAJO.md)):
    - http://localhost:8080 (Airflow, usuario `admin`, clave `pulso-dev`).
 3. Si la demo puede caer cerca de un **HH:05**, conviene: así se ve en vivo cómo Airflow cierra la hora y emite el reporte (1–3 min si el AMM ya publicó la hora).
 4. Tener a mano el respaldo (sección 3).
-5. Comprobar que el QR de la presentación abre el repositorio público.
+5. Escanear con un teléfono el QR de la presentación (también en [`docs/qr_repositorio.png`](qr_repositorio.png)): debe abrir https://github.com/geotectronics-source/pulso-de-carga sin iniciar sesión.
 
 ## 1. Presentación: 5 minutos
 

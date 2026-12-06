@@ -4,7 +4,7 @@ Fecha de ejecución: 03/12/2026, hora de Guatemala. Corresponde al paso 1 del pr
 
 ## 1. Huellas (SHA-256)
 
-`sha256sum -c SHA256SUMS.txt` sobre el paquete `Pulso_para_Claude/`: **72 de 72 archivos OK**. Ningún archivo fue alterado después del manifiesto.
+`sha256sum -c SHA256SUMS.txt` sobre el paquete `Pulso_para_Claude/`: **72 de 72 archivos OK**. Ese paquete de entrada del curso no se distribuye en este repositorio: `docs/referencia/SHA256SUMS.txt` sirve para verificarlo fuera de él, y aquí solo están versionados los archivos que el proyecto usa (por ejemplo `historico.csv` y `datos/`). Ningún archivo fue alterado después del manifiesto.
 
 Huella del conjunto de entrenamiento `historico.csv`: `1e4f38fa7f34eded0e02ed410486b15b406b138caace142a30188181a8c929d9`. Es la misma que registra `models/benchmark_mlflow.json` → `datos.sha256_csv`, así que los pesos entregados corresponden a este CSV.
 

@@ -25,7 +25,7 @@ El tablero, el Excel, el reporte y un asistente gerencial (LangChain + MCP + Ope
 **Requisitos.** Docker Desktop (Windows o macOS) o Docker Engine (Linux) con Docker Compose 2.24 o posterior (`docker compose version`): `compose.yaml` declara `.env` con `env_file` y `required: false`, que las versiones anteriores no reconocen. Hacen falta unos 6 GB libres en disco; solo la imagen de Airflow (`apache/airflow:3.3.2-python3.12`) supone unos 650 MB de descarga. Deben estar libres en 127.0.0.1 los puertos 5000, 8000, 8001, 8002 y 8080.
 
 ```bash
-git clone <url del repositorio> pulso-de-carga
+git clone https://github.com/geotectronics-source/pulso-de-carga.git pulso-de-carga
 cd pulso-de-carga
 docker compose up -d --build
 docker compose ps
@@ -49,6 +49,8 @@ Todos los puertos se publican solo en 127.0.0.1. Si uno está ocupado (por ejemp
 **`.env` es opcional.** Sin él todo arranca: los WhatsApp quedan simulados (no sale nada a la red), el asistente responde en modo plantilla y los `POST` no piden token. En modo plantilla no se llama a ningún modelo de lenguaje, pero las cifras salen de las mismas herramientas MCP. Copie `.env.example` a `.env` solo para WhatsApp real, OpenRouter (`OPENROUTER_API_KEY`), tokens (`PULSO_CIERRE_TOKEN`, `PULSO_OPERADOR_TOKEN`, `PULSO_ASISTENTE_TOKEN`) o para cambiar el usuario de Airflow. Después vuelva a ejecutar `docker compose up -d --build`.
 
 ## Pruebas
+
+Entorno local para las pruebas (Python 3.12): `python -m venv .venv`, luego `.venv/Scripts/python -m pip install -r requirements-comparacion.txt` en Windows o `.venv/bin/python -m pip install -r requirements-comparacion.txt` en Linux y macOS. Los comandos que en la documentación usan `.venv/Scripts/python.exe` funcionan igual con `.venv/bin/python`.
 
 `python pruebas.py` corre todas las pruebas `test_*.py` de la raíz del repositorio. Muestra por módulo cuántas pasaron, fallaron o se omitieron y cuánto tardaron, y sale con código distinto de 0 si algo falla. Requiere Python 3.12 con `pip install -r requirements-comparacion.txt` (incluye `requirements.txt` y agrega MLflow y SQLAlchemy, que usan `test_registro` y `test_asistente_integracion`; con solo `requirements.txt` esos módulos fallan al importar) y Node.js en el PATH, porque las pruebas del tablero ejecutan con Node los archivos reales de `dist/`. Sin Node, `python pruebas.py --sin-node` omite esas pruebas y las lista. Para correr solo algunos módulos: `python pruebas.py test_pulso test_registro`. La matriz de aceptación y la evidencia de F7 están en [docs/F7_pruebas.md](docs/F7_pruebas.md).
 
@@ -130,6 +132,8 @@ La mediana requiere cuatro jornadas históricas completas. La API consulta los c
 El conjunto preparado en historico.csv contiene 8,808 horas del SNI (Guatemala). Campos base: date, hour, program y actual en MW, temperature en °C, cloud en %, radiation en W/m² y wind en m/s. El conjunto contiene las variables derivadas de calendario. build_historical.py calcula los atributos usados por el modelo a partir de los ocho campos base.
 
 Con Python 3.12 y las dependencias de requirements.txt, ejecute `python build_historical.py historico.csv` para reproducir la comparación, los pesos, el histórico de demanda para la mediana y la demo. Este constructor reproduce el período de estudio y sus cortes de evaluación de 2026. Para verificar la API, ejecute `python -m unittest test_pulso`. Los pesos entregados se fijaron al 31 de octubre para mantener la independencia de la demostración. evaluación completa en evaluation.json y lectura de resultados en Analisis_variables.md. El script train.py conserva el entrenamiento intradiario original como experimento separado.
+
+Los scripts de auditoría de F2 (`entrenamiento/auditoria/ridge_auditoria.py`, `sarimax_auditoria.py`, `lightgbm_auditoria.py`) y `entrenamiento/comparar_y_registrar.py` leen los errores por par emisión–objetivo (`*.npz`), que no se versionan: antes hay que correr `python entrenamiento/ridge.py`, `python entrenamiento/sarimax.py` y `python entrenamiento/lightgbm_busqueda.py`, que los generan (detalle en [docs/F2_modelos.md](docs/F2_modelos.md)).
 
 ## Excel
 
@@ -232,6 +236,9 @@ Se registra en el experimento **Pulso-Asistente** de MLflow (`MLFLOW_TRACKING_UR
 
 La evaluación real con OpenRouter (04/12/2026) se hizo en tres rondas, y todas quedan en MLflow con `modo=real`. La línea base dio gpt-4.1-mini 0.600 y claude-haiku-4.5 0.800. Revelaba un error del verificador (tomaba el año de una fecha como cifra), una herramienta incompleta para datos atrasados y un modelo haciendo restas. Tras corregir el código, sin tocar las preguntas ni los criterios, la ronda final dio 1.000 para ambos en el conjunto principal. En el conjunto de control (`entrenamiento/preguntas_llm_control.json`, 10 preguntas nuevas, con `--preguntas`) dio 0.900 para gpt y 1.000 para Haiku. gpt-4.1-mini sigue como principal porque cuesta unas 12 veces menos por consulta. Detalle, límites de la medición y evidencia en `docs/F5_asistente_mcp.md`.
 
-## Licencia
+## Licencia, fuentes de datos y atribuciones
 
-MIT, ver [LICENSE](LICENSE). Los libros del AMM incluidos en `datos/` son públicos y los publica el Administrador del Mercado Mayorista; se incluyen solo como ejemplos para reproducir las pruebas.
+- **Código:** licencia MIT, ver [LICENSE](LICENSE). La licencia MIT cubre el código y la documentación del equipo, incluido el diagrama `docs/Pulso_flujo_del_proyecto.png`, que elaboró el equipo. No cubre los datos de terceros, que conservan sus propias condiciones.
+- **AMM (Administrador del Mercado Mayorista, Guatemala):** el programa de despacho diario, el posdespacho y la demanda del SNI son publicaciones oficiales del AMM (https://www.amm.org.gt). Los libros de `datos/ejemplos_AMM/` se incluyen sin modificar, como ejemplos para las pruebas; sus metadatos (autor y rutas) son los del AMM. Las columnas `program` y `actual` de `historico.csv` y de `datos/Pulso_entrenamiento_*.csv` salen de esos libros.
+- **Clima:** datos meteorológicos de [Open-Meteo.com](https://open-meteo.com/), con licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Los datos se modificaron: las columnas `temperature`, `cloud`, `radiation` y `wind` de `historico.csv`, `datos/Pulso_entrenamiento_*.csv` y `datos/clima/` son una estimación nacional ponderada por superficie sobre 55 puntos, calculada a partir de Open-Meteo (Historical Weather API y Forecast API).
+- **Bibliotecas incluidas en el tablero:** `dist/vendor/jszip.min.js` es JSZip 3.10.1 (MIT o GPLv3, a elección; [JSZip-LICENSE.txt](dist/vendor/JSZip-LICENSE.txt)), que empaqueta pako, lie, immediate y setimmediate (MIT y zlib). Sus avisos están en [THIRD_PARTY_NOTICES.txt](dist/vendor/THIRD_PARTY_NOTICES.txt). `Demo_Pulso.html` incrusta la misma copia de JSZip.

@@ -9,7 +9,7 @@ Reparto sugerido (ver [PLAN_DE_TRABAJO.md](PLAN_DE_TRABAJO.md)):
 
 ## 0. Antes de entrar (30–60 min antes)
 
-1. Levantar la pila con anticipación, porque la primera construcción tarda varios minutos: `docker compose up -d --build` y luego `docker compose ps`. Los 6 servicios deben quedar `healthy` (`modelos` termina con código 0).
+1. Levantar la pila con anticipación, porque la primera construcción tarda varios minutos: `docker compose up -d --build` y luego `docker compose ps`. Cinco servicios deben quedar `healthy` (`mlflow`, `pulso`, `mcp`, `entrenador` y `airflow`) y `modelos` debe aparecer terminado con código 0 en `docker compose ps -a`.
 2. Abrir en pestañas:
    - http://localhost:8000 (tablero);
    - http://localhost:8000/docs (Swagger);
@@ -37,7 +37,7 @@ Reparto sugerido (ver [PLAN_DE_TRABAJO.md](PLAN_DE_TRABAJO.md)):
 
 | Tiempo | Dónde | Quién | Qué mostrar | Qué decir |
 |---|---|---|---|---|
-| 0:00–0:45 | Terminal | B | `docker compose ps`: los 6 servicios `healthy` | «Es lo que levanta `docker compose up -d --build` desde un clon limpio.» |
+| 0:00–0:45 | Terminal | B | `docker compose ps -a`: cinco servicios `healthy` y `modelos` terminado con código 0 | «Es lo que levanta `docker compose up -d --build` desde un clon limpio.» |
 | 0:45–2:45 | Tablero → **Pronóstico** («Hoy · AMM») | A | Curvas real, programada y proyección de hoy. Las tarjetas «Hora N · inicio–fin». La línea del corte. Mañana preliminar (SARIMAX) o con programa (Ridge, y LightGBM como comparador). Descargar el Excel | «Cada valor se dibuja al final de su hora, como el AMM. La hora cerrada usa el programa congelado en el cierre, el mismo del WhatsApp; las seis salidas coincidieron en el cotejo del 04/12 [V04].» |
 | 2:45–5:00 | Tablero → **Operación** | B | Tira de 24 horas con sus estados. Tarjeta «Cierre de la hora»: DEM SNI, programa al cierre, desvío y mensajes simulados. Mix y cubrimiento. Lista LDM y **Marcar** la UMD. Panel «Recuperación del AMM» con versiones, huellas y la cola | «Pulso guarda cada versión del programa y del posdespacho; una versión nueva no reescribe lo ya reportado.» |
 | 5:00–6:15 | **Airflow** (8080) | B | DAG `pulso_cierre_horario`: runs a las HH:05, las 5 tareas y los reintentos. DAG `pulso_reentrenamiento`, pausado | «Funciona con el navegador cerrado. Si el AMM todavía no publicó la hora, `observar` reintenta cada minuto.» |

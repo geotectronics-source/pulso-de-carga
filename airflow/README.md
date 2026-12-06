@@ -15,6 +15,8 @@ recuperar ──(all_done)──> observar ──> pronosticar ──> reportar 
 | `dags/pulso_cierre_horario.py` | DAG (Airflow 3.x; compatible con 2.x por import alternativo) |
 | `dags/pulso_cliente.py` | HTTP con `urllib` y cálculo de la hora; no importa Airflow (probado en `test_dag_airflow.py`) |
 | `dags/.airflowignore` | Evita que el procesador de DAGs parsee el cliente como DAG |
+| `dags/pulso_reentrenamiento.py` | DAG de reentrenamiento (F7d): 03:30 GT, **nace pausado**; decide si toca el reentrenamiento mensual (día 11) o por deriva y llama al servicio `entrenador` (`http://entrenador:8002`). Detalle en [docs/F7d_reentrenamiento.md](../docs/F7d_reentrenamiento.md) |
+| `dags/reentrenamiento_cliente.py` | Cliente HTTP de ese DAG y regla de decisión; no importa Airflow (probado en `test_dag_reentrenamiento.py`) |
 
 ## Arranque
 

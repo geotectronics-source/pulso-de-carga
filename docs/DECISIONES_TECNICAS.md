@@ -221,17 +221,18 @@ Los requisitos piden justificar cada modelo por **calidad, latencia, costo y pri
 
 MAE en MW en prueba, con los pesos en producción:
 
-| Escenario | AMM / mediana | Ridge | SARIMAX | LightGBM | Curva oficial y por qué |
-|---|---:|---:|---:|---:|---|
-| Siguiente hora | 48.89 | **29.19** | 29.34 | 37.56 | **Ridge**: −19.7 MW frente al AMM y −8.4 MW frente a LightGBM (p < 0.001); ≈ SARIMAX |
-| Resto de hoy | 50.14 | 43.73 | 45.67 | 43.03 | **Ridge**: los tres superan al AMM (p < 0.001) y entre ellos no hay diferencia significativa; se queda el que fijan los requisitos |
-| Mañana con programa | 46.91 | 46.34 | 47.82 | **41.79** | **Ridge** (requisito). LightGBM es mejor (−4.6 MW, p = 0.033) y se calcula en cada emisión; cambiar la curva oficial es una **decisión del equipo** (F2 §7.3) |
-| Mañana preliminar | 50.25 | — | **45.90** | 46.48 | **SARIMAX**: −4.4 MW frente a la mediana de 4 semanas (p < 0.001) |
+| Escenario | AMM / mediana | Persistencia amortiguada | Ridge | SARIMAX | LightGBM | Curva oficial y por qué |
+|---|---:|---:|---:|---:|---:|---|
+| Siguiente hora | 48.89 | 29.25 | **29.19** | 29.34 | 37.56 | **Ridge**: −19.7 MW frente al AMM y −8.4 MW frente a LightGBM (p < 0.001); ≈ SARIMAX |
+| Resto de hoy | 50.14 | 43.99 | 43.73 | 45.67 | 43.03 | **Ridge**: los tres superan al AMM (p < 0.001) y entre ellos no hay diferencia significativa; se queda el que fijan los requisitos |
+| Mañana con programa | 46.91 | 46.22 | 46.34 | 47.82 | **41.79** | **Ridge** (requisito). LightGBM es mejor (−4.6 MW, p = 0.033) y se calcula en cada emisión; cambiar la curva oficial es una **decisión del equipo** (F2 §7.3) |
+| Mañana preliminar | 50.25 | — | — | **45.90** | 46.48 | **SARIMAX**: −4.4 MW frente a la mediana de 4 semanas (p < 0.001) |
 
 - **Por qué tres modelos y no uno:** cada escenario tiene un ganador distinto, y la diferencia es estadísticamente comprobada.
 - **Por qué no los candidatos «mejorados»:** se probaron 6,725 configuraciones de Ridge, búsquedas de SARIMAX y 36 de LightGBM, todas elegidas solo con validación. En prueba ninguna mejoró de forma significativa, así que producción conserva los pesos entregados (alias `operativo`).
 - **Retador en sombra:** Ridge v2 sí mejoró «resto de hoy» en validación y en prueba (41.63, −2.1 MW, p = 0.045). Corre en sombra y solo se promueve con evidencia nueva (`GET /api/sombra`).
 - **ElasticNet de 2.º grado, comparador a la vista (06/12/2026):** 23 variables al corte y sus términos de 2.º grado. En la prueba da 25.31 / 37.42 / 41.56 y mejora a Ridge en «resto de hoy» (−6.3 MW, p < 0.001); frente a LightGBM empata en «mañana». Se muestra junto a SARIMAX y LightGBM, también en la jornada en vivo, y se reentrena cada mes con la especificación fija. **No es la curva oficial:** la prueba ya estaba usada y, con los mismos datos de entrenamiento que la Ridge, la ventaja en «resto de hoy» aún no es concluyente (−4.2 MW, p = 0.07 en 13 jornadas). Se promoverá si `GET /api/sombra?modelo=ElasticNet` marca `criterio_promocion.cumple` (14 jornadas en vivo, p < 0.05, ningún escenario peor por más de 1 MW). Detalle: `docs/F2c_elasticnet.md`.
+- **Persistencia amortiguada, la referencia ingenua (07/12/2026):** programa + φ(lead) · desvío del último cierre, un coeficiente por horizonte. Da 29.25 / 43.99 / 46.22 y Ridge no la supera (diferencias de 0.07 a 0.26 MW, p ≥ 0.66). La lectura honesta es que la mejora frente al AMM viene de tener el dato real a tiempo, no de las variables de Ridge; por eso el producto invierte en el cierre horario y en la recuperación del AMM. Sobre ella sí aportan LightGBM en mañana con programa (−4.4 MW, p = 0.022) y el ElasticNet. Va como segunda línea base en MLflow. Detalle: [F2_modelos.md](F2_modelos.md) §6.
 - **Sin fuga de información:** cuatro auditorías adversariales lo confirmaron, cada una con un script independiente.
 
 **Latencia.** Se mide con `entrenamiento/auditoria/latencia_modelos.py` → `evidencia_latencia_modelos.json`, en el equipo de desarrollo, con la jornada del 29/11 y el corte de las 14:00. Los tiempos se cuentan con el modelo ya cargado:

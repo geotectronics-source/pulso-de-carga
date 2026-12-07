@@ -6,9 +6,9 @@
  "descripcion": "Índice de la evidencia de pruebas de Pulso de Carga (F7). Grupos: «simulado» (sin red: fuentes, LLM y WhatsApp falsos), «real_sin_red» (datos reales del histórico del AMM, sin red), «en_vivo» (AMM, Open-Meteo u OpenRouter reales, o la pila Docker en marcha) y «pendiente» (evidencia que falta generar, con su comando). «modo_en_archivo» es el campo tal como está en el JSON; «modo» es la clasificación del índice. Las rutas son relativas a la raíz del repositorio. Las filas pendientes X01, X03, X04 y X06 ya están hechas (V05, S01, S04, V09 y V10) y sus ids no se reutilizan.",
  "nota_commit": "Las evidencias V04, V06, V07, V08 declaran «commit» a537acb, pero se generaron con cambios de F7 aún sin commit en el árbol de trabajo (los scripts que las generaron no existen en ese commit o difieren); la columna «commit» de cada fila lo dice. V18 también declara a537acb, pero con «sin_commit» de 30 archivos, entre ellos su propio script, que no existe en ese commit. V04, V05 y V08 no se pueden repetir igual: dependen del estado de la pila principal del 04–05/12. V06 depende de que el AMM siga sirviendo WEB04122026.xlsx con el programa de otro día (a las 09:55 del 05/12 aún lo servía, según la cola de V09). V06, V07 (proxy muerto y base temporal, sin la pila principal) y V18 (clave de OpenRouter, ≈US$ 0.016) se podían regenerar sobre 4eada6e, pero no se regeneraron. S01, H01, S04, V09, V10 se generaron después del commit de F7 (4eada6e) con el árbol limpio («sin_commit» []); V09 y V10 construyeron un clon limpio de ese commit. V05 declara el HEAD que había al escribir su pasada final (árbol limpio); su script no cambia desde 4eada6e y la espera empezó a las 09:51 del 05/12. Desde la revisión de F7 cada script de evidencia registra «sin_commit» (archivos con cambios sin commit al generarla; [] = árbol limpio).",
  "totales": {
-  "modulos_de_prueba": 27,
-  "pruebas_descubiertas": 489,
-  "evidencias_json": 26,
+  "modulos_de_prueba": 29,
+  "pruebas_descubiertas": 522,
+  "evidencias_json": 27,
   "pendientes": 1
  },
  "requisitos": {
@@ -97,12 +97,12 @@
     "P4",
     "P5"
    ],
-   "descripcion": "Registro en MLflow; importación idempotente de las evaluaciones del asistente y de la línea base AMM",
-   "pruebas": 6,
+   "descripcion": "Registro en MLflow; importación idempotente de las evaluaciones del asistente, de la línea base AMM, de la persistencia amortiguada y de la evidencia del ElasticNet; Pulso-ElasticNet como familia opcional de la release",
+   "pruebas": 9,
    "modo": "simulado",
    "modo_en_archivo": null,
-   "fecha": "2026-12-05",
-   "commit": "4eada6e",
+   "fecha": "2026-12-07",
+   "commit": "fa25477 + F2c sin commit",
    "comando": "python pruebas.py test_registro",
    "conectividad": "ninguna",
    "credenciales": "ninguna",
@@ -574,12 +574,12 @@
     "M2",
     "M4"
    ],
-   "descripcion": "Núcleo del reentrenamiento (F7d): reproduce producción byte a byte, sin fuga, prueba DM, compuerta, ampliación con datos firmes",
-   "pruebas": 52,
+   "descripcion": "Núcleo del reentrenamiento (F7d): reproduce producción byte a byte, sin fuga, prueba DM, compuerta, ampliación con datos firmes; ElasticNet como cuarta familia (F2c): reproduce sus pesos, igual a la inferencia del servicio, elasticnet_vs_oficial",
+   "pruebas": 58,
    "modo": "simulado",
    "modo_en_archivo": null,
-   "fecha": "2026-12-05",
-   "commit": "9a80db1",
+   "fecha": "2026-12-06",
+   "commit": "fa25477 + F2c sin commit",
    "comando": "python pruebas.py test_reentrenamiento",
    "conectividad": "ninguna",
    "credenciales": "ninguna",
@@ -594,12 +594,12 @@
     "M4",
     "P4"
    ],
-   "descripcion": "Servicio entrenador (F7d): HTTP, token, 409 pendiente/en curso, idempotencia, ampliado.csv solo crece; candidato, promover y revertir en un MLflow local",
-   "pruebas": 31,
+   "descripcion": "Servicio entrenador (F7d): HTTP, token, 409 pendiente/en curso, idempotencia, ampliado.csv solo crece; candidato, promover y revertir en un MLflow local; el ElasticNet se promueve solo como comparador (F2c)",
+   "pruebas": 32,
    "modo": "simulado",
    "modo_en_archivo": null,
-   "fecha": "2026-12-05",
-   "commit": "9a80db1",
+   "fecha": "2026-12-06",
+   "commit": "fa25477 + F2c sin commit",
    "comando": "python pruebas.py test_entrenador",
    "conectividad": "ninguna",
    "credenciales": "ninguna",
@@ -641,6 +641,47 @@
    "fecha": "2026-12-05",
    "commit": "9a80db1",
    "comando": "python pruebas.py test_dag_reentrenamiento",
+   "conectividad": "ninguna",
+   "credenciales": "ninguna",
+   "estado": "presente"
+  },
+  {
+   "id": "T28",
+   "grupo": "simulado",
+   "tipo": "modulo_de_prueba",
+   "archivo": "test_elasticnet.py",
+   "requisitos": [
+    "M1",
+    "M2",
+    "O8"
+   ],
+   "descripcion": "ElasticNet de 2.º grado, comparador a la vista (F2c): reproduce el entrenamiento sin scikit-learn, no lee horas futuras, sin historia no inventa, tolera un día sin programa, sol de Guatemala, 48 − corte objetivos, lo oficial no cambia, un fallo no detiene la emisión, papeles en /api/modelos, emisión en vivo y evaluación con cierres congelados, criterio de promoción",
+   "pruebas": 17,
+   "modo": "simulado",
+   "modo_en_archivo": null,
+   "fecha": "2026-12-06",
+   "commit": "fa25477 + F2c sin commit",
+   "comando": "python pruebas.py test_elasticnet",
+   "conectividad": "ninguna",
+   "credenciales": "ninguna",
+   "estado": "presente"
+  },
+  {
+   "id": "T29",
+   "grupo": "simulado",
+   "tipo": "modulo_de_prueba",
+   "archivo": "test_persistencia.py",
+   "requisitos": [
+    "M1",
+    "P14"
+   ],
+   "descripcion": "Persistencia amortiguada (línea base): φ recupera un decaimiento conocido, el pronóstico solo usa el último cierre y el programa, los φ de la prueba no ven noviembre, el resultado guardado coincide con el recálculo, mismos pares (744 / 9,300 / 17,856) y controles de producción",
+   "pruebas": 6,
+   "modo": "simulado",
+   "modo_en_archivo": null,
+   "fecha": "2026-12-07",
+   "commit": "fa25477 + cambios sin commit",
+   "comando": "python pruebas.py test_elasticnet",
    "conectividad": "ninguna",
    "credenciales": "ninguna",
    "estado": "presente"
@@ -873,6 +914,48 @@
    "credenciales": "ninguna",
    "estado": "presente",
    "notas": "Verificado por la línea H en una pila desechable (4 corridas: AMM 48.8936, Ridge 29.1853, SARIMAX 29.3360, LightGBM 37.5568 en «siguiente») y por test_registro. En el clon limpio de 4eada6e (V09) el registro del servicio modelos dice «AMM / mediana: importada» y «Pulso-Asistente: 12 corridas de evaluación (12 nuevas)»; ese registro no se versiona (V09 guarda solo el conteo de líneas y trazas por servicio). La pila principal lo verá solo tras reconstruir el servicio modelos."
+  },
+  {
+   "id": "H09",
+   "grupo": "real_sin_red",
+   "tipo": "resultados_json",
+   "archivo": "entrenamiento/resultados/elasticnet.json",
+   "requisitos": [
+    "P4",
+    "P14",
+    "M1"
+   ],
+   "descripcion": "ElasticNet de 2.º grado (F2c), comparador a la vista: selección solo con validación; prueba 25.31 / 37.42 / 41.56 MW (siguiente / hoy / mañana con programa); controles Ridge 29.19 y LightGBM 41.79 reproducidos; inferencia del servicio idéntica en 27,156 de 27,156 valores",
+   "modo": "real (histórico AMM, sin red)",
+   "modo_en_archivo": null,
+   "fecha": "2026-12-06",
+   "commit": "fa25477 + F2c sin commit",
+   "comando": "python entrenamiento/entrenar_elasticnet.py",
+   "conectividad": "ninguna",
+   "credenciales": "ninguna",
+   "estado": "presente",
+   "notas": "La prueba de noviembre ya se había usado para elegir los modelos de producción y Ridge v2; los valores p son optimistas. Archivo nuevo: no reescribe la evidencia de F2."
+  },
+  {
+   "id": "H10",
+   "grupo": "real_sin_red",
+   "tipo": "resultados_json",
+   "archivo": "entrenamiento/resultados/persistencia.json",
+   "requisitos": [
+    "P4",
+    "P14",
+    "M1"
+   ],
+   "descripcion": "Persistencia amortiguada (programa + φ(lead) · desvío del último cierre), línea base de la comparación: prueba 29.25 / 43.99 / 46.22 MW (siguiente / hoy / mañana con programa); Ridge no la supera (0.07 / 0.26 / −0.12 MW, p ≥ 0.66 con corrección HLN); controles AMM 48.89, Ridge 29.19, SARIMAX 45.90 y LightGBM 41.79 reproducidos",
+   "modo": "real (histórico AMM, sin red)",
+   "modo_en_archivo": null,
+   "fecha": "2026-12-07",
+   "commit": "fa25477 + cambios sin commit",
+   "comando": "python entrenamiento/persistencia.py",
+   "conectividad": "ninguna",
+   "credenciales": "ninguna",
+   "estado": "presente",
+   "notas": "Archivo nuevo: no reescribe la evidencia de F2 (comparacion_prueba.json y diebold_mariano.json). La referencia no tiene hiperparámetros; la prueba de noviembre ya se había usado para elegir los otros modelos."
   },
   {
    "id": "S03",
@@ -1386,6 +1469,27 @@
    "credenciales": "ninguna",
    "estado": "presente",
    "notas": "La UMD marcada (MAG-B1) es una unidad de prueba elegida por el script, no la UMD real."
+  },
+  {
+   "id": "V21",
+   "grupo": "en_vivo",
+   "tipo": "evidencia_json",
+   "archivo": "entrenamiento/auditoria/evidencia_reentrenamiento_vivo_elasticnet_20261207.json",
+   "requisitos": [
+    "M4",
+    "P14"
+   ],
+   "descripcion": "F2c en la pila: reentrenamiento real de las cuatro familias pedido desde el contenedor de Airflow con el cliente del DAG (motivo manual, corte 01/12/2026), 6.8 s; el entrenador responde no_apto (Ridge no apto, SARIMAX apto, LightGBM no apto, ElasticNet no apto, par no apto) y MLflow guarda la corrida en «Pulso - Reentrenamiento» con 71 métricas, entre ellas eval.ElasticNet.* y vs_oficial.ElasticNet.* (ElasticNet frente a Ridge con el mismo corte: −3.71 / −4.22 / −3.01 MW; p < 0.001 / 0.067 / 0.37); el DAG despausado se omite el día 7, como manda la política; ningún alias cambia",
+   "modo": "en vivo (pila local de desarrollo con Docker Compose: Airflow, entrenador y MLflow reales; datos del histórico de la imagen)",
+   "modo_en_archivo": "en vivo (pila local de desarrollo con Docker Compose: Airflow, entrenador y MLflow reales; datos del histórico de la imagen)",
+   "fecha": "2026-12-07",
+   "generado": "2026-12-07T07:58:00-06:00",
+   "commit": "fa25477 + F2c sin commit",
+   "comando": "ver «comando» en el archivo (docker compose exec airflow …)",
+   "conectividad": "Docker (red interna de Compose)",
+   "credenciales": "ninguna",
+   "estado": "presente",
+   "notas": "El ElasticNet operativo (entrenado hasta el 02/12) ya había visto la ventana de evaluación: su «no apto» es el aviso operativo_en_muestra, no un empeoramiento. Pila local de desarrollo, no la pila principal. No se puede repetir igual: una segunda solicitud con el mismo motivo y corte responde ya_hecho."
   },
   {
    "id": "X05",

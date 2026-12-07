@@ -1,7 +1,7 @@
 """Pruebas del núcleo de reentrenamiento (reentrenamiento.py).
 
 1. Reproducción de producción con corte 2026-11-01 sobre historico.csv (pesos Ridge, SARIMAX,
-   LightGBM byte a byte y calendario de feriados).
+   LightGBM byte a byte salvo el fin de línea que depende del sistema, y calendario de feriados).
 2. Evaluación de los artefactos de producción en el bloque de prueba de F2: MAE publicados.
 3. evaluar()/reentrenar() con corte 2026-12-01 y la regla de decisión con errores sintéticos.
 4. Ampliación de datos con fuentes falsas y agregación del clima de Open-Meteo.
@@ -24,6 +24,16 @@ import reentrenamiento as R
 ROOT = Path(__file__).resolve().parent
 CORTE_PRODUCCION = date(2026, 11, 1)
 FIN_F2 = date(2026, 12, 3)
+
+
+def bytes_modelo(ruta):
+    """Bytes de un trees.model con los fines de línea normalizados a \\n.
+
+    El núcleo de LightGBM escribe los árboles y los parámetros igual en cualquier sistema, pero la API
+    de Python agrega al final la línea «pandas_categorical» en modo texto: en Windows termina en \\r\\n
+    y en Linux (Docker, GitHub Actions) en \\n. models/trees.model se generó en Windows, así que el
+    resto del archivo se compara byte a byte sin ese detalle de plataforma."""
+    return Path(ruta).read_bytes().replace(b"\r\n", b"\n")
 
 
 @lru_cache(maxsize=None)
@@ -113,7 +123,7 @@ class ReproduccionProduccion(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             ruta = Path(d) / "trees.model"
             booster.save_model(str(ruta))
-            self.assertEqual(ruta.read_bytes(), (ROOT / "models" / "trees.model").read_bytes())
+            self.assertEqual(bytes_modelo(ruta), bytes_modelo(ROOT / "models" / "trees.model"))
 
     def test_lightgbm_independiente_de_las_horas_posteriores(self):
         # Con la serie recortada al corte (pares de otro tamaño) el modelo es el mismo.
@@ -154,8 +164,8 @@ class ReproduccionProduccion(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             carpeta = Path(d)
             R.escribir_artefactos(art, carpeta)
-            self.assertEqual((carpeta / "models" / "trees.model").read_bytes(),
-                             (ROOT / "models" / "trees.model").read_bytes())
+            self.assertEqual(bytes_modelo(carpeta / "models" / "trees.model"),
+                             bytes_modelo(ROOT / "models" / "trees.model"))
             self.assertNotIn(b"\n ", (carpeta / "models" / "config.json").read_bytes())
             self.assertEqual(engine.load_weights(carpeta), art["Ridge"]["weights.json"])
             self.assertEqual(horizon.load_next(carpeta), art["Ridge"]["next_weights.json"])

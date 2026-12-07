@@ -1,0 +1,48 @@
+# Corre la suite completa (python pruebas.py) en cada PR y en cada push a main.
+# La protección de main exige que este trabajo («pruebas») pase antes de fusionar un PR.
+name: Pruebas
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pruebas-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pruebas:
+    name: pruebas
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PYTHONUNBUFFERED: "1"
+      GIT_PYTHON_REFRESH: quiet
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      # Varias pruebas ejecutan con Node los archivos reales de dist/ (tablero, Excel, Operación).
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      # requirements.txt es el servicio; MLflow y scikit-learn son los del entrenador
+      # (mismas versiones que Dockerfile.entrenador), que usan test_registro y test_entrenador.
+      - name: Instalar dependencias
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt mlflow==3.8.1 SQLAlchemy==2.0.45 filelock==4.3.2 scikit-learn==1.6.1
+
+      - name: Correr las pruebas
+        run: python pruebas.py

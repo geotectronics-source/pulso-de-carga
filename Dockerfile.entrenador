@@ -5,13 +5,15 @@ WORKDIR /app
 ENV GIT_PYTHON_REFRESH=quiet PYTHONUNBUFFERED=1
 # libgomp1: OpenMP de LightGBM.
 RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 && rm -rf /var/lib/apt/lists/*
-# Mismas versiones que el entorno donde se entrenó y evaluó (scikit-learn lo exige LGBMRegressor; mlflow
-# ya lo trae, se fija para que el ajuste sea reproducible).
+# Mismas versiones que el entorno donde se entrenó y evaluó (scikit-learn lo exige LGBMRegressor y ajusta
+# el ElasticNet; mlflow ya lo trae, se fija para que el ajuste sea reproducible).
 RUN pip install --no-cache-dir mlflow==3.8.1 SQLAlchemy==2.0.45 filelock==4.3.2 numpy==2.3.5 lightgbm==4.6.0 \
     scikit-learn==1.6.1
-COPY reentrenamiento.py entrenador.py registro_mlflow.py engine.py horizon.py multi_model.py ./
+COPY reentrenamiento.py entrenador.py registro_mlflow.py engine.py horizon.py multi_model.py \
+    elastic_net.py ridge_v2.py ./
 # Datos base (historico.csv, hasta el 2026-12-02) y artefactos de producción de respaldo (sin MLflow).
 COPY historico.csv weights.json next_weights.json ./
-COPY models/config.json models/trees.model models/feriados.json models/clima_puntos.json models/benchmark_mlflow.json ./models/
+COPY models/config.json models/trees.model models/feriados.json models/clima_puntos.json models/benchmark_mlflow.json \
+    models/elasticnet.json ./models/
 EXPOSE 8002
 CMD ["python", "entrenador.py", "--host", "0.0.0.0", "--port", "8002"]

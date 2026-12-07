@@ -11,8 +11,8 @@ import mlflow
 from mlflow.tracking import MlflowClient
 import elastic_net
 from registro_mlflow import (COMPARACION, EVALUACIONES_LLM, EXPERIMENTO_ASISTENTE, EXPERIMENTO_MODELOS, FAMILIAS, NAMES, ROOT,
-                             RETADOR_ELASTICNET, activate, importar_evaluaciones_llm, importar_linea_base,
-                             importar_retador,
+                             PERSISTENCIA, RETADOR_ELASTICNET, activate, importar_evaluaciones_llm, importar_linea_base,
+                             importar_persistencia, importar_retador,
                              publish, ronda_de)
 from model_release import current_release, model_root
 
@@ -119,6 +119,34 @@ class EvidenciaImportada(unittest.TestCase):
             self.assertEqual(run.data.metrics["prueba.n.manana_preliminar"],
                              fila["metricas"]["manana_preliminar"]["n"])
 
+
+    def test_persistencia_amortiguada_como_segunda_linea_base(self):
+        r=json.loads((ROOT/PERSISTENCIA).read_text(encoding="utf-8"))
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+            uri,client=_registro(Path(tmp))
+            with patch.dict("os.environ",{"MLFLOW_TRACKING_URI":uri}):
+                amm,_=importar_linea_base(client,ROOT)
+                rid,nueva=importar_persistencia(client,ROOT)
+                self.assertEqual(importar_persistencia(client,ROOT),(rid,False))
+                self.assertEqual(importar_linea_base(client,ROOT),(amm,False))   # la del AMM no cambia ni se duplica
+                self.assertIsNone(importar_persistencia(client,Path(tmp)))      # sin evidencia no hace nada
+            self.assertTrue(nueva)
+            run=client.get_run(rid)
+            self.assertEqual((run.data.tags["tipo"],run.data.tags["modelo"],run.info.run_name),
+                             ("línea base","Persistencia amortiguada","Persistencia amortiguada (línea base)"))
+            self.assertEqual(run.data.metrics["prueba.mae_mw.siguiente"],r["metricas"]["prueba"]["siguiente"]["mae"])
+            self.assertEqual(run.data.metrics["prueba.n.hoy"],9300)
+            self.assertEqual(run.data.metrics["validacion.mae_mw.hoy"],r["metricas"]["validacion"]["acumulada"]["hoy"]["mae"])
+            self.assertEqual(run.data.metrics["prueba.dif_mae_vs_ridge_mw.hoy"],
+                             r["diebold_mariano_prueba"]["vs_ridge"]["hoy"]["dif_media_mw"])
+            self.assertNotIn("prueba.mae_mw.manana_preliminar",run.data.metrics)   # sin programa no pronostica
+            self.assertEqual(run.data.params["phi.lead_1"],str(r["phi"]["por_lead"]["1"]))
+            # Las mismas columnas de prueba que la línea base del AMM, para verlas lado a lado.
+            base=client.get_run(amm)
+            self.assertEqual(base.data.params["sha256_csv"],run.data.params["sha256_csv"])
+            self.assertLess(run.data.metrics["prueba.mae_mw.siguiente"],base.data.metrics["prueba.mae_mw.siguiente"])
+            self.assertEqual(len(client.search_runs([run.info.experiment_id])),2)
+            self.assertEqual(client.search_registered_models(),[])       # no registra ni promueve modelos
 
     def test_retador_elasticnet_como_corrida_propia(self):
         r=json.loads((ROOT/RETADOR_ELASTICNET).read_text(encoding="utf-8"))

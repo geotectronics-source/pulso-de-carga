@@ -50,6 +50,7 @@ EVALUACIONES_LLM = Path("entrenamiento") / "auditoria"
 COMPARACION = Path("entrenamiento") / "resultados" / "comparacion_prueba.json"
 LINEA_BASE = "AMM / mediana"
 RETADOR_ELASTICNET = Path("entrenamiento") / "resultados" / "elasticnet.json"
+PERSISTENCIA = Path("entrenamiento") / "resultados" / "persistencia.json"
 
 
 def read(path):
@@ -341,6 +342,44 @@ def importar_linea_base(client, root):
                     metricas), True
 
 
+def importar_persistencia(client, root, evidencia=PERSISTENCIA):
+    """La persistencia amortiguada (entrenamiento/persistencia.py) como segunda línea base junto a los
+    predictores: programa + φ(lead) · desvío del último cierre. Trae su validación, su prueba y, si la
+    evidencia los tiene, su Diebold-Mariano frente a la Ridge de producción. No registra un modelo."""
+    ruta = root/evidencia
+    if not ruta.exists():
+        return None
+    r = read(ruta)
+    metricas = {}
+    for conjunto, m in (("validacion", r["metricas"]["validacion"]["acumulada"]), ("prueba", r["metricas"]["prueba"])):
+        for scope, v in m.items():
+            if v["n"]:
+                metricas[f"{conjunto}.mae_mw.{scope}"] = v["mae"]
+                metricas[f"{conjunto}.n.{scope}"] = v["n"]
+    for scope, v in ((r.get("diebold_mariano_prueba") or {}).get("vs_ridge") or {}).items():
+        metricas[f"prueba.dif_mae_vs_ridge_mw.{scope}"] = v["dif_media_mw"]
+        metricas[f"prueba.dm_p_hln_vs_ridge.{scope}"] = v["p_valor_hln"]
+    catalogo = root/"models"/"benchmark_mlflow.json"
+    datos = read(catalogo)["datos"] if catalogo.exists() else {}
+    phi = r["phi"]["por_lead"]
+    params = dict(datos, referencia="programa AMM + φ(lead) · desvío del último cierre",
+                  **{f"phi.lead_{l}": phi[str(l)] for l in (1, 6, 12, 24, 48)})
+    huella = digest(json.dumps(dict(modelo=r["modelo"], metricas=metricas, params=params), sort_keys=True).encode())
+    exp_id = _experimento(client, EXPERIMENTO_MODELOS)
+    previa = _existente(client, exp_id, huella)
+    if previa is not None:
+        return previa.info.run_id, False
+    tags = {"tipo": "línea base", "modelo": r["modelo"], "modo": "real", "familia": r["modelo"], "huella": huella,
+            "evidencia": Path(evidencia).as_posix(), "origen": "importado de la evidencia versionada",
+            "mlflow.note.content": "Referencia ingenua: arrastra el desvío del último cierre y lo amortigua con "
+                                   "el horizonte (un coeficiente por lead). Sin clima, hora ni calendario. Mide "
+                                   "cuánto aportan los modelos sobre tener el dato real a tiempo "
+                                   "(entrenamiento/persistencia.py)."}
+    from mlflow.utils.time import get_current_time_millis
+    return _corrida(client, exp_id, f"{r['modelo']} (línea base)", get_current_time_millis(), tags, params,
+                    metricas), True
+
+
 def importar_retador(client, root, evidencia=RETADOR_ELASTICNET):
     """La evidencia de F2c del ElasticNet de 2.º grado como corrida propia junto a los predictores: sus
     métricas de validación y de prueba y su comparación con la Ridge de producción (Diebold-Mariano, que
@@ -392,6 +431,9 @@ def importar_evidencia(client, root):
         base = importar_linea_base(client, root)
         if base:
             print(f"{LINEA_BASE}: {'importada' if base[1] else 'ya estaba'} ({base[0]})", flush=True)
+        persistencia = importar_persistencia(client, root)
+        if persistencia:
+            print(f"Persistencia amortiguada: {'importada' if persistencia[1] else 'ya estaba'} ({persistencia[0]})", flush=True)
         retador = importar_retador(client, root)
         if retador:
             print(f"Evidencia del comparador ElasticNet: {'importada' if retador[1] else 'ya estaba'} ({retador[0]})", flush=True)

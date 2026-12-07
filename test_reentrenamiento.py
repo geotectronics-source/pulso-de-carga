@@ -5,6 +5,8 @@
 2. Evaluación de los artefactos de producción en el bloque de prueba de F2: MAE publicados.
 3. evaluar()/reentrenar() con corte 2026-12-01 y la regla de decisión con errores sintéticos.
 4. Ampliación de datos con fuentes falsas y agregación del clima de Open-Meteo.
+5. ElasticNet de F2c: reproducción de sus pesos con el corte de producción y cuarta familia del
+   reentrenamiento.
 """
 import csv
 import hashlib
@@ -54,9 +56,20 @@ def pares_y_matriz():
     return pr, x, y
 
 
+ELASTICNET_AUDITADO = "entrenamiento/candidatos/elasticnet/elasticnet_prueba.json"
+
+
 @lru_cache(maxsize=None)
 def operativo_repo():
-    return R.cargar_artefactos(ROOT)
+    """Artefactos del repositorio. Las tres familias de producción terminan el 31/10; para que el
+    ElasticNet sea comparable se usa el auditado en la prueba de F2c (también hasta el 31/10) y no
+    models/elasticnet.json, que se reajustó con todo el histórico."""
+    return dict(R.cargar_artefactos(ROOT), ElasticNet=leer_json(ELASTICNET_AUDITADO))
+
+
+@lru_cache(maxsize=None)
+def datos_en():
+    return R.datos_elasticnet(serie_historico(), pares_y_matriz()[0])
 
 
 def feriados_repo():
@@ -131,6 +144,44 @@ class ReproduccionProduccion(unittest.TestCase):
         b1 = R.entrenar_lightgbm(self.S, self.c, pr, x, y)
         b2 = R.entrenar_lightgbm(R.cortar(self.S, self.c), self.c)
         self.assertEqual(b1.model_to_string(), b2.model_to_string())
+
+    def comparar_elasticnet(self, doc, ref):
+        """Mismos modelos salvo el redondeo del álgebra (hilos de BLAS): 1e-8 en cada coeficiente."""
+        self.assertEqual(doc["configuracion"], ref["configuracion"])
+        self.assertEqual((doc["variables"], doc["entrenado_hasta"]), (ref["variables"], ref["entrenado_hasta"]))
+        for k in ("hoy", "manana"):
+            self.assertEqual(list(doc[k]), list(ref[k]))
+            for lead, m in doc[k].items():
+                r = ref[k][lead]
+                np.testing.assert_allclose(m["media"], r["media"], rtol=0, atol=1e-9)
+                np.testing.assert_allclose(m["escala"], r["escala"], rtol=0, atol=1e-9)
+                self.assertAlmostEqual(m["intercepto"], r["intercepto"], delta=1e-12)
+                a = {(t[0], t[1]): t[4] for t in m["terminos"]}
+                b = {(t[0], t[1]): t[4] for t in r["terminos"]}
+                self.assertLessEqual(max(abs(a.get(c, 0.0) - b.get(c, 0.0)) for c in set(a) | set(b)), 1e-8)
+
+    def test_elasticnet_igual_al_auditado_y_al_del_servicio(self):
+        pr, de = pares_y_matriz()[0], datos_en()
+        # Corte 2026-11-01: el modelo evaluado en la prueba de F2c. Todo el histórico: el del servicio.
+        self.comparar_elasticnet(R.entrenar_elasticnet(self.S, self.c, pr, de), leer_json(ELASTICNET_AUDITADO))
+        self.comparar_elasticnet(R.entrenar_elasticnet(self.S, self.S.n, pr, de), leer_json("models/elasticnet.json"))
+        self.assertEqual(leer_json("entrenamiento/resultados/elasticnet.json")["elegido"], R.ELASTICNET)
+
+    def test_elasticnet_independiente_de_las_horas_posteriores(self):
+        completo = R.entrenar_elasticnet(self.S, self.c, pares_y_matriz()[0], datos_en())
+        recortado = R.entrenar_elasticnet(R.cortar(self.S, self.c), self.c)
+        self.assertEqual(completo, recortado)
+
+    def test_elasticnet_escribir_y_cargar(self):
+        import elastic_net
+        art = dict(R.cargar_artefactos(ROOT), ElasticNet=leer_json(ELASTICNET_AUDITADO))
+        with tempfile.TemporaryDirectory() as d:
+            R.escribir_artefactos(art, Path(d) / "con")
+            self.assertEqual(R.cargar_artefactos(Path(d) / "con")["ElasticNet"], art["ElasticNet"])
+            self.assertEqual(elastic_net.pesos_de(Path(d) / "con"), art["ElasticNet"])    # lo lee el servicio
+            R.escribir_artefactos(dict(art, ElasticNet=None), Path(d) / "sin")            # release anterior a F2c
+            self.assertFalse((Path(d) / "sin" / "models" / "elasticnet.json").exists())
+            self.assertIsNone(R.cargar_artefactos(Path(d) / "sin")["ElasticNet"])
 
     def test_calendario_horas(self):
         fer = feriados_repo()
@@ -212,6 +263,35 @@ class EvaluacionBloquePruebaF2(unittest.TestCase):
 
     def test_lightgbm(self):
         self.comprobar("LightGBM", R.ESCENARIOS)
+
+    def test_elasticnet(self):
+        # Los MAE de F2c (entrenamiento/resultados/elasticnet.json) con el modelo auditado en la prueba.
+        ref = leer_json("entrenamiento/resultados/elasticnet.json")["metricas"]["prueba"]
+        m = R.metricas(self.err["ElasticNet"], self.masks, self.sel)
+        for s in R.ELASTICNET_ESCENARIOS:
+            self.assertEqual(m[s]["n"], ref[s]["n"])
+            self.assertAlmostEqual(m[s]["mae"], ref[s]["mae"], places=4)
+        self.assertTrue(np.isnan(self.err["ElasticNet"][self.masks["manana_preliminar"]]).all())
+        sin = R.errores(dict(operativo_repo(), ElasticNet=None), self.S, self.pr, self.sel, self.x)
+        self.assertTrue(np.isnan(sin["ElasticNet"]).all())      # release sin ElasticNet: nada que comparar
+
+    def test_elasticnet_igual_a_la_inferencia_del_servicio(self):
+        import elastic_net
+        S, pr = self.S, self.pr
+        doc = operativo_repo()["ElasticNet"]
+        filas = filas_historico()
+        o = R.indice(date(2026, 11, 20)) + 9
+        estado = dict(date="2026-11-20", previous=filas[o - 10], readings=[filas[i] for i in range(o - 9, o)],
+                      program=[filas[i]["program"] for i in range(o - 9, o + 15)])
+        plan = dict(version="V1", program=[filas[i]["program"] for i in range(o + 15, o + 39)])
+        curva = elastic_net.curva(estado, 9, plan, lambda i: (filas[i]["actual"], filas[i]["program"]), doc,
+                                  elastic_net.feriados())
+        pred = R.predecir_elasticnet(doc, S, pr, pr.origin == o)
+        mismos = (pr.origin == o) & pr.plan
+        orden = np.argsort(pr.target[mismos])
+        self.assertEqual(len(curva), 39)
+        self.assertEqual(list(pred[mismos][orden]), curva)
+        self.assertTrue(np.isnan(pred[~mismos]).all())
 
     def test_resultados_entrenamiento(self):
         # Los mismos MAE que entrenamiento/resultados (4 decimales redondeados).
@@ -299,6 +379,36 @@ class EvaluarYReentrenar(unittest.TestCase):
         self.assertEqual(self.art["Ridge"]["weights.json"], R.entrenar_ridge_hoy(self.S, E))
         self.assertEqual(self.art["config"]["holiday_hours"]["388"], 12)
         self.assertNotEqual(self.art["Ridge"]["weights.json"], operativo_repo()["Ridge"]["weights.json"])
+        en = self.art["ElasticNet"]
+        self.assertEqual((en["entrenado_hasta"], en["origen"], en["rol"]), ("2026-11-30", "reentrenamiento", "comparador"))
+        self.assertEqual(en["datos_sha256"], self.informe["sha256_datos"])
+        self.assertEqual({k: (v["l1_ratio"], v["alpha"]) for k, v in en["configuracion"].items()},
+                         {k: (v["l1_ratio"], v["alpha"]) for k, v in R.ELASTICNET.items()})
+        self.assertEqual((list(en["hoy"]), list(en["manana"])),
+                         ([str(l) for l in range(1, 25)], [str(l) for l in range(2, 49)]))
+
+    def test_elasticnet_vs_oficial_con_los_mismos_datos(self):
+        """El informe compara el ElasticNet y la Ridge de evaluación (los dos con objetivos < B) en la ventana."""
+        S = R.cortar(self.S, R.indice(date(2026, 12, 1)))
+        pr = R.pares(S.n)
+        B = self.informe["ventana"]["B"]
+        sel = (pr.origin >= B) & (pr.origin < S.n - 24)
+        masks = pr.scope_masks()
+        real = S.actual[pr.target]
+        ridge = R.predecir_ridge({"weights.json": R.entrenar_ridge_hoy(S, B),
+                                  "next_weights.json": R.entrenar_ridge_manana(S, B)}, S, pr, sel) - real
+        elastic = R.predecir_elasticnet(R.entrenar_elasticnet(S, B), S, pr, sel) - real
+        bloque = self.informe["elasticnet_vs_oficial"]["escenarios"]
+        self.assertEqual(list(bloque), list(R.ELASTICNET_ESCENARIOS))
+        for s in R.ELASTICNET_ESCENARIOS:
+            m = masks[s] & sel
+            self.assertEqual(bloque[s]["n"], int(m.sum()))
+            self.assertAlmostEqual(bloque[s]["mae_ridge"], np.abs(ridge[m]).mean(), places=9)
+            self.assertAlmostEqual(bloque[s]["mae_elasticnet"], np.abs(elastic[m]).mean(), delta=0.01)
+            self.assertEqual(bloque[s]["mae_ridge"], self.informe["familias"]["Ridge"]["escenarios"][s]["mae_candidato"])
+            self.assertEqual(bloque[s]["mae_elasticnet"],
+                             self.informe["familias"]["ElasticNet"]["escenarios"][s]["mae_candidato"])
+            self.assertTrue(0 <= bloque[s]["dm_p"] <= 1)
 
     def test_operativo_igual_al_candidato_es_apto(self):
         # Si el operativo es el mismo modelo que el candidato de evaluación: diferencias nulas, p = 1, apto.
@@ -319,7 +429,12 @@ class EvaluarYReentrenar(unittest.TestCase):
         inf = R.evaluar(self.S, date(2026, 12, 1), en_muestra, feriados=feriados_repo())
         self.assertTrue(inf["avisos"]["operativo_en_muestra"])
         self.assertEqual(inf["avisos"]["operativo_en_muestra_por_familia"],
-                         {"Ridge": True, "SARIMAX": True, "LightGBM": True})
+                         {"Ridge": True, "SARIMAX": True, "LightGBM": True, "ElasticNet": True})
+        # models/elasticnet.json se reajustó con todo el histórico: como operativo también queda en muestra.
+        del_servicio = dict(operativo_repo(), ElasticNet=leer_json("models/elasticnet.json"))
+        inf = R.evaluar(self.S, date(2026, 12, 1), del_servicio, feriados=feriados_repo())
+        self.assertEqual(inf["avisos"]["operativo_en_muestra_por_familia"],
+                         {"Ridge": False, "SARIMAX": False, "LightGBM": False, "ElasticNet": True})
 
     def test_faltan_datos(self):
         with self.assertRaises(ValueError):

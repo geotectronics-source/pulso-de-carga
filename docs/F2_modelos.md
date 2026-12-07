@@ -115,7 +115,7 @@ En noviembre todos los modelos subestiman la demanda: el sesgo de Ridge va de �
    - prueba 41.79 frente a 46.34 (−4.6 MW, p = 0.033) y frente al AMM 46.91 (p < 0.001).
 
    Los requisitos aprobados fijan Ridge, por lo que el cambio no se aplicó sin esa aprobación. LightGBM ya se calcula en cada emisión, así que el cambio no necesita reentrenar.
-4. **Ridge v2 (extendido)** es la mejora con mejor respaldo. **Implementado como retador en modo sombra** (`ridge_v2.py`, `docs/F2b_ridge_v2.md`): se calcula en cada emisión y se archiva aparte, sin tocar `engine.py`, `horizon.py` ni lo que ven el tablero y las alertas. `GET /api/sombra` compara su error con el de la curva oficial en las horas que se van cerrando. Se promueve solo si esa evaluación prospectiva lo confirma.
+4. **Ridge v2 (extendido)** es la mejora con mejor respaldo. **Implementado como retador en modo sombra** (`ridge_v2.py`, `docs/F2b_ridge_v2.md`): se calcula en cada emisión y se archiva aparte, sin tocar `engine.py`, `horizon.py` ni lo que ven el tablero y las alertas. `GET /api/sombra` compara su error con el de la curva oficial en las horas que se van cerrando. Se promueve solo si esa evaluación prospectiva lo confirma. Desde el 06/12/2026 hay además un ElasticNet con 23 variables y términos de 2.º grado (`elastic_net.py`, `docs/F2c_elasticnet.md`; prueba 25.31 / 37.42 / 41.56). Es **comparador a la vista**, como SARIMAX y LightGBM, y entra en el reentrenamiento mensual; la curva oficial sigue siendo la Ridge hasta que cumpla el criterio de promoción con jornadas en vivo.
 5. **Corregir `operacion.parse_plan`** (204 libros históricos fallan) al inicio de F3.
 
 ## 8. Respuestas para la defensa

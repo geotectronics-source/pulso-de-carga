@@ -413,6 +413,8 @@ def operativo_por_defecto(destino):
     (destino / "models").mkdir(parents=True, exist_ok=True)
     for rel in ("weights.json", "next_weights.json", "models/config.json", "models/trees.model"):
         shutil.copyfile(ROOT / rel, destino / rel)
+    if (ROOT / "models" / "elasticnet.json").exists():      # comparador ElasticNet (opcional)
+        shutil.copyfile(ROOT / "models" / "elasticnet.json", destino / "models" / "elasticnet.json")
     return destino, dict(fuente="archivos de la imagen")
 
 

@@ -5,7 +5,8 @@
 - las evaluaciones del asistente (entrenamiento/auditoria/evaluacion_llm_*.json) en el experimento
   «Pulso-Asistente», una corrida por modelo y archivo, con tags modo, ronda, conjunto y modelo;
 - la línea base AMM / mediana (entrenamiento/resultados/comparacion_prueba.json) como corrida propia
-  en «Pulso - Demanda SNI», junto a los tres predictores.
+  en «Pulso - Demanda SNI», junto a los tres predictores;
+- la evidencia de F2c del comparador ElasticNet (entrenamiento/resultados/elasticnet.json).
 Las métricas y parámetros se copian tal como están en esos JSON. Es idempotente (tag «huella»).
 
 Reentrenamiento (F7d): registrar_candidato() registra el candidato del servicio entrenador con alias
@@ -18,6 +19,11 @@ Reentrenamiento (F7d): registrar_candidato() registra el candidato del servicio 
 En Compose: docker compose run --rm modelos python registro_mlflow.py promover --modelos ...
 (el servicio modelos tiene el volumen de releases y el FileLock). promover/revertir mueven los alias
 y luego activate(); si la activación falla, los alias vuelven a como estaban.
+
+ElasticNet (F2c) es una cuarta familia OPCIONAL, «Pulso-ElasticNet»: se publica si el directorio trae
+models/elasticnet.json y entra en la release (models/elasticnet.json) cuando tiene versión «operativo».
+Es el comparador a la vista, no la curva oficial: «promover --modelos ElasticNet» cambia los pesos del
+comparador. Una release sin él sigue siendo válida (el servicio usa entonces los pesos de su imagen).
 """
 import argparse
 import hashlib
@@ -30,15 +36,20 @@ from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-NAMES = ("Ridge", "SARIMAX", "LightGBM")
+NAMES = ("Ridge", "SARIMAX", "LightGBM")   # obligatorias: sin ellas no hay release
+OPCIONALES = ("ElasticNet",)                # comparador a la vista: entra en la release si está registrado
+FAMILIAS = NAMES + OPCIONALES
 ALIAS = "operativo"
 FILES = {"Ridge": ("weights.json","next_weights.json"),
-         "SARIMAX": ("seasonal.json",), "LightGBM": ("tree.json","trees.model")}
+         "SARIMAX": ("seasonal.json",), "LightGBM": ("tree.json","trees.model"),
+         "ElasticNet": ("elasticnet.json",)}
+USO_ELASTICNET = "Comparador a la vista: corrección del programa AMM (hoy y mañana con programa)"
 EXPERIMENTO_MODELOS = "Pulso - Demanda SNI"
 EXPERIMENTO_ASISTENTE = "Pulso-Asistente"  # el mismo de entrenamiento/evaluar_llm.py
 EVALUACIONES_LLM = Path("entrenamiento") / "auditoria"
 COMPARACION = Path("entrenamiento") / "resultados" / "comparacion_prueba.json"
 LINEA_BASE = "AMM / mediana"
+RETADOR_ELASTICNET = Path("entrenamiento") / "resultados" / "elasticnet.json"
 
 
 def read(path):
@@ -53,10 +64,67 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def parametros_elasticnet(doc):
+    """Parámetros del ElasticNet para MLflow y la ficha, de la cabecera de models/elasticnet.json."""
+    out = {"variables": len(doc.get("variables") or []), "entrenado_hasta": doc.get("entrenado_hasta")}
+    for k, cfg in (doc.get("configuracion") or {}).items():
+        for p in ("l1_ratio", "alpha", "grado"):
+            if p in cfg:
+                out[f"{p}.{k}"] = cfg[p]
+    return {k: v for k, v in out.items() if v is not None}
+
+
+def catalogo_elasticnet(root):
+    """Entrada de catálogo de Pulso-ElasticNet (lo que models/benchmark_mlflow.json trae para las otras
+    familias), armada con models/elasticnet.json: uso, parámetros, MAE de la prueba de F2c y sha256."""
+    ruta = root/"models"/"elasticnet.json"
+    doc = read(ruta)
+    metricas = {}
+    for escenario, m in (doc.get("metricas_prueba") or {}).items():
+        metricas[f"prueba.mae_mw.{escenario}"] = m["mae"]
+        metricas[f"prueba.n.{escenario}"] = m["n"]
+    return dict(metricas=metricas, parametros=parametros_elasticnet(doc), uso=USO_ELASTICNET,
+                sha256={"elasticnet.json": digest(ruta.read_bytes())})
+
+
+def validacion_elasticnet(root, evidencia=None):
+    """MAE y pares del ElasticNet en la validación de F2c (cinco bloques acumulados), con las claves
+    ``validacion.*`` que ya traen las corridas de Ridge, SARIMAX y LightGBM. ``{}`` sin la evidencia."""
+    ruta = root/(evidencia or RETADOR_ELASTICNET)
+    if not ruta.exists():
+        return {}
+    out = {}
+    for escenario, m in read(ruta)["metricas"]["validacion"]["acumulada"].items():
+        if m["n"]:
+            out[f"validacion.mae_mw.{escenario}"] = m["mae"]
+            out[f"validacion.n.{escenario}"] = m["n"]
+    return out
+
+
+def completar_metricas(client, version, metricas):
+    """Añade a la corrida de origen de una versión las métricas que le falten, sin tocar las que ya tiene
+    ni la huella de la versión (también en corridas ya registradas). Como etiquetar_predictor, es
+    informativo: si la corrida se borró o falla el registro, solo se avisa."""
+    from mlflow.exceptions import MlflowException
+    if not version.run_id or not metricas:
+        return
+    try:
+        run = client.get_run(version.run_id)
+        if run.info.lifecycle_stage != "active":
+            return
+        for clave, valor in sorted(metricas.items()):
+            if clave not in run.data.metrics:
+                client.log_metric(version.run_id, clave, valor)
+    except MlflowException as exc:
+        print(f"ADVERTENCIA: no se pudieron completar las métricas de {version.name}: {exc}", file=sys.stderr, flush=True)
+
+
 def stage(name, folder, root):
     if name == "Ridge":
         for filename in FILES[name]:
             shutil.copyfile(root/filename, folder/filename)
+    elif name == "ElasticNet":
+        shutil.copyfile(root/"models"/"elasticnet.json", folder/"elasticnet.json")
     else:
         config = read(root/"models"/"config.json")
         common = {k:config[k] for k in ("valid_from_hour","holiday_hours")}
@@ -99,9 +167,10 @@ def publish(client, root):
     from mlflow.models import Model
     catalog = read(root/"models"/"benchmark_mlflow.json")
     exp = mlflow.set_experiment(EXPERIMENTO_MODELOS)
-    for name in NAMES:
+    presentes = [n for n in OPCIONALES if (root/"models"/FILES[n][0]).exists()]
+    for name in [*NAMES, *presentes]:
         registered = "Pulso-"+name
-        item = catalog["modelos"][name]
+        item = catalog["modelos"][name] if name in NAMES else catalogo_elasticnet(root)
         with tempfile.TemporaryDirectory() as temp:
             folder = Path(temp)
             stage(name,folder,root)
@@ -119,7 +188,9 @@ def publish(client, root):
                 version = versions[0]
             else:
                 with mlflow.start_run(experiment_id=exp.experiment_id,run_name=name) as run:
-                    mlflow.log_params(dict(item["parametros"], **catalog["datos"]))
+                    # Los datos del catálogo describen la evaluación (prueba de noviembre); el ElasticNet
+                    # del servicio se reajustó después con todo el histórico (param entrenado_hasta).
+                    mlflow.log_params({**catalog["datos"], **item["parametros"]})
                     mlflow.log_metrics(item["metricas"])
                     mlflow.set_tags({"familia":name,"uso":item["uso"],"huella":fingerprint,
                                      "origen":"Evaluación histórica reproducida de Pulso"})
@@ -131,6 +202,8 @@ def publish(client, root):
                     version = client.create_model_version(registered,mlflow.get_artifact_uri("modelo"),
                                     run_id=run.info.run_id,tags={"huella":fingerprint})
             etiquetar_predictor(client,version,name)
+            if name == "ElasticNet":   # su validación está en la evidencia de F2c, no en el catálogo
+                completar_metricas(client,version,validacion_elasticnet(root))
             if ALIAS not in client.get_registered_model(registered).aliases:
                 client.set_registered_model_alias(registered,ALIAS,version.version)
             print(f"{registered} v{version.version}",flush=True)
@@ -268,12 +341,60 @@ def importar_linea_base(client, root):
                     metricas), True
 
 
+def importar_retador(client, root, evidencia=RETADOR_ELASTICNET):
+    """La evidencia de F2c del ElasticNet de 2.º grado como corrida propia junto a los predictores: sus
+    métricas de validación y de prueba y su comparación con la Ridge de producción (Diebold-Mariano, que
+    no va en la corrida de Pulso-ElasticNet: esa trae la prueba y la validación, como las otras familias). No registra un modelo ni toca alias: de
+    eso se ocupa publish(). Si la corrida ya existía con el papel anterior («retador en sombra»), solo
+    se le actualizan el nombre y los tags."""
+    ruta = root/evidencia
+    if not ruta.exists():
+        return None
+    r = read(ruta)
+    metricas = {}
+    for conjunto, m in (("validacion", r["metricas"]["validacion"]["acumulada"]), ("prueba", r["metricas"]["prueba"])):
+        for scope, v in m.items():
+            if v["n"]:
+                metricas[f"{conjunto}.mae_mw.{scope}"] = v["mae"]
+                metricas[f"{conjunto}.n.{scope}"] = v["n"]
+    for scope, v in r["diebold_mariano_prueba"]["vs_ridge_produccion"].items():
+        metricas[f"prueba.dif_mae_vs_ridge_mw.{scope}"] = v["dif_media_mw"]
+        metricas[f"prueba.dm_p_hln_vs_ridge.{scope}"] = v["p_valor_hln"]
+    params = {"variables": len(r["variables"]), "grado": 2, "datos_sha256": r["datos"]["sha256"],
+              "terminos_conservados_mediana_hoy": r["terminos"]["conservados_mediana"]["hoy"],
+              "terminos_conservados_mediana_manana": r["terminos"]["conservados_mediana"]["manana"]}
+    for k, v in r["elegido"].items():
+        params[f"l1_ratio.{k}"] = v["l1_ratio"]
+        params[f"alpha.{k}"] = v["alpha"]
+    huella = digest(json.dumps(dict(modelo=r["modelo"], metricas=metricas, params=params), sort_keys=True).encode())
+    exp_id = _experimento(client, EXPERIMENTO_MODELOS)
+    nombre = f"{r['modelo']} (comparador · evidencia F2c)"
+    tags = {"tipo": "comparador", "modelo": r["modelo"], "modo": "real", "familia": r["modelo"],
+            "huella": huella, "evidencia": Path(evidencia).as_posix(),
+            "origen": "importado de la evidencia versionada",
+            "mlflow.note.content": "Comparador a la vista: una regresión ElasticNet por horizonte con 23 variables al "
+                                   "corte y sus términos de 2.º grado. Se muestra junto a SARIMAX y LightGBM, no es "
+                                   "la curva oficial ni alerta; se mide contra la oficial con "
+                                   "GET /api/sombra?modelo=ElasticNet (entrenamiento/entrenar_elasticnet.py)."}
+    previa = _existente(client, exp_id, huella)
+    if previa is not None:
+        for k, v in {**tags, "mlflow.runName": nombre}.items():
+            if previa.data.tags.get(k) != v:
+                client.set_tag(previa.info.run_id, k, v)
+        return previa.info.run_id, False
+    from mlflow.utils.time import get_current_time_millis
+    return _corrida(client, exp_id, nombre, get_current_time_millis(), tags, params, metricas), True
+
+
 def importar_evidencia(client, root):
     """Importa la evidencia versionada; un fallo aquí no impide activar los modelos."""
     try:
         base = importar_linea_base(client, root)
         if base:
             print(f"{LINEA_BASE}: {'importada' if base[1] else 'ya estaba'} ({base[0]})", flush=True)
+        retador = importar_retador(client, root)
+        if retador:
+            print(f"Evidencia del comparador ElasticNet: {'importada' if retador[1] else 'ya estaba'} ({retador[0]})", flush=True)
         hechas = importar_evaluaciones_llm(client, root)
         nuevas = sum(n for _, _, n in hechas)
         print(f"{EXPERIMENTO_ASISTENTE}: {len(hechas)} corridas de evaluación ({nuevas} nuevas)", flush=True)
@@ -304,6 +425,8 @@ def _armar(client, ids, staging, temp):
         if name=="Ridge":
             for key in FILES[name]:
                 shutil.copyfile(folder/key,staging/key)
+        elif name=="ElasticNet":
+            shutil.copyfile(folder/"elasticnet.json",staging/"models"/"elasticnet.json")
         else:
             specs[name]=read(folder/FILES[name][0])
             if name=="LightGBM":
@@ -315,8 +438,19 @@ def _armar(client, ids, staging, temp):
     return fingerprints
 
 
+def versiones_con(client, alias=ALIAS):
+    """{familia: versión} con ``alias``: las tres obligatorias (si falta alguna, MLflow lanza el error) y
+    las opcionales que lo tengan."""
+    ids = {n:str(client.get_model_version_by_alias("Pulso-"+n,alias).version) for n in NAMES}
+    for n in OPCIONALES:
+        v = _version(client,n,alias)
+        if v is not None:
+            ids[n] = v
+    return ids
+
+
 def activate(client, releases):
-    ids = {n:str(client.get_model_version_by_alias("Pulso-"+n,ALIAS).version) for n in NAMES}
+    ids = versiones_con(client)
     releases.mkdir(parents=True,exist_ok=True)
     with tempfile.TemporaryDirectory(dir=releases) as temp:
         staging=Path(temp)/"release"
@@ -346,9 +480,9 @@ EXPERIMENTO_REENTRENAMIENTO = "Pulso - Reentrenamiento"
 
 def materializar(client, destino, alias=ALIAS):
     """Arma en ``destino`` (carpeta nueva o vacía) los artefactos de las versiones con ``alias`` de las tres
-    familias, con el layout de una release (lo que lee reentrenamiento.cargar_artefactos). Devuelve
-    {familia: versión}."""
-    ids={n:str(client.get_model_version_by_alias("Pulso-"+n,alias).version) for n in NAMES}
+    familias (y del ElasticNet si lo tiene), con el layout de una release (lo que lee
+    reentrenamiento.cargar_artefactos). Devuelve {familia: versión}."""
+    ids=versiones_con(client,alias)
     with tempfile.TemporaryDirectory() as temp:
         _armar(client,ids,Path(destino),temp)
     return ids
@@ -360,13 +494,13 @@ def _numero(v):
 
 
 def decisiones_de(informe):
-    """{"Ridge","SARIMAX","LightGBM","par"} -> "apto" | "no_apto", del informe de reentrenamiento.evaluar
+    """{"Ridge","SARIMAX","LightGBM","ElasticNet","par"} -> "apto" | "no_apto", del informe de reentrenamiento.evaluar
     (claves «decisiones» {familia: decisión} y «decision_par»).
 
     Es conservador: una familia sin decisión (o con otro valor) es «no_apto», y el par SARIMAX+LightGBM es
     «apto» solo si ambas lo son y la decisión del par, si el informe la trae, también lo es."""
     crudo=informe.get("decisiones") or {}
-    out={n:("apto" if crudo.get(n)=="apto" else "no_apto") for n in NAMES}
+    out={n:("apto" if crudo.get(n)=="apto" else "no_apto") for n in FAMILIAS}
     par=informe.get("decision_par","apto")
     out["par"]="apto" if out["SARIMAX"]==out["LightGBM"]=="apto" and par=="apto" else "no_apto"
     return out
@@ -385,6 +519,23 @@ def metricas_eval(informe):
             for medida in MEDIDAS_EVAL:
                 if _numero((m or {}).get(medida)):
                     out[f"eval.{familia}.{escenario}.{medida}"]=float(m[medida])
+    return out
+
+
+MEDIDAS_VS_OFICIAL=("mae_elasticnet","mae_ridge","diferencia_mae","dm_p","n")
+
+
+def metricas_vs_oficial(informe):
+    """ElasticNet frente a la Ridge oficial, los dos entrenados con el mismo corte y medidos en los mismos
+    pares (informe["elasticnet_vs_oficial"], de reentrenamiento.evaluar), como métricas de MLflow:
+    vs_oficial.ElasticNet.<escenario>.<medida> con medida en MEDIDAS_VS_OFICIAL. Diferencia negativa: el
+    ElasticNet es mejor. Es la evidencia que se acumula corrida a corrida para decidir si algún día
+    reemplaza a la Ridge; el reentrenamiento no decide nada con ella."""
+    out={}
+    for escenario,m in ((informe.get("elasticnet_vs_oficial") or {}).get("escenarios") or {}).items():
+        for medida in MEDIDAS_VS_OFICIAL:
+            if _numero((m or {}).get(medida)):
+                out[f"vs_oficial.ElasticNet.{escenario}.{medida}"]=float(m[medida])
     return out
 
 
@@ -415,7 +566,8 @@ def datos_corrida(informe):
 
 def registrar_corrida(client, informe):
     """Crea (sin terminar) la corrida del reentrenamiento en «Pulso - Reentrenamiento»: params de los
-    datos, métricas de la evaluación, tags decision.<familia> y el informe como artefacto. Devuelve el run_id."""
+    datos, métricas de la evaluación (y del ElasticNet frente a la Ridge oficial), tags decision.<familia> y
+    el informe como artefacto. Devuelve el run_id."""
     from mlflow.entities import Metric, Param, RunTag
     from mlflow.utils.time import get_current_time_millis
     datos=datos_corrida(informe)
@@ -429,7 +581,8 @@ def registrar_corrida(client, informe):
     rid=run.info.run_id
     ahora=get_current_time_millis()
     params={k:v for k,v in datos.items() if k!="corrida"}
-    client.log_batch(rid,metrics=[Metric(k,v,ahora,0) for k,v in sorted(metricas_eval(informe).items())],
+    metricas={**metricas_eval(informe),**metricas_vs_oficial(informe)}
+    client.log_batch(rid,metrics=[Metric(k,v,ahora,0) for k,v in sorted(metricas.items())],
                      params=[Param(k,str(v)) for k,v in params.items()],
                      tags=[RunTag(k,v) for k,v in tags.items()])
     client.log_dict(rid,informe,"informe.json")
@@ -446,6 +599,8 @@ def _ficha(name, folder, informe, catalogo):
     # Sin el id de la corrida: la huella identifica el contenido (datos, corte, artefactos y métricas), así
     # que un reintento de la misma corrida reutiliza la versión ya registrada en vez de duplicarla.
     datos={k:v for k,v in datos_corrida(informe).items() if k!="corrida"}
+    if name=="ElasticNet":
+        item=dict(parametros=parametros_elasticnet(read(folder/"elasticnet.json")),uso=USO_ELASTICNET)
     return dict(metricas=metricas, parametros=item.get("parametros",{}), sha256=hashes(name,folder),
                 uso=item.get("uso","Candidato de reentrenamiento"), datos=datos, modelo=name, formato=1)
 
@@ -454,16 +609,18 @@ def registrar_candidato(client, carpeta_artefactos, informe, run_id=None):
     """Registra el candidato de un reentrenamiento.
 
     ``carpeta_artefactos`` tiene el layout de reentrenamiento.escribir_artefactos (weights.json,
-    next_weights.json, models/config.json, models/trees.model). Crea la corrida del reentrenamiento
-    (o usa ``run_id``) y, solo para las familias aptas —Ridge si su decisión es «apto»; SARIMAX y LightGBM
-    juntos si el par es «apto»—, una versión de Pulso-<familia> con los mismos artefactos que stage()
+    next_weights.json, models/config.json, models/trees.model y, si lo trae, models/elasticnet.json). Crea
+    la corrida del reentrenamiento (o usa ``run_id``) y, solo para las familias aptas —Ridge si su decisión
+    es «apto»; SARIMAX y LightGBM juntos si el par es «apto»; ElasticNet si es «apto» y la carpeta trae sus
+    pesos—, una versión de Pulso-<familia> con los mismos artefactos que stage()
     (FILES + ficha.json + MLmodel), tag «huella» = sha256 de la ficha (como publish), tags origen, corte y
     corrida, y el alias «candidato». No toca «operativo». Devuelve {run_id, versiones, decisiones}."""
     from mlflow.exceptions import MlflowException
     from mlflow.models import Model
     carpeta=Path(carpeta_artefactos)
     dec=decisiones_de(informe)
-    aptos=[n for n in NAMES if dec["Ridge" if n=="Ridge" else "par"]=="apto"]
+    aptos=[n for n in FAMILIAS if dec["par" if n in PAR else n]=="apto"
+           and (n in NAMES or (carpeta/"models"/FILES[n][0]).exists())]
     datos=datos_corrida(informe)
     catalogo_ruta=ROOT/"models"/"benchmark_mlflow.json"
     catalogo=read(catalogo_ruta) if catalogo_ruta.exists() else {}
@@ -472,7 +629,7 @@ def registrar_candidato(client, carpeta_artefactos, informe, run_id=None):
     try:
         # «candidato» es el veredicto de la corrida más reciente: una familia que esta corrida declara no
         # apta no conserva el candidato de una corrida anterior (que nadie revisó contra los datos nuevos).
-        for name in NAMES:
+        for name in FAMILIAS:
             if name not in aptos:
                 try:
                     if CANDIDATO in client.get_registered_model("Pulso-"+name).aliases:
@@ -517,8 +674,14 @@ def registrar_candidato(client, carpeta_artefactos, informe, run_id=None):
 
 
 def _version(client, name, alias):
-    """Versión (str) con ese alias en Pulso-<name>, o None si el alias no existe."""
-    aliases=client.get_registered_model("Pulso-"+name).aliases
+    """Versión (str) con ese alias en Pulso-<name>, o None si el alias (o el modelo registrado) no existe."""
+    from mlflow.exceptions import MlflowException
+    try:
+        aliases=client.get_registered_model("Pulso-"+name).aliases
+    except MlflowException as exc:
+        if exc.error_code!="RESOURCE_DOES_NOT_EXIST":
+            raise
+        return None
     return str(aliases[alias]) if alias in aliases else None
 
 
@@ -534,10 +697,10 @@ def _spec(client, name, version):
 
 def _modelos(modelos):
     lista=[m.strip() for m in (modelos.split(",") if isinstance(modelos,str) else modelos) if m.strip()]
-    desconocidos=[m for m in lista if m not in NAMES]
+    desconocidos=[m for m in lista if m not in FAMILIAS]
     if not lista or desconocidos:
-        raise ValueError(f"Modelos inválidos {desconocidos or lista}; use {','.join(NAMES)}.")
-    return [n for n in NAMES if n in lista]
+        raise ValueError(f"Modelos inválidos {desconocidos or lista}; use {','.join(FAMILIAS)}.")
+    return [n for n in FAMILIAS if n in lista]
 
 
 def _par_compatible(client, modelos, nuevo, accion):
@@ -568,6 +731,7 @@ def _mover(client, cambios, releases):
        esperado para repararlo a mano y se relanza el error original."""
     antes={n:{a:_version(client,n,a) for a in ALIASES} for n in cambios}
     destino={n:_version(client,n,ALIAS) for n in NAMES}
+    destino.update({n:v for n in OPCIONALES if (v:=_version(client,n,ALIAS)) is not None})
     destino.update({n:al[ALIAS] for n,al in cambios.items() if ALIAS in al})
     if any(v is None for v in destino.values()):
         raise ValueError(f"Falta una versión «{ALIAS}» para armar la release: {destino}")
@@ -663,7 +827,7 @@ def candidatos(client):
     """Versiones candidato/operativo/anterior de cada familia con su corte, origen y métricas."""
     from mlflow.exceptions import MlflowException
     filas=[]
-    for n in NAMES:
+    for n in FAMILIAS:
         try:
             aliases=client.get_registered_model("Pulso-"+n).aliases
         except MlflowException:
@@ -693,8 +857,8 @@ if __name__=="__main__":
     parser.add_argument("accion",nargs="?",default="inicializar",
                         choices=["inicializar","activar","promover","revertir","candidatos"])
     parser.add_argument("--directorio",type=Path,default=ROOT)
-    parser.add_argument("--modelos",help="familias separadas por coma (promover/revertir), p. ej. Ridge o "
-                                         "SARIMAX,LightGBM")
+    parser.add_argument("--modelos",help="familias separadas por coma (promover/revertir), p. ej. Ridge, "
+                                         "SARIMAX,LightGBM o ElasticNet (el comparador)")
     args=parser.parse_args()
     if args.accion in ("promover","revertir") and not args.modelos:
         parser.error(f"{args.accion} requiere --modelos")

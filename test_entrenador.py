@@ -17,9 +17,10 @@ from unittest.mock import patch
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
+import elastic_net
 import entrenador
 import registro_mlflow
-from registro_mlflow import NAMES, ROOT
+from registro_mlflow import FAMILIAS, NAMES, ROOT
 
 COLUMNAS = ("date", "hour", "program", "actual", "temperature", "cloud", "radiation", "wind", "es_feriado")
 VIGENCIA_CANDIDATO = 8400   # valid_from_hour del candidato (la de producción es 8040)
@@ -344,7 +345,7 @@ class Http(Base):
         codigo, cuerpo = self.pedir("/reentrenar?motivo=manual&corte=2026-11-25", "POST")
         self.assertEqual((codigo, cuerpo["estado"], cuerpo["versiones_candidato"]), (200, "no_apto", {}))
         self.assertEqual(cuerpo["decisiones"], {"Ridge": "no_apto", "SARIMAX": "apto", "LightGBM": "no_apto",
-                                                "par": "no_apto"})
+                                                "ElasticNet": "no_apto", "par": "no_apto"})
         self.assertEqual(self.pedir("/reentrenar?motivo=manual&corte=2026-11-25", "POST")[1]["estado"],
                          "ya_hecho")
         # Un fallo -> 500 y la corrida queda «error»; reintentar el mismo corte vuelve a entrenar.
@@ -626,7 +627,8 @@ class Registro(unittest.TestCase):
 
     def test_decisiones_conservadoras(self):
         d = registro_mlflow.decisiones_de
-        self.assertEqual(d({}), {n: "no_apto" for n in (*NAMES, "par")})
+        self.assertEqual(d({}), {n: "no_apto" for n in (*FAMILIAS, "par")})
+        self.assertEqual(d({"decisiones": {"ElasticNet": "apto"}})["ElasticNet"], "apto")
         self.assertEqual(d({"decisiones": {"Ridge": "apto", "SARIMAX": "apto", "LightGBM": "apto"},
                             "decision_par": "no_apto"})["par"], "no_apto")
         self.assertEqual(d({"decisiones": {"SARIMAX": "apto", "LightGBM": "apto"}})["par"], "apto")
@@ -664,6 +666,7 @@ class Registro(unittest.TestCase):
         self.assertAlmostEqual(m["eval.LightGBM.manana_preliminar.dm_p"], 0.23)
         self.assertEqual(m["eval.SARIMAX.siguiente.n"], 100)
         self.assertNotIn("eval.Ridge.manana_preliminar.mae_candidato", m)
+        self.assertFalse(any(k.startswith("vs_oficial.") for k in m))      # este informe no trae la comparación
         import mlflow
         self.assertEqual(mlflow.artifacts.load_dict(run.info.artifact_uri + "/informe.json"), inf)
         # El operativo no cambió: activate da la misma release.
@@ -684,7 +687,7 @@ class Registro(unittest.TestCase):
             self.assertEqual(self.alias(n), {"operativo": "2", "candidato": None, "anterior": "1"})
         from model_release import current_release
         nueva = current_release()
-        self.assertEqual(nueva["versions"], {n: "2" for n in NAMES})
+        self.assertEqual(nueva["versions"], {**{n: "2" for n in NAMES}, "ElasticNet": "1"})
         self.assertNotEqual(nueva["id"], self.primera["id"])
         raiz = model_root(nueva)
         spec, arbol = multi_model.bundle(raiz)
@@ -727,9 +730,66 @@ class Registro(unittest.TestCase):
         # Solo Ridge sí se puede promover por separado.
         with patch("sys.stdout"):
             registro_mlflow.promover(self.client, "Ridge", self.releases)
-        self.assertEqual(current_release()["versions"], {"Ridge": "2", "SARIMAX": "1", "LightGBM": "1"})
+        self.assertEqual(current_release()["versions"], {"Ridge": "2", "SARIMAX": "1", "LightGBM": "1",
+                                                         "ElasticNet": "1"})
         with self.assertRaisesRegex(ValueError, "candidato"):
             registro_mlflow.promover(self.client, "Ridge", self.releases)
+
+    def test_elasticnet_se_registra_y_se_promueve_solo_como_comparador(self):
+        """El candidato del ElasticNet cambia los pesos del comparador; la curva oficial (Ridge) no se toca."""
+        from model_release import current_release, model_root
+        self.assertEqual(self.primera["versions"]["ElasticNet"], "1")
+        inf = self.informe({"Ridge": "no_apto", "ElasticNet": "apto"})
+        inf["elasticnet_vs_oficial"] = {"modelos": "ElasticNet y Ridge de evaluación", "escenarios": {
+            "hoy": dict(n=3900, mae_elasticnet=34.55, mae_ridge=38.76, diferencia_mae=-4.21, dm_p=0.067,
+                        dm_estadistico=-1.9, sesgo_ridge=None),
+            "manana_programa": dict(n=0, mae_elasticnet=None, mae_ridge=None, diferencia_mae=None, dm_p=None)}}
+        # «apto» sin pesos en la carpeta del candidato (núcleo anterior a F2c): no hay nada que registrar.
+        self.assertEqual(registro_mlflow.registrar_candidato(self.client, self.candidato, inf)["versiones"], {})
+        doc = json.loads((ROOT / "models" / "elasticnet.json").read_text(encoding="utf8"))
+        doc.update(entrenado_hasta="2026-11-30", origen="reentrenamiento")
+        (self.candidato / "models" / "elasticnet.json").write_text(json.dumps(doc), encoding="utf8")
+        hecho = registro_mlflow.registrar_candidato(self.client, self.candidato, inf)
+        self.assertEqual(hecho["versiones"], {"ElasticNet": "2"})
+        self.assertEqual(hecho["decisiones"]["ElasticNet"], "apto")
+        self.assertEqual(self.alias("ElasticNet"), {"operativo": "1", "candidato": "2", "anterior": None})
+        self.assertEqual(self.alias("Ridge"), {"operativo": "1", "candidato": None, "anterior": None})
+        v = self.client.get_model_version("Pulso-ElasticNet", "2")
+        self.assertEqual((v.tags["origen"], v.tags["corte"]), ("reentrenamiento", "2026-12-01"))
+        self.assertEqual(self.client.get_run(hecho["run_id"]).data.tags["decision.ElasticNet"], "apto")
+        # La comparación con la Ridge oficial (mismo corte) queda como métricas de la corrida, sin nulos.
+        m = self.client.get_run(hecho["run_id"]).data.metrics
+        self.assertEqual({k: v for k, v in m.items() if k.startswith("vs_oficial.")},
+                         {"vs_oficial.ElasticNet.hoy.n": 3900.0, "vs_oficial.ElasticNet.hoy.mae_elasticnet": 34.55,
+                          "vs_oficial.ElasticNet.hoy.mae_ridge": 38.76, "vs_oficial.ElasticNet.hoy.diferencia_mae": -4.21,
+                          "vs_oficial.ElasticNet.hoy.dm_p": 0.067,
+                          "vs_oficial.ElasticNet.manana_programa.n": 0.0})   # sin pares: solo el conteo
+        self.assertEqual(self.activar(), self.primera)    # registrar no toca la release activa
+        filas = {(f["modelo"], f["alias"]): f for f in registro_mlflow.candidatos(self.client)}
+        self.assertEqual(filas[("ElasticNet", "candidato")]["version"], "2")
+        self.assertAlmostEqual(filas[("ElasticNet", "operativo")]["metricas"]["prueba.mae_mw.hoy"], 37.4173, places=4)
+        with patch("sys.stdout"):
+            registro_mlflow.promover(self.client, "ElasticNet", self.releases)
+        nueva = current_release()
+        self.assertEqual(nueva["versions"], {"Ridge": "1", "SARIMAX": "1", "LightGBM": "1", "ElasticNet": "2"})
+        raiz = model_root(nueva)
+        self.assertEqual(elastic_net.pesos_de(raiz)["entrenado_hasta"], "2026-11-30")
+        self.assertEqual(elastic_net.pesos_de(model_root(self.primera))["entrenado_hasta"], "2026-12-02")
+        # El servicio informa los pesos de la release activa aunque un reentrenado no traiga métricas de prueba.
+        import service
+        solo_pesos = {k: w for k, w in doc.items() if k not in ("metricas_prueba", "diebold_mariano_vs_produccion")}
+        with patch.object(service, "DB", self.base / "pulso.db"), \
+                patch.object(elastic_net, "pesos_de", lambda root=None: solo_pesos):
+            service.setup()
+            reporte = service.shadow_report(None, elastic_net.NOMBRE)
+        self.assertEqual((reporte["entrenado_hasta"], reporte["metricas_prueba"]), ("2026-11-30", None))
+        self.assertEqual(service.versiones()["seleccion"]["versions"]["ElasticNet"], "2")
+        for rel in ("weights.json", "next_weights.json", "models/trees.model"):    # lo oficial y los demás, intactos
+            self.assertEqual((raiz / rel).read_bytes(), (ROOT / rel).read_bytes())
+        with patch("sys.stdout"):
+            registro_mlflow.revertir(self.client, "ElasticNet", self.releases)
+        self.assertEqual(current_release(), self.primera)
+        self.assertEqual(self.alias("ElasticNet"), {"operativo": "1", "candidato": None, "anterior": "2"})
 
     def test_si_activate_falla_los_alias_vuelven(self):
         inf = self.informe({"Ridge": "apto"})
@@ -746,7 +806,8 @@ class Registro(unittest.TestCase):
         registro_mlflow.registrar_candidato(self.client, self.candidato, inf)
         filas = {(f["modelo"], f["alias"]): f for f in registro_mlflow.candidatos(self.client)}
         self.assertEqual(set(filas), {("Ridge", "operativo"), ("Ridge", "candidato"),
-                                      ("SARIMAX", "operativo"), ("LightGBM", "operativo")})
+                                      ("SARIMAX", "operativo"), ("LightGBM", "operativo"),
+                                      ("ElasticNet", "operativo")})
         cand = filas[("Ridge", "candidato")]
         self.assertEqual((cand["version"], cand["corte"], cand["origen"]), ("2", "2026-12-01", "reentrenamiento"))
         self.assertEqual(cand["metricas"]["eval.Ridge.siguiente.mae_candidato"], 40.0)
@@ -859,7 +920,7 @@ class Registro(unittest.TestCase):
         # Y después la promoción funciona normalmente.
         with patch("sys.stdout"):
             registro_mlflow.promover(self.client, NAMES, self.releases)
-        self.assertEqual(self.release_activa()["versions"], {n: "2" for n in NAMES})
+        self.assertEqual(self.release_activa()["versions"], {**{n: "2" for n in NAMES}, "ElasticNet": "1"})
 
     def test_interrupcion_en_la_salida_de_activate_no_deja_la_release_nueva(self):
         """El cambio del puntero es lo último que puede fallar en activate: una salida estándar cerrada
@@ -885,7 +946,7 @@ class Registro(unittest.TestCase):
         with patch.object(registro_mlflow, "activate", side_effect=y_se_interrumpe), patch("sys.stdout"), \
                 patch("sys.stderr"), self.assertRaises(KeyboardInterrupt):
             registro_mlflow.promover(self.client, "Ridge", self.releases)
-        self.assertEqual(self.release_activa()["versions"], {"Ridge": "2", "SARIMAX": "1", "LightGBM": "1"})
+        self.assertEqual(self.release_activa()["versions"], {"Ridge": "2", "SARIMAX": "1", "LightGBM": "1", "ElasticNet": "1"})
         self.assertEqual(self.alias("Ridge"), {"operativo": "2", "candidato": None, "anterior": "1"})
 
     def test_candidato_registrado_antes_de_mover_se_conserva(self):
@@ -903,7 +964,7 @@ class Registro(unittest.TestCase):
         self.assertEqual(nuevas, ["3"])
         self.assertEqual(self.alias("Ridge"), {"operativo": "2", "candidato": "3", "anterior": "1"})
         self.assertEqual(hecho, {"Ridge": {"operativo": "2", "candidato": "3", "anterior": "1"}})
-        self.assertEqual(self.release_activa()["versions"], {"Ridge": "2", "SARIMAX": "1", "LightGBM": "1"})
+        self.assertEqual(self.release_activa()["versions"], {"Ridge": "2", "SARIMAX": "1", "LightGBM": "1", "ElasticNet": "1"})
 
     def test_candidato_registrado_durante_mover_aborta_y_se_conserva(self):
         """Si el candidato cambia después de que _mover leyó los alias (mientras valida la release), el

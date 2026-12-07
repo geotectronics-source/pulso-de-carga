@@ -13,6 +13,12 @@ Política aprobada
   dos vio (ver ``evaluar``). La promoción a «operativo» la decide una persona.
 - SARIMAX y LightGBM comparten calendario y vigencia (``registro_mlflow.activate`` lo exige): se
   evalúan, registran y promueven juntos (par «estacional+árboles»).
+- El ElasticNet de 2.º grado (comparador a la vista, F2c) es la cuarta familia: se reajusta con la
+  especificación fija ``ELASTICNET`` (la elegida con la validación de F2c; aquí tampoco se busca) y
+  su candidato se compara con el ElasticNet vigente. Promoverlo actualiza el comparador, no la curva
+  oficial. Además, el informe trae ``elasticnet_vs_oficial``: el ElasticNet y la Ridge de evaluación,
+  entrenados con los mismos datos, medidos en la misma ventana (evidencia para decidir si algún día
+  reemplaza a la Ridge; esa decisión no la toma el reentrenamiento).
 
 Convenciones (idénticas a ``entrenamiento/protocolo.py`` y ``compare_boost.py``)
 --------------------------------------------------------------------------------
@@ -24,7 +30,9 @@ Error = pronóstico − real.
 
 Reproducción: con corte 2026-11-01 sobre ``historico.csv`` las funciones ``entrenar_*`` devuelven
 exactamente los artefactos de producción (weights.json, next_weights.json, models/config.json y
-models/trees.model byte a byte); lo verifica ``test_reentrenamiento.py``.
+models/trees.model byte a byte); lo verifica ``test_reentrenamiento.py``. ``entrenar_elasticnet`` usa
+el mismo código de ajuste que ``entrenamiento/entrenar_elasticnet.py`` y con todo el histórico
+devuelve los modelos de ``models/elasticnet.json``.
 """
 from __future__ import annotations
 
@@ -53,10 +61,12 @@ ALFA_DM = 0.05
 ESCENARIOS = ("siguiente", "hoy", "manana_programa", "manana_preliminar")
 PRINCIPALES = {"Ridge": ("siguiente", "hoy", "manana_programa"),
                "SARIMAX": ("manana_preliminar",),
-               "LightGBM": ("manana_programa",)}
+               "LightGBM": ("manana_programa",),
+               "ElasticNet": ("siguiente", "hoy", "manana_programa")}
 EVALUADOS = {"Ridge": ("siguiente", "hoy", "manana_programa"),
-             "SARIMAX": ESCENARIOS, "LightGBM": ESCENARIOS}
-FAMILIAS = ("Ridge", "SARIMAX", "LightGBM")
+             "SARIMAX": ESCENARIOS, "LightGBM": ESCENARIOS,
+             "ElasticNet": ("siguiente", "hoy", "manana_programa")}
+FAMILIAS = ("Ridge", "SARIMAX", "LightGBM", "ElasticNet")
 
 COLUMNAS = ("date", "hour", "program", "actual", "temperature", "cloud", "radiation", "wind",
             "es_feriado")
@@ -67,6 +77,13 @@ PARAMS_LIGHTGBM = dict(max_depth=6, num_leaves=64, n_estimators=128, learning_ra
                        random_state=42, verbosity=-1)
 MUESTRA_LIGHTGBM = 90000
 SEMILLA_MUESTRA = 42
+# ElasticNet de 2.º grado (F2c): especificación fija, elegida con la validación del protocolo.
+ELASTICNET = {"hoy": dict(l1_ratio=0.5, alpha=3e-4), "manana": dict(l1_ratio=0.5, alpha=1e-3)}
+ELASTICNET_ALPHAS = (3e-2, 1e-2, 3e-3, 1e-3, 3e-4, 1e-4, 3e-5)   # camino con arranque en caliente
+ELASTICNET_MAX_ITER, ELASTICNET_TOL = 30000, 1e-5
+ELASTICNET_MIN_FILAS = 50
+ELASTICNET_LEADS = {"hoy": range(1, 25), "manana": range(2, 49)}
+ELASTICNET_ESCENARIOS = ("siguiente", "hoy", "manana_programa")
 
 URL_HISTORICO_PRONOSTICO = "https://historical-forecast-api.open-meteo.com/v1/forecast"
 URL_ARCHIVO = "https://archive-api.open-meteo.com/v1/archive"
@@ -354,6 +371,194 @@ def entrenar_lightgbm(S: Serie, corte_i: int, pr: Pares | None = None, x=None, y
     return model.booster_
 
 
+# ----------------------------------------------------------------------------- ElasticNet de 2.º grado
+def libre_horas(S: Serie) -> np.ndarray:
+    """1.0 en las horas de fin de semana o feriado (= ridge_v2.libre con el calendario de la serie;
+    EPOCH es lunes)."""
+    dia = (np.arange(S.n) // 24) % 7
+    return ((dia >= 5) | (S.holiday > 0)).astype(float)
+
+
+def matriz_elasticnet(actual, program, climate, week, libre, last, target) -> np.ndarray:
+    """Las 23 variables de ``elastic_net.variables`` para los pares (last, target), con las mismas
+    operaciones de punto flotante que la inferencia del servicio. ``libre`` es por hora (1.0 = fin de
+    semana o feriado). Las filas sin 7 días de desvíos previos quedan con NaN."""
+    import elastic_net as EN
+    temp, cloud, rad, wind = climate
+    desv = actual / program - 1
+    dsen = np.array([math.sin(2 * math.pi * d / 7) for d in range(7)])
+    dcos = np.array([math.cos(2 * math.pi * d / 7) for d in range(7)])
+    luz = np.array([EN.luz(i) for i in range(len(actual))])
+    hora, dia = target % 24, (target // 24) % 7
+    misma = target - 24 * ((target - last + 23) // 24)
+
+    def desvio(i):
+        return np.where(i >= 0, desv[np.clip(i, 0, None)], np.nan)
+
+    siete = [desvio(misma - 24 * j) for j in range(7)]
+    suma7 = 0
+    for v in siete:                       # mismo orden de suma que sum() en la inferencia
+        suma7 = suma7 + v
+    claro = luz[target] - 0.5
+    cols = [desv[last] * 10, (temp[last] - 23) / 8, (cloud[last] - 50) / 40, rad[last] / 800, wind[last] / 6,
+            np.take(_SENO, hora), np.take(_COSENO, hora), program[target] / program[last] - 1,
+            siete[0], suma7 / 7, week[target] / program[target] - 1,
+            (desvio(last) + desvio(last - 1) + desvio(last - 2)) / 3, libre[target], dsen[dia], dcos[dia]]
+    cols += [(hora == h).astype(float) for h in EN.HORAS_LUZ]
+    cols += [np.where(hora == h, claro, 0.0) for h in EN.HORAS_LUZ]
+    X = np.column_stack(cols)
+    if X.shape[1] != len(EN.VARIABLES):
+        raise ValueError("La matriz del ElasticNet no coincide con elastic_net.VARIABLES.")
+    return X
+
+
+def _en_estandarizar(tr, ev):
+    mu, sd = tr.mean(axis=0), tr.std(axis=0)
+    usar = np.flatnonzero(sd > 1e-9)
+    return (tr[:, usar] - mu[usar]) / sd[usar], (ev[:, usar] - mu[usar]) / sd[usar], usar, mu, sd
+
+
+def _en_terminos(ztr, zev, usar, grado):
+    """Términos lineales y, con grado 2, cuadrados y productos. Quita los constantes y los duplicados
+    (p. ej. el cuadrado de un indicador, que repite al propio indicador)."""
+    k = ztr.shape[1]
+    cand = [(j, -1) for j in range(k)]
+    if grado == 2:
+        cand += [(j, m) for j in range(k) for m in range(j, k)]
+    ttr, tev, spec, vistos = [], [], [], set()
+    for j, m in cand:
+        c = ztr[:, j] if m < 0 else ztr[:, j] * ztr[:, m]
+        centro, escala = float(c.mean()), float(c.std())
+        if escala < 1e-9:
+            continue
+        cz = (c - centro) / escala
+        nz = np.flatnonzero(np.abs(cz) > 1e-6)
+        firma = np.round(cz * (1 if cz[nz[0]] > 0 else -1), 5).tobytes()
+        if firma in vistos:
+            continue
+        vistos.add(firma)
+        e = zev[:, j] if m < 0 else zev[:, j] * zev[:, m]
+        ttr.append(cz)
+        tev.append((e - centro) / escala)
+        spec.append((int(usar[j]), -1 if m < 0 else int(usar[m]), centro, escala))
+    return np.column_stack(ttr), np.column_stack(tev), spec
+
+
+def ajustar_elasticnet(clave, Xtr, ytr, Xev, pev, configs, grado, exportar):
+    """Ajusta un lead para cada (l1_ratio, alpha) de ``configs`` y devuelve (clave, pronósticos en MW de
+    ``Xev`` por configuración, modelo, no convergió). Con ``exportar`` = (l1_ratio, alpha) devuelve el
+    modelo de esa configuración en el formato de ``elastic_net.ajuste``. Lo usan el reentrenamiento
+    (una configuración fija) y ``entrenamiento/entrenar_elasticnet.py`` (la rejilla de F2c)."""
+    import warnings
+    from sklearn.linear_model import enet_path
+    if len(ytr) < ELASTICNET_MIN_FILAS:
+        return clave, {}, None, {}
+    ztr, zev, usar, mu, sd = _en_estandarizar(Xtr, Xev)
+    ttr, tev, spec = _en_terminos(ztr, zev, usar, grado)
+    ym = float(ytr.mean())
+    yc = ytr - ym
+    G, c = ttr.T @ ttr, ttr.T @ yc
+    pred, modelo, sin_converger = {}, None, {}
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        for l1 in sorted({cfg[0] for cfg in configs}):
+            alphas = sorted({cfg[1] for cfg in configs if cfg[0] == l1}, reverse=True)
+            camino = [a for a in ELASTICNET_ALPHAS if a >= alphas[-1]]   # mismo camino que la rejilla
+            _, coefs, _, n_iter = enet_path(ttr, yc, l1_ratio=l1, alphas=camino, precompute=G, Xy=c,
+                                            max_iter=ELASTICNET_MAX_ITER, tol=ELASTICNET_TOL,
+                                            return_n_iter=True)
+            for i, al in enumerate(camino):
+                if al not in alphas:
+                    continue
+                w = coefs[:, i]
+                pred[(l1, al)] = np.round(np.maximum(0, pev * (1 + tev @ w + ym)), 1)
+                sin_converger[(l1, al)] = bool(n_iter[i] >= ELASTICNET_MAX_ITER)
+                if exportar == (l1, al):
+                    escala = np.zeros(len(mu))
+                    escala[usar] = sd[usar]
+                    modelo = dict(media=[float(v) for v in mu], escala=[float(v) for v in escala],
+                                  intercepto=ym, candidatos=len(spec),
+                                  terminos=[[j, k, ce, es, float(v)] for (j, k, ce, es), v in zip(spec, w)
+                                            if v != 0.0])
+    return clave, pred, modelo, sin_converger
+
+
+@dataclass
+class DatosElasticNet:
+    """Pares con programa (los únicos que el ElasticNet pronostica) y su matriz de 23 variables."""
+    ip: np.ndarray        # posiciones en Pares
+    X: np.ndarray
+    manana: np.ndarray    # objetivo en la jornada siguiente a la emisión
+    lead: np.ndarray
+    target: np.ndarray
+
+
+def datos_elasticnet(S: Serie, pr: Pares) -> DatosElasticNet:
+    ip = np.flatnonzero(pr.plan)
+    o, t = pr.origin[ip], pr.target[ip]
+    X = matriz_elasticnet(S.actual, S.program, S.climate, S.week, libre_horas(S), o - 1, t)
+    if not np.isfinite(X).all():
+        raise ValueError("Variables no finitas en la matriz del ElasticNet.")
+    return DatosElasticNet(ip, X, t // 24 != o // 24, pr.lead[ip], t)
+
+
+def entrenar_elasticnet(S: Serie, corte_i: int, pr: Pares | None = None,
+                        de: DatosElasticNet | None = None) -> dict:
+    """Documento ``models/elasticnet.json`` (formato de ``elastic_net``): una regresión por lead y
+    por jornada del objetivo con los pares de objetivo < corte_i y la especificación fija
+    ``ELASTICNET`` (2.º grado; sin búsqueda)."""
+    import elastic_net as EN
+    if de is None:
+        if pr is None:
+            pr = pares(min(S.n, corte_i))
+        de = datos_elasticnet(S, pr)
+    y = (S.actual / S.program - 1)[de.target]
+    antes = de.target < corte_i
+    doc = {}
+    for k, leads in ELASTICNET_LEADS.items():
+        cfg = (ELASTICNET[k]["l1_ratio"], ELASTICNET[k]["alpha"])
+        doc[k] = {}
+        for lead in leads:
+            tr = np.flatnonzero(antes & (de.manana == (k == "manana")) & (de.lead == lead))
+            modelo = ajustar_elasticnet((k, lead), de.X[tr], y[tr], de.X[:0], np.empty(0), [cfg], 2, cfg)[2]
+            if modelo is None:
+                raise ValueError(f"ElasticNet: muy pocas filas para «{k}», lead {lead} ({len(tr)}).")
+            doc[k][str(lead)] = {c: v for c, v in modelo.items() if c != "candidatos"}
+    return dict(
+        modelo=EN.NOMBRE, rol="comparador", variables=list(EN.VARIABLES),
+        objetivo="real/programa − 1 por lead; pronóstico = max(0, programa·(1 + ajuste)), 0.1 MW",
+        formato="por lead: media y escala de cada variable (escala 0: no se usa), intercepto y "
+                "terminos [j, k, centro, escala, coef] con k = -1 para un término lineal",
+        entrenado_hasta=fecha_de(corte_i - 1).isoformat(), origen="reentrenamiento",
+        configuracion={k: dict(ELASTICNET[k], grado=2, max_iter=ELASTICNET_MAX_ITER, tol=ELASTICNET_TOL)
+                       for k in ELASTICNET},
+        **doc)
+
+
+def predecir_elasticnet(doc: dict | None, S: Serie, pr: Pares, sel: np.ndarray,
+                        de: DatosElasticNet | None = None) -> np.ndarray:
+    """Curva del ElasticNet para los pares ``sel`` con programa (NaN en el resto y si no hay modelo):
+    la misma cuenta que ``elastic_net.ajuste``, vectorizada. round(max(0, p(1 + ajuste)), 1)."""
+    out = np.full(len(pr.origin), np.nan)
+    if not doc:
+        return out
+    if de is None:
+        de = datos_elasticnet(S, pr)
+    usar = sel[de.ip]
+    for k in ELASTICNET_LEADS:
+        for lead, m in doc[k].items():
+            g = np.flatnonzero(usar & (de.manana == (k == "manana")) & (de.lead == int(lead)))
+            if not len(g):
+                continue
+            media, escala = np.asarray(m["media"], dtype=float), np.asarray(m["escala"], dtype=float)
+            z = np.where(escala != 0, (de.X[g] - media) / np.where(escala != 0, escala, 1.0), 0.0)
+            total = np.full(len(g), float(m["intercepto"]))
+            for j, j2, centro, esc, coef in m["terminos"]:
+                total += coef * ((z[:, j] if j2 < 0 else z[:, j] * z[:, j2]) - centro) / esc
+            out[de.ip[g]] = _redondeo(S.program[de.target[g]] * (1 + total))
+    return out
+
+
 def calendario_horas(S: Serie, feriados: dict) -> dict[str, int]:
     """holiday_hours de config.json: {str(día desde EPOCH): primera hora feriada}. Los días dentro de S
     salen de S.holiday (como compare_boost); los posteriores, de models/feriados.json["dias"]
@@ -379,8 +584,9 @@ def calendario_horas(S: Serie, feriados: dict) -> dict[str, int]:
     return {str(d): unido[d] for d in sorted(unido)}
 
 
-def artefactos(S: Serie, corte_i: int, feriados: dict, pr: Pares | None = None, x=None, y=None) -> dict:
-    """Entrena las tres familias con los objetivos < corte_i (la serie se recorta antes) y arma los
+def artefactos(S: Serie, corte_i: int, feriados: dict, pr: Pares | None = None, x=None, y=None,
+               de: DatosElasticNet | None = None) -> dict:
+    """Entrena las cuatro familias con los objetivos < corte_i (la serie se recorta antes) y arma los
     artefactos con el formato de producción."""
     Sc = cortar(S, corte_i)
     ridge = {"weights.json": entrenar_ridge_hoy(Sc, corte_i),
@@ -392,13 +598,16 @@ def artefactos(S: Serie, corte_i: int, feriados: dict, pr: Pares | None = None, 
     booster = entrenar_lightgbm(Sc, corte_i, pr, x, y)
     config = {"winner": "LightGBM", "valid_from_hour": int(corte_i), "seasonal": seasonal,
               "holiday_hours": calendario_horas(Sc, feriados)}
+    elastic = entrenar_elasticnet(S, corte_i, pr, de)   # S sin recortar: pr puede traer objetivos >= corte_i
+    elastic["datos_sha256"] = Sc.sha256
     return {"Ridge": ridge, "SARIMAX": {"seasonal": seasonal}, "LightGBM": {"booster": booster},
-            "config": config}
+            "ElasticNet": elastic, "config": config}
 
 
 def escribir_artefactos(art: dict, carpeta: Path) -> None:
     """Escribe weights.json, next_weights.json, models/config.json y models/trees.model con el mismo
-    formato que build_historical/compare_boost (json.dumps sin sangría)."""
+    formato que build_historical/compare_boost (json.dumps sin sangría) y, si el candidato lo trae,
+    models/elasticnet.json."""
     carpeta = Path(carpeta)
     (carpeta / "models").mkdir(parents=True, exist_ok=True)
     (carpeta / "weights.json").write_text(json.dumps(art["Ridge"]["weights.json"]), encoding="utf8")
@@ -406,20 +615,25 @@ def escribir_artefactos(art: dict, carpeta: Path) -> None:
                                                encoding="utf8")
     (carpeta / "models" / "config.json").write_text(json.dumps(art["config"]), encoding="utf8")
     art["LightGBM"]["booster"].save_model(str(carpeta / "models" / "trees.model"))
+    if art.get("ElasticNet"):
+        (carpeta / "models" / "elasticnet.json").write_text(
+            json.dumps(art["ElasticNet"], ensure_ascii=False, separators=(",", ":")), encoding="utf8")
 
 
 def cargar_artefactos(carpeta: Path) -> dict:
-    """Inverso de escribir_artefactos: lee una carpeta con el layout de una release (o la raíz del repo)."""
+    """Inverso de escribir_artefactos: lee una carpeta con el layout de una release (o la raíz del repo).
+    ``ElasticNet`` es None si la carpeta no trae models/elasticnet.json (release anterior a F2c)."""
     from lightgbm import Booster
     carpeta = Path(carpeta)
     leer = lambda ruta: json.loads((carpeta / ruta).read_text(encoding="utf8"))  # noqa: E731
     config = leer("models/config.json")
     if config.get("winner") != "LightGBM":
         raise ValueError("El reentrenamiento solo admite LightGBM como modelo de árboles.")
+    elastic = leer("models/elasticnet.json") if (carpeta / "models" / "elasticnet.json").exists() else None
     return {"Ridge": {"weights.json": leer("weights.json"), "next_weights.json": leer("next_weights.json")},
             "SARIMAX": {"seasonal": config["seasonal"]},
             "LightGBM": {"booster": Booster(model_file=str(carpeta / "models" / "trees.model"))},
-            "config": config}
+            "ElasticNet": elastic, "config": config}
 
 
 # ----------------------------------------------------------------------------- 3.3 predicción
@@ -556,12 +770,14 @@ def _limpio(v):
     return v
 
 
-def errores(art: dict, S: Serie, pr: Pares, sel: np.ndarray, x=None) -> dict:
-    """Error (pronóstico − real) de cada familia sobre los pares sel."""
+def errores(art: dict, S: Serie, pr: Pares, sel: np.ndarray, x=None, de: DatosElasticNet | None = None) -> dict:
+    """Error (pronóstico − real) de cada familia sobre los pares sel. Sin ElasticNet en ``art`` (una
+    release anterior a F2c) sus errores son NaN: no hay con qué comparar y la decisión es «no_apto»."""
     real = S.actual[pr.target]
     return {"Ridge": predecir_ridge(art["Ridge"], S, pr, sel) - real,
             "SARIMAX": predecir_sarimax(art["SARIMAX"]["seasonal"], S, pr, sel) - real,
-            "LightGBM": predecir_lightgbm(art["LightGBM"]["booster"], S, pr, sel, x) - real}
+            "LightGBM": predecir_lightgbm(art["LightGBM"]["booster"], S, pr, sel, x) - real,
+            "ElasticNet": predecir_elasticnet(art.get("ElasticNet"), S, pr, sel, de) - real}
 
 
 def decidir(comparacion: dict) -> dict:
@@ -612,7 +828,26 @@ def _fin_operativo(operativo: dict) -> dict:
     if nxt.get("trained_through"):
         ridge = indice(date.fromisoformat(nxt["trained_through"])) + 24
     vigencia = cfg.get("valid_from_hour")
-    return {"Ridge": ridge, "SARIMAX": vigencia, "LightGBM": vigencia}
+    elastic = (operativo.get("ElasticNet") or {}).get("entrenado_hasta")
+    return {"Ridge": ridge, "SARIMAX": vigencia, "LightGBM": vigencia,
+            "ElasticNet": indice(date.fromisoformat(elastic)) + 24 if elastic else None}
+
+
+def comparador_vs_oficial(err: dict, origin: np.ndarray, masks: dict, sel: np.ndarray) -> dict:
+    """ElasticNet frente a Ridge, los dos de evaluación (entrenados con los mismos datos, objetivos < B),
+    sobre los mismos pares de la ventana. Diferencia negativa: el ElasticNet es mejor. Es evidencia
+    para una eventual promoción a curva oficial; el reentrenamiento no decide nada con ella."""
+    out = {}
+    for s in ELASTICNET_ESCENARIOS:
+        m = masks[s] & sel & np.isfinite(err["ElasticNet"]) & np.isfinite(err["Ridge"])
+        me = metricas(err["ElasticNet"], {s: m}, m)[s]
+        mr = metricas(err["Ridge"], {s: m}, m)[s]
+        dif, est, p = diebold_mariano(err["ElasticNet"][m], err["Ridge"][m], origin[m]) if m.any() \
+            else (float("nan"),) * 3
+        out[s] = dict(n=me["n"], mae_elasticnet=me["mae"], mae_ridge=mr["mae"],
+                      diferencia_mae=me["mae"] - mr["mae"], sesgo_elasticnet=me["bias"], sesgo_ridge=mr["bias"],
+                      dm_diferencia=dif, dm_estadistico=est, dm_p=p)
+    return _limpio(out)
 
 
 def evaluar(S: Serie, corte: date, operativo: dict, ventana: int = VENTANA_EVALUACION,
@@ -648,9 +883,10 @@ def evaluar(S: Serie, corte: date, operativo: dict, ventana: int = VENTANA_EVALU
     x, y = matriz_arboles(SE, pr)
     masks = pr.scope_masks()
     sel = (pr.origin >= B) & (pr.origin < E - 24)
-    candidato = artefactos(SE, B, feriados or {}, pr, x, y)
-    err_c = errores(candidato, SE, pr, sel, x)
-    err_o = errores(operativo, SE, pr, sel, x)
+    de = datos_elasticnet(SE, pr)
+    candidato = artefactos(SE, B, feriados or {}, pr, x, y, de)
+    err_c = errores(candidato, SE, pr, sel, x, de)
+    err_o = errores(operativo, SE, pr, sel, x, de)
     comparacion = comparar_errores(err_c, err_o, pr.origin, masks, sel)
     familias = {f: {"principales": list(PRINCIPALES[f]), "evaluados": list(EVALUADOS[f]),
                     "escenarios": comparacion[f]} for f in FAMILIAS}
@@ -668,6 +904,8 @@ def evaluar(S: Serie, corte: date, operativo: dict, ventana: int = VENTANA_EVALU
         "familias": familias,
         "decisiones": dec["decisiones"],
         "decision_par": dec["decision_par"],
+        "elasticnet_vs_oficial": {"modelos": "ElasticNet y Ridge de evaluación (objetivos < B)",
+                                  "escenarios": comparador_vs_oficial(err_c, pr.origin, masks, sel)},
         "alfa_dm": ALFA_DM,
         "candidato_evaluacion": {"fin_entrenamiento": fecha_de(B - 1).isoformat()},
         "operativo": {"vigencia_desde": {f: (fecha_de(v).isoformat() if v is not None else None)

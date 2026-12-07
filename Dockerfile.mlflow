@@ -4,8 +4,9 @@ WORKDIR /app
 ENV GIT_PYTHON_REFRESH=quiet
 RUN pip install --no-cache-dir mlflow==3.8.1 SQLAlchemy==2.0.45 filelock==4.3.2
 COPY registro_mlflow.py weights.json next_weights.json ./
-COPY models/config.json models/trees.model models/benchmark_mlflow.json ./models/
+COPY models/config.json models/trees.model models/benchmark_mlflow.json models/elasticnet.json ./models/
 # Evidencia versionada que "registro_mlflow.py inicializar" importa al MLflow de Compose:
-# evaluaciones del asistente (Pulso-Asistente) y la linea base AMM / mediana de la prueba final.
+# evaluaciones del asistente (Pulso-Asistente), la linea base AMM / mediana de la prueba final y la
+# evaluacion del comparador ElasticNet.
 COPY entrenamiento/auditoria/evaluacion_llm_*.json ./entrenamiento/auditoria/
-COPY entrenamiento/resultados/comparacion_prueba.json ./entrenamiento/resultados/
+COPY entrenamiento/resultados/comparacion_prueba.json entrenamiento/resultados/elasticnet.json ./entrenamiento/resultados/

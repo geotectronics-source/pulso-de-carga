@@ -1,5 +1,6 @@
 """Run with the Python 3.12 dependencies pinned in Dockerfile.mlflow."""
 import json
+import shutil
 import tempfile
 import unittest
 from datetime import datetime
@@ -8,8 +9,11 @@ from unittest.mock import patch
 
 import mlflow
 from mlflow.tracking import MlflowClient
-from registro_mlflow import (COMPARACION, EVALUACIONES_LLM, EXPERIMENTO_ASISTENTE, EXPERIMENTO_MODELOS, NAMES, ROOT,
-                             activate, importar_evaluaciones_llm, importar_linea_base, publish, ronda_de)
+import elastic_net
+from registro_mlflow import (COMPARACION, EVALUACIONES_LLM, EXPERIMENTO_ASISTENTE, EXPERIMENTO_MODELOS, FAMILIAS, NAMES, ROOT,
+                             RETADOR_ELASTICNET, activate, importar_evaluaciones_llm, importar_linea_base,
+                             importar_retador,
+                             publish, ronda_de)
 from model_release import current_release, model_root
 
 
@@ -116,6 +120,35 @@ class EvidenciaImportada(unittest.TestCase):
                              fila["metricas"]["manana_preliminar"]["n"])
 
 
+    def test_retador_elasticnet_como_corrida_propia(self):
+        r=json.loads((ROOT/RETADOR_ELASTICNET).read_text(encoding="utf-8"))
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+            uri,client=_registro(Path(tmp))
+            with patch.dict("os.environ",{"MLFLOW_TRACKING_URI":uri}):
+                rid,nueva=importar_retador(client,ROOT)
+                self.assertEqual(importar_retador(client,ROOT),(rid,False))
+                self.assertIsNone(importar_retador(client,Path(tmp)))      # sin evidencia no hace nada
+            self.assertTrue(nueva)
+            run=client.get_run(rid)
+            self.assertEqual((run.data.tags["tipo"],run.data.tags["modelo"]),("comparador","ElasticNet"))
+            self.assertEqual(run.info.run_name,"ElasticNet (comparador · evidencia F2c)")
+            self.assertEqual(run.data.metrics["prueba.mae_mw.hoy"],r["metricas"]["prueba"]["hoy"]["mae"])
+            self.assertEqual(run.data.metrics["validacion.mae_mw.manana_programa"],
+                             r["metricas"]["validacion"]["acumulada"]["manana_programa"]["mae"])
+            self.assertEqual(run.data.metrics["prueba.dm_p_hln_vs_ridge.hoy"],
+                             r["diebold_mariano_prueba"]["vs_ridge_produccion"]["hoy"]["p_valor_hln"])
+            self.assertEqual(run.data.params["alpha.hoy"],str(r["elegido"]["hoy"]["alpha"]))
+            self.assertEqual(client.search_registered_models(),[])       # no registra ni promueve modelos
+            # Una corrida importada cuando el ElasticNet era «retador en sombra» se actualiza, no se duplica.
+            client.set_tag(rid,"tipo","retador en sombra")
+            client.set_tag(rid,"mlflow.runName","ElasticNet (retador en sombra)")
+            with patch.dict("os.environ",{"MLFLOW_TRACKING_URI":uri}):
+                self.assertEqual(importar_retador(client,ROOT),(rid,False))
+            run=client.get_run(rid)
+            self.assertEqual((run.data.tags["tipo"],run.info.run_name),("comparador","ElasticNet (comparador · evidencia F2c)"))
+            self.assertEqual(len(client.search_runs([run.info.experiment_id])),1)
+
+
 class Registro(unittest.TestCase):
     def test_corrida_de_origen_borrada_no_impide_inicializar(self):
         """Si alguien borra en la interfaz de MLflow la corrida de origen de una versión registrada,
@@ -153,7 +186,24 @@ class Registro(unittest.TestCase):
                 publish(client,ROOT)
                 activate(client,base/"releases")
                 first=current_release()
-                self.assertEqual(first["versions"],{n:"1" for n in NAMES})
+                self.assertEqual(first["versions"],{n:"1" for n in FAMILIAS})   # las tres y el comparador ElasticNet
+                # El comparador ElasticNet se publica con su propia evaluación y viaja en la release.
+                en=client.search_model_versions("name = 'Pulso-ElasticNet'")
+                self.assertEqual(len(en),1)
+                corrida=client.get_run(en[0].run_id)
+                self.assertEqual(corrida.data.metrics["prueba.n.siguiente"],744)
+                self.assertAlmostEqual(corrida.data.metrics["prueba.mae_mw.hoy"],37.4173,places=4)
+                # Trae las mismas columnas que la Ridge: la validación viene de la evidencia de F2c y se
+                # añade sin cambiar la huella (publicar dos veces no la duplica ni crea otra versión).
+                ridge=client.get_run(client.get_model_version_by_alias("Pulso-Ridge","operativo").run_id)
+                self.assertEqual(set(corrida.data.metrics),set(ridge.data.metrics))
+                self.assertEqual(corrida.data.metrics["validacion.n.hoy"],45000)
+                self.assertAlmostEqual(corrida.data.metrics["validacion.mae_mw.hoy"],41.185,places=3)
+                self.assertEqual(len(client.get_metric_history(en[0].run_id,"validacion.mae_mw.hoy")),1)
+                self.assertEqual((corrida.data.params["alpha.hoy"],corrida.data.params["l1_ratio.manana"]),("0.0003","0.5"))
+                self.assertEqual((model_root(first)/"models"/"elasticnet.json").read_bytes(),
+                                 (ROOT/"models"/"elasticnet.json").read_bytes())
+                self.assertEqual(elastic_net.pesos_de(model_root(first))["entrenado_hasta"],"2026-12-02")
                 for name in NAMES:
                     versions=client.search_model_versions(f"name = 'Pulso-{name}'")
                     self.assertEqual(len(versions),1)
@@ -183,6 +233,34 @@ class Registro(unittest.TestCase):
                 with self.assertRaises(mlflow.exceptions.MlflowException):
                     activate(client,base/"releases")
                 self.assertEqual(current_release(),first)
+
+    def test_sin_elasticnet_la_release_sigue_siendo_valida(self):
+        """ElasticNet es opcional: un directorio sin models/elasticnet.json publica y activa las tres familias,
+        y quitarle el alias «operativo» lo saca de la release sin impedir la activación."""
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+            base=Path(tmp)
+            raiz=base/"raiz"
+            (raiz/"models").mkdir(parents=True)
+            for rel in ("weights.json","next_weights.json","models/config.json","models/trees.model","models/benchmark_mlflow.json"):
+                shutil.copyfile(ROOT/rel,raiz/rel)
+            uri="sqlite:///"+(base/"mlflow.db").as_posix()
+            with patch.dict("os.environ",{"MLFLOW_TRACKING_URI":uri,"PULSO_RELEASES_DIR":str(base/"releases")}), patch("sys.stdout"):
+                client=MlflowClient(tracking_uri=uri)
+                client.create_experiment(EXPERIMENTO_MODELOS,artifact_location=(base/"artifacts").as_uri())
+                publish(client,raiz)
+                activate(client,base/"releases")
+                sin=current_release()
+                self.assertEqual(sin["versions"],{n:"1" for n in NAMES})
+                self.assertFalse((model_root(sin)/"models"/"elasticnet.json").exists())
+                self.assertEqual(elastic_net.pesos_de(model_root(sin))["entrenado_hasta"],"2026-12-02")   # los de la imagen
+                publish(client,ROOT)                       # una imagen posterior ya trae el comparador
+                activate(client,base/"releases")
+                con=current_release()
+                self.assertEqual(con["versions"],{n:"1" for n in FAMILIAS})
+                self.assertNotEqual(con["id"],sin["id"])
+                client.delete_registered_model_alias("Pulso-ElasticNet","operativo")
+                activate(client,base/"releases")
+                self.assertEqual(current_release(),sin)
 
 
 if __name__=="__main__":

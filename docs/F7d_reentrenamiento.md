@@ -41,9 +41,12 @@ Con un corte C (primer día **no** usado para entrenar):
 | Ridge | siguiente, hoy, manana_programa | los mismos 3 |
 | SARIMAX | manana_preliminar | los 4 |
 | LightGBM | manana_programa | los 4 |
+| ElasticNet (desde F2c, 06/12/2026) | siguiente, hoy, manana_programa | los mismos 3 |
 
 - SARIMAX y LightGBM comparten calendario y vigencia (la release lo exige), así que se deciden, registran y promueven **juntos** (el «par»): el par es apto solo si ambos lo son.
 - Si es apto, el **candidato definitivo** se entrena con todos los datos anteriores a C y es el que se registra.
+- **ElasticNet (comparador, F2c).** Se reajusta con su especificación fija (`reentrenamiento.ELASTICNET`), sin buscar hiperparámetros, y su candidato se compara con el ElasticNet vigente. Se decide y se promueve por separado: `promover --modelos ElasticNet` cambia los pesos del **comparador**, no la curva oficial. Es una familia opcional del registro: una release sin él sigue siendo válida.
+- **ElasticNet frente a Ridge con los mismos datos.** El informe trae `elasticnet_vs_oficial`: los dos candidatos de evaluación (objetivos anteriores a C − 14 días) medidos en la misma ventana. No decide nada; es evidencia para una eventual promoción a curva oficial ([F2c](F2c_elasticnet.md) §5).
 
 **¿Por qué 14 días y no 28?** Con reentrenamiento mensual, el operativo se entrenó unos 30 días antes del nuevo corte. Con una ventana de 28 días el candidato de evaluación (entrenado hasta C − 28) sería casi el mismo modelo que el operativo y la comparación no diría nada. Con 14 días el candidato tiene unas dos semanas más de datos recientes y ambos se miden en dos semanas nuevas. La ventana mínima aceptada es de 8 días: con menos jornadas la prueba DM no tiene grados de libertad y daría «significativo» por puro ruido.
 
@@ -82,7 +85,7 @@ Airflow · DAG pulso_reentrenamiento (03:30 GT diario, nace pausado)
                      ├─ materializa el operativo desde MLflow (alias «operativo»)
                      ├─ reentrenamiento.reentrenar(): evaluar + candidato definitivo
                      └─ registro_mlflow.registrar_candidato(): experimento «Pulso - Reentrenamiento»,
-                        métricas eval.*, tags decision.*, y versión + alias «candidato» si es apto
+                        métricas eval.* y vs_oficial.*, tags decision.*, y versión + alias «candidato» si es apto
 Persona ──► docker compose run --rm modelos python registro_mlflow.py candidatos
         ──► docker compose run --rm modelos python registro_mlflow.py promover --modelos Ridge
         ──► docker compose run --rm modelos python registro_mlflow.py revertir --modelos Ridge
@@ -90,7 +93,7 @@ Persona ──► docker compose run --rm modelos python registro_mlflow.py cand
 
 | Pieza | Archivo | Qué hace |
 |---|---|---|
-| Núcleo | `reentrenamiento.py` | Datos, ajuste de las tres familias, evaluación, prueba DM, decisión. Sin red. |
+| Núcleo | `reentrenamiento.py` | Datos, ajuste de las tres familias y del ElasticNet (F2c), evaluación, prueba DM, decisión. Sin red. |
 | Servicio | `entrenador.py`, `Dockerfile.entrenador` | HTTP en `127.0.0.1:8002`: `GET /salud`, `GET /estado`, `POST /reentrenar`. Un entrenamiento a la vez (candado de hilo + `FileLock`). Idempotente: repetir el mismo motivo y corte responde `ya_hecho`. |
 | Registro | `registro_mlflow.py` | `registrar_candidato`, `promover`, `revertir`, `candidatos`. |
 | Monitor | `deriva.py` | `GET /api/modelos/deriva?dias=7[&hasta=AAAA-MM-DD]` (solo lectura de la base). |
@@ -184,7 +187,7 @@ docker compose run --rm modelos python registro_mlflow.py promover --modelos SAR
 docker compose run --rm modelos python registro_mlflow.py revertir --modelos Ridge
 ```
 
-Un reentrenamiento manual con un corte dado: `POST http://localhost:8002/reentrenar?motivo=manual&corte=AAAA-MM-DD` con la cabecera `X-Pulso-Token` si se definió `PULSO_CIERRE_TOKEN`. En MLflow, el experimento **Pulso - Reentrenamiento** muestra cada corrida con sus métricas `eval.<familia>.<escenario>.mae_candidato|mae_operativo|dm_p|n` y las decisiones en las etiquetas `decision.*`.
+Un reentrenamiento manual con un corte dado: `POST http://localhost:8002/reentrenar?motivo=manual&corte=AAAA-MM-DD` con la cabecera `X-Pulso-Token` si se definió `PULSO_CIERRE_TOKEN`. En MLflow, el experimento **Pulso - Reentrenamiento** muestra cada corrida con sus métricas `eval.<familia>.<escenario>.mae_candidato|mae_operativo|dm_p|n`, las de `vs_oficial.ElasticNet.<escenario>.*` (ElasticNet frente a Ridge con el mismo corte, [F2c](F2c_elasticnet.md)) y las decisiones en las etiquetas `decision.*`.
 
 ## 9. Límites y decisiones abiertas para el equipo
 

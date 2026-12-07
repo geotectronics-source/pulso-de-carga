@@ -1,5 +1,7 @@
 # F6 · Verificación y cierre del tablero
 
+> Las lecturas de detalle añadidas el 07/12/2026 (banda de incertidumbre, desempeño de los modelos, mapa de desvíos y otras) están en [F6b](F6b_lecturas_de_detalle.md).
+
 ## 1. La idea en una frase
 
 Todas las salidas de una misma hora cerrada (Pronóstico, Operación, Excel, reporte, WhatsApp y asistente) leen el mismo cierre persistido y muestran las mismas cifras. Un script lo comprueba cada vez que se necesite.

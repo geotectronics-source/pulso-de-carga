@@ -1,0 +1,31 @@
+/* Demo guiada (F6c): botón del encabezado, zona resaltada y tarjeta de cada paso. */
+.tourStart{margin-left:auto;background:transparent;border:1px solid #5d7b84;color:#ecf5f4;border-radius:20px;padding:6px 14px;font-size:13px;white-space:nowrap}
+.tourStart:hover{background:#1c4551}
+.tourStart:focus-visible{outline:2px solid #b5f3d4;outline-offset:2px}
+.tourStart+.nav{margin-left:0}
+.tourVeil{position:fixed;inset:0;z-index:1000}
+.tourVeil.dim{background:rgba(8,24,30,.62)}
+.tourSpot{position:absolute;z-index:1001;box-sizing:border-box;border-radius:14px;outline:2px solid #7fd6bd;box-shadow:0 0 0 200vmax rgba(8,24,30,.62);pointer-events:none;transition:top .25s,left .25s,width .25s,height .25s}
+.tourCard{position:absolute;z-index:1002;box-sizing:border-box;display:flex;flex-direction:column;width:min(450px,calc(100vw - 24px));padding:16px 20px 12px;background:#fff;color:var(--ink);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.4)}
+.tourCard::after{content:"";position:absolute;top:100%;left:0;width:1px;height:12px}
+.tourCard:focus{outline:none}
+.tourHead,.tourFoot,.tourCard h2,.tourNote,.tourHint{flex:none}
+.tourHead{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.tourCount{font-size:11px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.tourExit{background:transparent;color:var(--muted);padding:4px 8px;font-size:12px}
+.tourExit:hover{background:var(--paper);color:var(--ink)}
+.tourCard h2{margin:6px 0 8px;font-size:21px;letter-spacing:-.3px}
+.tourBody{flex:1 1 auto;min-height:0;overflow-y:auto}
+.tourBody p{margin:0 0 9px;font-size:14.5px;line-height:1.5;color:var(--ink)}
+.tourBody b{font-weight:700}
+.tourNote{margin:0 0 9px;padding:8px 10px;border-radius:8px;background:#fdf8ef;border:1px solid #e3cfa6;font-size:12.5px}
+.tourDots{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.tourDots button{width:22px;height:6px;padding:0;border-radius:3px;background:#d4e0db}
+.tourDots button[aria-current]{background:var(--green)}
+.tourDots button:hover{background:#9fbdb2}
+.tourFoot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px}
+.tourFoot button:disabled{opacity:.45;cursor:default}
+.tourCard button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.tourHint{display:block;margin-top:9px;font-size:11.5px;color:var(--muted);text-align:center}
+@media(max-width:800px){.tourStart{font-size:12px;padding:5px 10px}.tourDots button{width:12px}}
+@media(prefers-reduced-motion:reduce){.tourSpot{transition:none}}

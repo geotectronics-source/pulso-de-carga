@@ -117,7 +117,7 @@ Los nombres de la leyenda de «Comparación de modelos» son botones. Ocultar un
 | Comprobación | Resultado |
 |---|---|
 | `test_panel_api` (módulo nuevo, 21 pruebas, sin red) | Desempeño con jornadas sintéticas, mapa con cierres e histórico, rutas con una base temporal, integridad de la banda y, con Node, el `next.js` real: banda, umbral de la vista y curvas ocultas; también la regla del mejor valor de `panel.js` |
-| Suite sin red | 30 módulos y 543 pruebas |
+| Suite sin red | 31 módulos y 549 pruebas |
 | Cobertura de la banda en la prueba | 81.4 % (hoy), 78.1 % (mañana con programa), 82.4 % (siguiente hora) |
 | Navegador, pila Docker reconstruida (07/12/2026, 09:21 GT) | Franja: último cierre «Hora 9 · 08:00–09:00», congelado 09:07, programa `WEB07122026.xlsx`. Siguiente hora: 1,896.1 MW, banda 1,845.3–1,946.3 MW |
 | | Desempeño con 3 jornadas en vivo (05 a 07/12): ElasticNet −1.96 / −4.05 / −2.19 MW frente a la Ridge; 0 de 14 jornadas completas, así que ningún candidato cumple todavía |
@@ -158,3 +158,51 @@ Con la pila arriba: `GET http://localhost:8000/api/modelos/desempeno`, `GET http
 - **¿Por qué no es exactamente 80 %?** Porque se informa la cobertura medida, no la deseada. Ajustarla con noviembre habría usado la prueba para calibrar.
 - **¿El panel de desempeño promueve un modelo?** No. Muestra la evidencia y el avance del criterio. La decisión es de una persona.
 - **¿Por qué la pregunta al asistente no se envía sola?** Cada consulta puede costar una llamada al LLM. El usuario la ve escrita y decide.
+
+## 8. Demo guiada (F6c)
+
+Un recorrido de diez pasos por el tablero, pensado para quien no conoce el tema: explica qué es la demanda, el programa del AMM, el corte, la alerta de 5 %, los modelos y las tres pestañas.
+
+**Cómo se usa**
+
+- Botón **«▶ Demo guiada»** en el encabezado, disponible en cualquier pestaña y en cualquier momento.
+- Flechas **← →** para moverse. También RePág y AvPág, que es lo que envía un puntero de presentación. Inicio y Fin van al primer y al último paso; Esc sale. En el último paso, avanzar una vez más termina la demo.
+- Las rayitas de la tarjeta saltan a un paso. ↑ ↓ y la rueda siguen desplazando la página, útil en las zonas altas.
+- Abrir el tablero con `?demo` en la dirección (`http://localhost:8000/?demo`) arranca la demo sola.
+
+**Los diez pasos**
+
+| # | Tema | Zona resaltada |
+|---|---|---|
+| 1 | Qué es Pulso de Carga: demanda, MW, AMM y programa | Ninguna; tarjeta al centro |
+| 2 | La jornada y el corte | Título y controles de Pronóstico |
+| 3 | Las cifras de la última hora cerrada | Franja de estado y las cuatro tarjetas |
+| 4 | La demanda de hoy: real, programa, proyección y banda | Gráfica de hoy |
+| 5 | Alertas de desviación: la regla de 5 %, el reporte y el WhatsApp | Tarjeta de avisos |
+| 6 | Los modelos y cuál se equivoca menos | Tabla de desempeño |
+| 7 | Dónde se repite el desvío | Mapa de calor |
+| 8 | Mañana y la comparación de modelos | Sección de mañana |
+| 9 | Operación: mix, lista de mérito y UMD | Pestaña Operación |
+| 10 | Asistente: preguntar en español | Formulario del Asistente |
+
+**Cómo está hecho**
+
+- `dist/guia.js` y `dist/guia.css`, cargados al final. El texto de cada paso está en la lista `PASOS` del script; `**así**` marca un término en negrita.
+- Solo lee la página. Cambia de pestaña pulsando los mismos botones que el usuario y, al salir, lo deja en la pestaña y la altura donde estaba. No hace peticiones ni guarda nada.
+- Mientras la demo está abierta, un velo impide pulsar el tablero por accidente y el foco queda en la tarjeta.
+- Si la zona de un paso no está a la vista (por ejemplo, el desempeño en la copia portátil), la tarjeta va al centro y lo dice.
+- La tarjeta se coloca debajo de la zona cuando las dos caben en la pantalla. Si la zona es más alta, queda fija abajo y la página se puede desplazar.
+- La tarjeta nunca sale de la pantalla: se mide contra la parte visible (`visualViewport`), no contra el marco de la página, así que también queda dentro con zoom de pellizco. En una ventana muy baja limita su alto y el texto se desplaza dentro, con los botones siempre a la vista.
+
+**Evidencia**
+
+| Comprobación | Resultado |
+|---|---|
+| `test_guia` (módulo nuevo, 6 pruebas, sin red) | Entre 8 y 10 pasos, las tres pestañas, cada zona existe en el HTML, texto breve, botón en el encabezado, arranque con `?demo` y solo lectura |
+| Navegador a 1280×720 y 1280×1100 (07/12/2026) | Los diez pasos con flechas y AvPág; la tarjeta siempre dentro de la pantalla; al salir vuelve a la pestaña y la altura iniciales; → en el último paso cierra la demo |
+| Navegador con zoom de pellizco de 1.05 y 1.3, y ventana de 900×420 | La tarjeta completa dentro de lo visible en los diez pasos; en 900×420 el texto del paso 1 se desplaza dentro de la tarjeta |
+
+**Límites**
+
+- En pantallas de 720 px de alto, los pasos 6 a 9 resaltan zonas más altas que la pantalla: la tarjeta tapa su parte baja hasta que se desplaza la página.
+- El texto está en el script, no en un archivo aparte: cambiarlo requiere reconstruir la imagen del servicio.

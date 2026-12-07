@@ -6,8 +6,8 @@
  "descripcion": "Índice de la evidencia de pruebas de Pulso de Carga (F7). Grupos: «simulado» (sin red: fuentes, LLM y WhatsApp falsos), «real_sin_red» (datos reales del histórico del AMM, sin red), «en_vivo» (AMM, Open-Meteo u OpenRouter reales, o la pila Docker en marcha) y «pendiente» (evidencia que falta generar, con su comando). «modo_en_archivo» es el campo tal como está en el JSON; «modo» es la clasificación del índice. Las rutas son relativas a la raíz del repositorio. Las filas pendientes X01, X03, X04 y X06 ya están hechas (V05, S01, S04, V09 y V10) y sus ids no se reutilizan.",
  "nota_commit": "Las evidencias V04, V06, V07, V08 declaran «commit» a537acb, pero se generaron con cambios de F7 aún sin commit en el árbol de trabajo (los scripts que las generaron no existen en ese commit o difieren); la columna «commit» de cada fila lo dice. V18 también declara a537acb, pero con «sin_commit» de 30 archivos, entre ellos su propio script, que no existe en ese commit. V04, V05 y V08 no se pueden repetir igual: dependen del estado de la pila principal del 04–05/12. V06 depende de que el AMM siga sirviendo WEB04122026.xlsx con el programa de otro día (a las 09:55 del 05/12 aún lo servía, según la cola de V09). V06, V07 (proxy muerto y base temporal, sin la pila principal) y V18 (clave de OpenRouter, ≈US$ 0.016) se podían regenerar sobre 4eada6e, pero no se regeneraron. S01, H01, S04, V09, V10 se generaron después del commit de F7 (4eada6e) con el árbol limpio («sin_commit» []); V09 y V10 construyeron un clon limpio de ese commit. V05 declara el HEAD que había al escribir su pasada final (árbol limpio); su script no cambia desde 4eada6e y la espera empezó a las 09:51 del 05/12. Desde la revisión de F7 cada script de evidencia registra «sin_commit» (archivos con cambios sin commit al generarla; [] = árbol limpio).",
  "totales": {
-  "modulos_de_prueba": 30,
-  "pruebas_descubiertas": 543,
+  "modulos_de_prueba": 31,
+  "pruebas_descubiertas": 549,
   "evidencias_json": 27,
   "pendientes": 1
  },
@@ -704,6 +704,25 @@
    "commit": "4ff5f90 + F6b sin commit",
    "comando": "python pruebas.py test_panel_api",
    "conectividad": "Node en el PATH (sin Node se omiten las 6 del front)",
+   "credenciales": "ninguna",
+   "estado": "presente"
+  },
+  {
+   "id": "T31",
+   "grupo": "simulado",
+   "tipo": "modulo_de_prueba",
+   "archivo": "test_guia.py",
+   "requisitos": [
+    "O14"
+   ],
+   "descripcion": "Demo guiada del tablero (F6c), con Node y el guia.js real: entre 8 y 10 pasos, las tres pestañas, cada zona resaltada existe en el HTML, texto breve con los términos del oficio explicados, botón en el encabezado, arranque con ?demo y solo lectura (sin innerHTML, sin almacenamiento, sin peticiones)",
+   "pruebas": 6,
+   "modo": "simulado",
+   "modo_en_archivo": null,
+   "fecha": "2026-12-07",
+   "commit": "4ff5f90 + F6b y F6c sin commit",
+   "comando": "python pruebas.py test_guia",
+   "conectividad": "Node en el PATH (sin Node se omiten las 6)",
    "credenciales": "ninguna",
    "estado": "presente"
   },

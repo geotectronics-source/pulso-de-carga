@@ -293,7 +293,7 @@ class Objetivos(Medianoche):
         e0 = self.emision(D29, 0)
         self.assertIsNone(e0["evento"]["corrected"])
         self.assertEqual(self.objetivos(e0), 24)                                   # Ridge: solo hoy
-        self.assertEqual({m: len(c) for m, c in e0["evento"]["models"].items()}, {"SARIMAX": 48, "LightGBM": 48})
+        self.assertEqual({m: len(c) for m, c in e0["evento"]["models"].items()}, {"SARIMAX": 48, "LightGBM": 48, "ElasticNet": 48})
 
     def test_corte_0_tiene_48_y_corte_19_tiene_29(self):
         with patch.dict(PLANES, {D30: plan_d30()}):   # programa del 30/11 ya recibido
@@ -303,12 +303,12 @@ class Objetivos(Medianoche):
             self.assertEqual((len(e0["curva"]), len(e0["evento"]["corrected"])), (24, 24))
             self.assertEqual(self.objetivos(e0), 48)
             self.assertEqual(e0["evento"]["version"], "WEB30112026.xlsx")
-            self.assertEqual({m: len(c) for m, c in e0["evento"]["models"].items()}, {"SARIMAX": 48, "LightGBM": 48})
+            self.assertEqual({m: len(c) for m, c in e0["evento"]["models"].items()}, {"SARIMAX": 48, "LightGBM": 48, "ElasticNet": 48})
             res = self.cierre("2026-11-29T18", t(D29, 19), ("observar", "pronosticar"))
             self.assertEqual(res["pronosticar"][1]["detalle"]["objetivos_hoy"], 5)
             e19 = self.emision(D29, 19)
             self.assertEqual(self.objetivos(e19), 29)
-            self.assertEqual({m: len(c) for m, c in e19["evento"]["models"].items()}, {"SARIMAX": 29, "LightGBM": 29})
+            self.assertEqual({m: len(c) for m, c in e19["evento"]["models"].items()}, {"SARIMAX": 29, "LightGBM": 29, "ElasticNet": 29})
 
 
 if __name__ == "__main__":

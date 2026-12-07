@@ -14,6 +14,7 @@ from model_release import current_release, model_root
 from multi_model import alternatives, EPOCH, WEATHER
 from operacion import get
 from operacion_api import operation_data, cached, cierres_de
+import elastic_net
 
 router = APIRouter()
 lock = Lock()
@@ -162,6 +163,10 @@ def make_live(day, now):
                 model_state={**mstate,"previous":{k:(float('nan') if v is None else v) for k,v in vig_prev.items()},
                       "readings":[dict(r,actual=r["actual"] if r["actual"] is not None else float('nan')) for r in vig_readings]}
                 event["models"]=alternatives(model_state,cut,next_plan,past,root)
+                if event["models"]:  # comparador a la vista, con la misma vigencia que SARIMAX y LightGBM
+                    event["models"].update(elastic_net.comparador(model_state,cut,next_plan,past,root))
+                from service import shadow
+                event["sombra"]=shadow(model_state,cut,next_plan,past)  # Ridge v2: se archiva, no se muestra
                 db.execute("INSERT INTO live_issue VALUES(?,?,?,?,?,?)",(str(day),cut,signature,event["issued"],json.dumps(event,allow_nan=False),json.dumps(curve)))
         # Todas las emisiones de cada corte (original, revisiones); la curva de hoy es la última del corte.
         for h,event,curve in db.execute("SELECT cut,event,forecast FROM live_issue WHERE day=? AND cut<=? ORDER BY cut,issued,rowid",(str(day),cut)):

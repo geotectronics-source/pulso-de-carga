@@ -19,6 +19,7 @@ from horizon import GT, issue_next, load_next, preliminary, stamp
 from multi_model import alternatives, EPOCH
 from model_release import current_release, model_root
 import ridge_v2
+import elastic_net
 
 DB = Path(os.getenv("DB_PATH", str(ROOT / "data" / "pulso.db")))
 DB.parent.mkdir(parents=True, exist_ok=True)
@@ -113,7 +114,11 @@ def emit(db,state,cut,plan=None,issued=None):
             amm_real,amm_program=recovered(key)
             real,program=real or amm_real,program or amm_program
         return (real[hour] if real else float("nan"), program[hour] if program else float("nan"))
-    state["next_issues"][-1]["models"]=alternatives(state,cut,plan,past,model_root(state.get("model_release")))
+    root=model_root(state.get("model_release"))
+    modelos=alternatives(state,cut,plan,past,root)
+    if modelos:  # mismas fechas que SARIMAX y LightGBM: antes de su vigencia no hay comparadores
+        modelos.update(elastic_net.comparador(state,cut,plan,past,root))
+    state["next_issues"][-1]["models"]=modelos
     state["next_issues"][-1]["sombra"]=shadow(state,cut,plan,past)
 
 
@@ -122,9 +127,13 @@ def shadow_model():
     return ridge_v2.load(), ridge_v2.feriados()
 
 
+EVALUABLES=(ridge_v2.NOMBRE,elastic_net.NOMBRE)  # modelos que /api/sombra compara con la curva oficial
+
+
 def shadow(state,cut,plan,past):
-    """Retador en sombra: se archiva aparte de "models" para que tablero, Excel y reporte no lo
-    muestren. Cualquier fallo queda registrado y nunca impide la emisión oficial."""
+    """Retador en sombra (Ridge v2): se archiva aparte de "models" para que tablero, Excel y reporte
+    no lo muestren. Cualquier fallo queda registrado y nunca impide la emisión oficial. El ElasticNet
+    ya no va aquí: es un comparador a la vista y se archiva en "models" (elastic_net.comparador)."""
     try:
         pesos,dias=shadow_model()
         if not pesos:
@@ -270,8 +279,23 @@ app=FastAPI(title="Pulso · Demanda eléctrica",version="1.0",lifespan=lifespan)
 
 @app.get("/api/modelos",summary="Consultar versiones seleccionadas para jornadas nuevas")
 def versiones():
+    """Además de las versiones seleccionadas, dice qué papel tiene cada modelo: el oficial (la curva que
+    ve el operador y que alerta), los comparadores a la vista en «Comparación de modelos» y en el
+    Excel, y los retadores en sombra (se calculan y archivan, pero no se muestran)."""
     release=current_release()
-    return {"origen":"MLflow" if release else "archivos locales","seleccion":release}
+    root=model_root(release)
+    try:
+        arboles=json.loads((root/"models"/"config.json").read_text(encoding="utf8"))["winner"]
+    except (OSError,ValueError,KeyError):
+        arboles=None
+    def hay(cargar):
+        try:
+            return bool(cargar())
+        except Exception:
+            return False
+    comparadores=["SARIMAX"]+([arboles] if arboles else [])+([elastic_net.NOMBRE] if hay(lambda:elastic_net.pesos_de(root)) else [])
+    return {"origen":"MLflow" if release else "archivos locales","seleccion":release,"oficial":"Ridge",
+            "comparadores":comparadores,"retadores":[ridge_v2.NOMBRE] if hay(lambda:shadow_model()[0]) else []}
 
 
 @app.get("/api/days",summary="Listar jornadas ingresadas")
@@ -378,27 +402,61 @@ def next_program(day:date,data:NextPlan):
         return {"version":data.version,"received_at":ts,"cut":cut}
 
 
-@app.get("/api/sombra",summary="Evaluar el retador en sombra (Ridge v2) frente a la curva oficial")
-def shadow_report(day:date|None=None):
+def jornadas_evaluables(db):
+    """({día: estado}, días en vivo) con lo que ridge_v2.evaluar necesita de cada jornada: emisiones,
+    curva oficial por corte y real. Las jornadas ingresadas por la API vienen de la tabla days. Las
+    jornadas en vivo del AMM se arman con las emisiones de live_issue y el DEM SNI congelado por el
+    cierre horario (tabla cierre), igual que el monitor de deriva; si una fecha está en ambas, vale
+    la del AMM."""
+    from operacion_api import cierres_de
+    states={r[0]:json.loads(r[1]) for r in db.execute("SELECT day,state FROM days ORDER BY day")}
+    vivos={}
+    for dia,cut,event,curve in db.execute("SELECT day,cut,event,forecast FROM live_issue ORDER BY day,cut,issued,rowid"):
+        s=vivos.setdefault(dia,dict(date=dia,source="amm",readings=[],forecasts=[[] for _ in range(25)],next_issues=[]))
+        s["next_issues"].append(json.loads(event))
+        if 0<=cut<24:
+            s["forecasts"][cut]=json.loads(curve)
+    def reales(dia):
+        cierres=cierres_de(db,date.fromisoformat(dia),plan={})
+        valor={int(h):c.get("real") for h,c in cierres.items()}
+        return [dict(actual=v if isinstance(v,(int,float)) and not isinstance(v,bool) else None)
+                for v in (valor.get(h) for h in range(24))]
+    for dia,s in list(vivos.items()):
+        s["readings"]=reales(dia)
+        manana=str(date.fromisoformat(dia)+timedelta(days=1))
+        if manana not in vivos:  # solo aporta el real de mañana; sin emisiones no suma jornada propia
+            vivos[manana]=dict(date=manana,source="amm",readings=reales(manana),forecasts=[],next_issues=[])
+    return {**states,**vivos},sorted(d for d,s in vivos.items() if s["next_issues"])
+
+
+@app.get("/api/sombra",summary="Comparar Ridge v2 (en sombra) o ElasticNet (comparador) con la curva oficial")
+def shadow_report(day:date|None=None,modelo:str=ridge_v2.NOMBRE):
+    if modelo not in EVALUABLES:
+        raise HTTPException(422,"Modelo desconocido. Disponibles: "+", ".join(EVALUABLES))
     with connect() as db:
-        states={r[0]:json.loads(r[1]) for r in db.execute("SELECT day,state FROM days ORDER BY day")}
-    days=[str(day)] if day else list(states)
+        states,vivos=jornadas_evaluables(db)
+    days=[str(day)] if day else sorted(d for d,s in states.items() if s.get("next_issues"))
     if day and str(day) not in states:
         raise HTTPException(404,"Jornada desconocida")
     total={}
     por_dia={}
+    crudas={}
     for key in days:
         siguiente=states.get(str(date.fromisoformat(key)+timedelta(days=1)))
-        sumas=ridge_v2.evaluar(states[key],siguiente)
+        sumas=crudas[key]=ridge_v2.evaluar(states[key],siguiente,modelo)
         por_dia[key]=ridge_v2.resumen(sumas)
         for scope,s in sumas.items():
             t=total.setdefault(scope,dict(n=0,oficial=0.0,sombra=0.0))
             for k in t:
                 t[k]+=s[k]
-    pesos,_=shadow_model()
-    return {"modelo":ridge_v2.NOMBRE,"rol":"retador en sombra (no se muestra ni alerta)",
-            "entrenado_hasta":pesos and pesos["entrenado_hasta"],
-            "metricas_prueba":pesos and pesos["metricas_prueba"],
+    en_sombra=modelo==ridge_v2.NOMBRE
+    pesos=shadow_model()[0] if en_sombra else elastic_net.pesos_de(model_root(current_release()))
+    return {"modelo":modelo,"rol":"retador en sombra (no se muestra ni alerta)" if en_sombra else "comparador a la vista (no es la curva oficial ni alerta)",
+            "modelos":list(EVALUABLES),"jornadas_en_vivo":[d for d in vivos if d in days],
+            # Criterio para proponer la promoción a curva oficial (F2b §4, F2c §5): solo jornadas en vivo.
+            "criterio_promocion":ridge_v2.criterio({d:s for d,s in crudas.items() if d in vivos}),
+            "entrenado_hasta":pesos and pesos.get("entrenado_hasta"),
+            "metricas_prueba":pesos and pesos.get("metricas_prueba"),  # None en pesos reentrenados
             "acumulado":ridge_v2.resumen(total) if total else {},"por_dia":por_dia}
 
 

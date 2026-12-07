@@ -79,7 +79,7 @@ Validación agrupada (bloques 0–2): siguiente 31.66, hoy 42.38, mañana 43.05.
 - **La evidencia es buena pero no concluyente.** Un p = 0.045 en una sola prueba de un mes es marginal. Además, las variables se eligieron por selección hacia adelante, que tiende a ser optimista aunque se haga solo en validación.
 - **El riesgo es asimétrico.** Si la sombra falla, nadie lo ve. Si falla la curva oficial, el operador recibe una mala señal.
 - **Para promover se exige evidencia nueva.** Propuesta de criterio, para que el equipo lo apruebe:
-  1. Al menos 14 jornadas completas evaluadas por `/api/sombra`.
+  1. Al menos 14 jornadas completas evaluadas por `/api/sombra` (18 cortes o más con su hora siguiente ya cerrada).
   2. MAE de «resto de hoy» menor que el oficial, con una prueba Diebold-Mariano unilateral con p < 0.05 sobre esas jornadas.
   3. Ningún escenario peor por más de 1 MW.
 

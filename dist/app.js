@@ -269,11 +269,22 @@ async function listDays(){
   byId("source").value=activeSource;
   byId("sourceLabel").hidden=false;
 }
+// Modelos en uso (GET /api/modelos): el oficial, los comparadores a la vista y los retadores en sombra.
+async function showModels(){
+  if(location.protocol==="file:")return;
+  const m=await getJson("/api/modelos");
+  if(!m?.oficial)return;
+  const named=n=>m.seleccion?.versions?.[n]?n+" v"+m.seleccion.versions[n]:n;
+  const list=a=>a.length>1?a.slice(0,-1).join(", ")+" y "+a.at(-1):a.join("");
+  byId("modelStatus").textContent="Modelo en uso: "+named(m.oficial)+" · "+(m.origen==="MLflow"?"registro MLflow, alias operativo":m.origen)
+    +(m.comparadores?.length?" · Comparadores: "+list(m.comparadores.map(named)):"")
+    +(m.retadores?.length?" · En sombra, sin mostrarse: "+list(m.retadores):"");
+}
 byId("exportXlsx").onclick=downloadForecast;
 byId("edition").onchange=()=>{previousChoice="";renderNext();};
 byId("compareIssue").onchange=e=>{previousChoice=e.target.value;renderNext();};
 byId("planForm").onsubmit=submitNext;
 byId("liveRefresh").onclick=()=>refreshLive(true);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&activeSource==="live"&&!byId("panel").hidden)refreshLive(true);});
-refreshLive(true);listDays();
+refreshLive(true);listDays();showModels();
 setInterval(async()=>{if(activeSource==="live"){if(!byId("panel").hidden)await refreshLive();return;}if(activeSource==="demo"||archiveDay())return;try{await refresh(activeSource);}catch{byId("status").textContent="Conexión interrumpida. Se muestra la última lectura recibida.";}},15000);

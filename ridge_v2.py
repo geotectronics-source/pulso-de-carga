@@ -119,8 +119,16 @@ def sombra(state: dict, cut: int, plan, past, pesos: dict, dias: dict) -> list:
     return curva
 
 
-def evaluar(state: dict, siguiente: dict | None = None) -> dict:
-    """Compara, en las horas ya cerradas, la sombra con la curva oficial de cada emisión.
+def _curva(issue: dict, nombre: str):
+    """Curva de ``nombre`` en una emisión: retador en sombra (``sombra``) o comparador (``models``)."""
+    curva = (issue.get("sombra") or {}).get(nombre)
+    if not isinstance(curva, list):
+        curva = (issue.get("models") or {}).get(nombre)
+    return curva if isinstance(curva, list) else None
+
+
+def evaluar(state: dict, siguiente: dict | None = None, nombre: str = NOMBRE) -> dict:
+    """Compara, en las horas ya cerradas, la sombra ``nombre`` con la curva oficial de cada emisión.
 
     Oficial: ``forecasts[cut]`` para hoy (Ridge en producción) y ``corrected`` para mañana.
     Usa la última emisión de cada corte (la llegada de un programa crea otra en el mismo corte).
@@ -129,7 +137,7 @@ def evaluar(state: dict, siguiente: dict | None = None) -> dict:
     real_man = [r["actual"] for r in (siguiente or {}).get("readings", [])]
     ultima = {}
     for issue in state.get("next_issues", []):
-        if NOMBRE in issue.get("sombra", {}):
+        if _curva(issue, nombre) is not None:
             ultima[issue["cut"]] = issue
     sumas = {s: dict(n=0, oficial=0.0, sombra=0.0) for s in ("siguiente", "hoy", "manana_programa")}
 
@@ -142,7 +150,9 @@ def evaluar(state: dict, siguiente: dict | None = None) -> dict:
         s["sombra"] += abs(sombra_ - real)
 
     for cut, issue in ultima.items():
-        curva = issue["sombra"][NOMBRE]
+        if not 0 <= cut < 24:
+            continue
+        curva = _curva(issue, nombre)
         oficial_hoy = state["forecasts"][cut] if cut < len(state.get("forecasts", [])) else []
         for off, h in enumerate(range(cut, 24)):
             if h < len(real_hoy) and off < len(oficial_hoy):
@@ -154,6 +164,64 @@ def evaluar(state: dict, siguiente: dict | None = None) -> dict:
             if h < len(real_man):
                 suma("manana_programa", real_man[h], v, curva[24 - cut + h])
     return sumas
+
+
+# Criterio de promoción a curva oficial propuesto en docs/F2b_ridge_v2.md §4 (lo decide una persona).
+# Una jornada cuenta si al menos MIN_CORTES_JORNADA de sus cortes tienen cerrada la hora siguiente (la
+# misma regla que deriva.MIN_HORAS_DIA). No se exigen los 24: en vivo el corte 00:00 no se emite, porque
+# el real de las 23:00–24:00 de la víspera llega pasada la 01:00, y un cierre horario perdido no debe
+# anular el día. Las dos curvas se miden en los mismos pares, así que un hueco no favorece a ninguna.
+MIN_CORTES_JORNADA = 18
+MIN_JORNADAS, ALFA_PROMOCION, MARGEN_MW = 14, 0.05, 1.0
+
+
+def _t_acumulada(x: float, gl: int) -> float:
+    """P(T <= x) de la t de Student con ``gl`` grados de libertad (regla de Simpson; sin scipy)."""
+    c = math.exp(math.lgamma((gl + 1) / 2) - math.lgamma(gl / 2)) / math.sqrt(gl * math.pi)
+    a, n = min(abs(x), 60.0), 2000
+    h = a / n
+    f = lambda t: (1 + t * t / gl) ** (-(gl + 1) / 2)  # noqa: E731
+    area = c * h / 3 * (f(0) + f(a) + sum((4 if i % 2 else 2) * f(i * h) for i in range(1, n)))
+    return 0.5 + math.copysign(min(area, 0.5), x)
+
+
+def criterio(sumas_por_dia: dict) -> dict:
+    """¿La evidencia prospectiva alcanza para proponer la promoción? ``sumas_por_dia`` = {día: evaluar()}.
+
+    1. Al menos ``MIN_JORNADAS`` jornadas completas (``MIN_CORTES_JORNADA`` cortes o más con su hora
+       siguiente ya cerrada).
+    2. En esas jornadas, MAE de «resto de hoy» menor que el oficial con Diebold-Mariano unilateral
+       (pérdida absoluta por jornada, varianza Newey-West con 2 rezagos, corrección de muestra pequeña de
+       Harvey-Leybourne-Newbold y t de Student con T − 1 grados de libertad), p < ``ALFA_PROMOCION``.
+    3. Ningún escenario peor que el oficial por más de ``MARGEN_MW``.
+    Es informativo: nada se promueve solo."""
+    completas = {d: s for d, s in sorted(sumas_por_dia.items()) if s["siguiente"]["n"] >= MIN_CORTES_JORNADA}
+    serie = [(s["hoy"]["sombra"] - s["hoy"]["oficial"]) / s["hoy"]["n"] for s in completas.values()]
+    T, rezagos = len(serie), 2
+    diferencias = {}
+    for scope in ("siguiente", "hoy", "manana_programa"):
+        n = sum(s[scope]["n"] for s in completas.values())
+        diferencias[scope] = round(sum(s[scope]["sombra"] - s[scope]["oficial"] for s in completas.values()) / n, 2) \
+            if n else None
+    estadistico = p = None
+    if T > 2 * rezagos + 1:
+        media = sum(serie) / T
+        c = [v - media for v in serie]
+        var = sum(v * v for v in c) / T
+        for k in range(1, rezagos + 1):
+            var += 2 * (1 - k / (rezagos + 1)) * sum(c[i] * c[i - k] for i in range(k, T)) / T
+        if var > 0:
+            hln = math.sqrt((T + 1 - 2 * (rezagos + 1) + (rezagos + 1) * rezagos / T) / T)
+            estadistico = media / math.sqrt(var / T) * hln
+            p = _t_acumulada(estadistico, T - 1)        # unilateral: H1 = el retador tiene menor error
+    peores = [s for s, d in diferencias.items() if d is not None and d > MARGEN_MW]
+    return dict(jornadas_completas=T, minimo_jornadas=MIN_JORNADAS, minimo_cortes_por_jornada=MIN_CORTES_JORNADA,
+                jornadas=list(completas),
+                diferencia_mw=diferencias, dm_estadistico=None if estadistico is None else round(estadistico, 4),
+                dm_p_unilateral_hoy=None if p is None else round(p, 6), alfa=ALFA_PROMOCION,
+                escenarios_peores_por_mas_de_1_mw=peores,
+                cumple=bool(T >= MIN_JORNADAS and p is not None and p < ALFA_PROMOCION
+                            and (diferencias["hoy"] or 0) < 0 and not peores))
 
 
 def resumen(sumas: dict) -> dict:

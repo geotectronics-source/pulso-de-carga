@@ -148,9 +148,9 @@ function renderModels(event,plan) {
   const today=data.forecasts[from]?.length===split?data.forecasts[from]:Array(split).fill(null);
   const ridge=[...today,...(event.corrected||Array(24).fill(null))];
   const curves=[ridge,...names.map(name=>event.models[name])];
-  const labels=["Ridge",...names], colors=["#ae521a","#14796d","#6652a2"];
-  byId("modelLegend").textContent=labels.map((n,i)=>n+" ("+["naranja","verde","violeta"][i]+")").join(" · ");
-  byId("modelNote").textContent=plan?"Programa disponible para las dos jornadas. Ridge es la proyección vigente.":"Ridge usa el programa de hoy. Para mañana se utiliza SARIMAX cuando hay historia suficiente y la mediana semanal como respaldo.";
+  const labels=["Ridge",...names], colors=["#ae521a","#14796d","#6652a2","#1f6fb5","#8a6d1c"];
+  byId("modelLegend").textContent=labels.map((n,i)=>n+" ("+(["naranja","verde","violeta","azul","ocre"][i]||"gris")+")").join(" · ");
+  byId("modelNote").textContent=plan?"Programa disponible para las dos jornadas. Ridge es la proyección vigente; los demás modelos se muestran para comparar y no generan avisos.":"Ridge usa el programa de hoy. Para mañana se utiliza SARIMAX cuando hay historia suficiente y la mediana semanal como respaldo.";
   const table=byId("modelRows");
   byId("modelHeader").replaceChildren(...["Hora objetivo (GT)","Programa",...labels].map(v=>{const th=document.createElement("th");th.textContent=v;return th;}));
   table.innerHTML=Array.from({length:count},(_,i)=>{
@@ -170,7 +170,7 @@ function renderModels(event,plan) {
   curves.forEach((c,k)=>{
     let path="",connected=false;
     c.forEach((v,i)=>{if(Number.isFinite(v)){path+=(connected?" L":" M")+x(i+1)+" "+y(v);connected=true;}else connected=false;});
-    svg+='<path d="'+path+'" fill="none" stroke="'+colors[k]+'" stroke-width="3"/>';
+    svg+='<path d="'+path+'" fill="none" stroke="'+(colors[k]||"#506773")+'" stroke-width="3"/>';
   });
   byId("modelPlot").innerHTML=svg+"</svg>";
 }

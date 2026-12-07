@@ -1,0 +1,350 @@
+{
+ "modelo": "Persistencia amortiguada",
+ "rol": "línea base",
+ "definicion": "pronóstico = programa(t) + φ(lead) · (real − programa) del último cierre; un φ por horizonte (lead 1..48), mínimos cuadrados sin intercepto con objetivos anteriores al bloque; sin programa para el objetivo no pronostica",
+ "datos": {
+  "sha256": "1e4f38fa7f34eded0e02ed410486b15b406b138caace142a30188181a8c929d9",
+  "horas": 8808
+ },
+ "phi": {
+  "entrenado_hasta": "2026-10-31",
+  "por_lead": {
+   "1": 0.743382,
+   "2": 0.619758,
+   "3": 0.520518,
+   "4": 0.43644,
+   "5": 0.363238,
+   "6": 0.310871,
+   "7": 0.270411,
+   "8": 0.234858,
+   "9": 0.211276,
+   "10": 0.187169,
+   "11": 0.176637,
+   "12": 0.170559,
+   "13": 0.164948,
+   "14": 0.152779,
+   "15": 0.153228,
+   "16": 0.15992,
+   "17": 0.169803,
+   "18": 0.190708,
+   "19": 0.205117,
+   "20": 0.222544,
+   "21": 0.231726,
+   "22": 0.242527,
+   "23": 0.253991,
+   "24": 0.252033,
+   "25": 0.237115,
+   "26": 0.195808,
+   "27": 0.163671,
+   "28": 0.136448,
+   "29": 0.106787,
+   "30": 0.08162,
+   "31": 0.066631,
+   "32": 0.053478,
+   "33": 0.044226,
+   "34": 0.039854,
+   "35": 0.038145,
+   "36": 0.053479,
+   "37": 0.065506,
+   "38": 0.061376,
+   "39": 0.085364,
+   "40": 0.09244,
+   "41": 0.090608,
+   "42": 0.105758,
+   "43": 0.096255,
+   "44": 0.097349,
+   "45": 0.080862,
+   "46": 0.123583,
+   "47": 0.112982,
+   "48": 0.129758
+  }
+ },
+ "metricas": {
+  "validacion": {
+   "bloque_0": {
+    "siguiente": {
+     "n": 1440,
+     "mae": 32.2588,
+     "bias": 2.6832,
+     "rmse": 43.2302
+    },
+    "hoy": {
+     "n": 18000,
+     "mae": 44.4195,
+     "bias": 5.8817,
+     "rmse": 57.8011
+    },
+    "manana_programa": {
+     "n": 34560,
+     "mae": 44.5823,
+     "bias": 8.0535,
+     "rmse": 57.6169
+    }
+   },
+   "bloque_1": {
+    "siguiente": {
+     "n": 1440,
+     "mae": 32.62,
+     "bias": 1.7767,
+     "rmse": 44.4484
+    },
+    "hoy": {
+     "n": 18000,
+     "mae": 44.7205,
+     "bias": 2.783,
+     "rmse": 58.4838
+    },
+    "manana_programa": {
+     "n": 34560,
+     "mae": 46.0145,
+     "bias": 6.5686,
+     "rmse": 61.8031
+    }
+   },
+   "bloque_2": {
+    "siguiente": {
+     "n": 720,
+     "mae": 32.3977,
+     "bias": 3.0292,
+     "rmse": 41.8375
+    },
+    "hoy": {
+     "n": 9000,
+     "mae": 47.7694,
+     "bias": 1.6835,
+     "rmse": 61.3898
+    },
+    "manana_programa": {
+     "n": 17280,
+     "mae": 47.8472,
+     "bias": 10.0992,
+     "rmse": 62.1042
+    }
+   },
+   "acumulada": {
+    "siguiente": {
+     "n": 3600,
+     "mae": 32.4311,
+     "bias": 2.3898,
+     "rmse": 43.4497
+    },
+    "hoy": {
+     "n": 45000,
+     "mae": 45.2099,
+     "bias": 3.8026,
+     "rmse": 58.8071
+    },
+    "manana_programa": {
+     "n": 86400,
+     "mae": 45.8082,
+     "bias": 7.8687,
+     "rmse": 60.2256
+    }
+   }
+  },
+  "prueba": {
+   "siguiente": {
+    "n": 744,
+    "mae": 29.252,
+    "bias": -2.9355,
+    "rmse": 39.2744
+   },
+   "hoy": {
+    "n": 9300,
+    "mae": 43.9946,
+    "bias": -11.6881,
+    "rmse": 56.0434
+   },
+   "manana_programa": {
+    "n": 17856,
+    "mae": 46.2168,
+    "bias": -10.7595,
+    "rmse": 59.4717
+   }
+  }
+ },
+ "referencias": {
+  "prueba": {
+   "AMM / mediana": {
+    "siguiente": {
+     "n": 744,
+     "mae": 48.8936,
+     "bias": -11.6515,
+     "rmse": 61.9955
+    },
+    "hoy": {
+     "n": 9300,
+     "mae": 50.1396,
+     "bias": -14.9242,
+     "rmse": 62.9592
+    },
+    "manana_programa": {
+     "n": 17856,
+     "mae": 46.9075,
+     "bias": -12.8659,
+     "rmse": 59.6072
+    }
+   },
+   "Ridge": {
+    "siguiente": {
+     "n": 744,
+     "mae": 29.1853,
+     "bias": -4.6411,
+     "rmse": 39.1323
+    },
+    "hoy": {
+     "n": 9300,
+     "mae": 43.7327,
+     "bias": -15.2447,
+     "rmse": 55.7673
+    },
+    "manana_programa": {
+     "n": 17856,
+     "mae": 46.3382,
+     "bias": -18.063,
+     "rmse": 59.8967
+    }
+   },
+   "SARIMAX": {
+    "siguiente": {
+     "n": 744,
+     "mae": 29.336,
+     "bias": -4.7375,
+     "rmse": 39.3269
+    },
+    "hoy": {
+     "n": 9300,
+     "mae": 45.6662,
+     "bias": -15.795,
+     "rmse": 58.4055
+    },
+    "manana_programa": {
+     "n": 17856,
+     "mae": 47.8194,
+     "bias": -18.0395,
+     "rmse": 61.3882
+    }
+   },
+   "LightGBM": {
+    "siguiente": {
+     "n": 744,
+     "mae": 37.5568,
+     "bias": -11.739,
+     "rmse": 48.625
+    },
+    "hoy": {
+     "n": 9300,
+     "mae": 43.0334,
+     "bias": -15.4878,
+     "rmse": 54.7329
+    },
+    "manana_programa": {
+     "n": 17856,
+     "mae": 41.7862,
+     "bias": -10.3534,
+     "rmse": 53.8994
+    }
+   }
+  }
+ },
+ "diebold_mariano_prueba": {
+  "vs_amm": {
+   "siguiente": {
+    "dif_media_mw": -19.6416,
+    "estadistico": -6.1347,
+    "p_valor": 0.0,
+    "p_valor_hln": 4e-06,
+    "jornadas": 31
+   },
+   "hoy": {
+    "dif_media_mw": -6.145,
+    "estadistico": -4.5706,
+    "p_valor": 5e-06,
+    "p_valor_hln": 0.000219,
+    "jornadas": 31
+   },
+   "manana_programa": {
+    "dif_media_mw": -0.6908,
+    "estadistico": -1.4511,
+    "p_valor": 0.146754,
+    "p_valor_hln": 0.192287,
+    "jornadas": 31
+   }
+  },
+  "vs_ridge": {
+   "siguiente": {
+    "dif_media_mw": 0.0667,
+    "estadistico": 0.4254,
+    "p_valor": 0.670541,
+    "p_valor_hln": 0.698532,
+    "jornadas": 31
+   },
+   "hoy": {
+    "dif_media_mw": 0.2619,
+    "estadistico": 0.4836,
+    "p_valor": 0.628653,
+    "p_valor_hln": 0.659833,
+    "jornadas": 31
+   },
+   "manana_programa": {
+    "dif_media_mw": -0.1214,
+    "estadistico": -0.1007,
+    "p_valor": 0.919813,
+    "p_valor_hln": 0.926887,
+    "jornadas": 31
+   }
+  },
+  "vs_sarimax": {
+   "siguiente": {
+    "dif_media_mw": -0.084,
+    "estadistico": -0.3643,
+    "p_valor": 0.715657,
+    "p_valor_hln": 0.740075,
+    "jornadas": 31
+   },
+   "hoy": {
+    "dif_media_mw": -1.6716,
+    "estadistico": -1.3961,
+    "p_valor": 0.162694,
+    "p_valor_hln": 0.209217,
+    "jornadas": 31
+   },
+   "manana_programa": {
+    "dif_media_mw": -1.6026,
+    "estadistico": -1.3079,
+    "p_valor": 0.190923,
+    "p_valor_hln": 0.238691,
+    "jornadas": 31
+   }
+  },
+  "vs_lightgbm": {
+   "siguiente": {
+    "dif_media_mw": -8.3048,
+    "estadistico": -4.7858,
+    "p_valor": 2e-06,
+    "p_valor_hln": 0.000126,
+    "jornadas": 31
+   },
+   "hoy": {
+    "dif_media_mw": 0.9612,
+    "estadistico": 0.7906,
+    "p_valor": 0.429172,
+    "p_valor_hln": 0.473019,
+    "jornadas": 31
+   },
+   "manana_programa": {
+    "dif_media_mw": 4.4306,
+    "estadistico": 2.6277,
+    "p_valor": 0.008598,
+    "p_valor_hln": 0.02202,
+    "jornadas": 31
+   }
+  }
+ },
+ "aporte_de_ridge_sobre_la_persistencia_mw": {
+  "siguiente": -0.0667,
+  "hoy": -0.2619,
+  "manana_programa": 0.1214
+ },
+ "nota": "Referencia sin clima, hora ni calendario. La prueba de noviembre ya se había usado para elegir los modelos de producción; esta referencia no se eligió con ella (no tiene hiperparámetros)."
+}

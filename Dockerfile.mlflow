@@ -9,4 +9,4 @@ COPY models/config.json models/trees.model models/benchmark_mlflow.json models/e
 # evaluaciones del asistente (Pulso-Asistente), la linea base AMM / mediana de la prueba final y la
 # evaluacion del comparador ElasticNet.
 COPY entrenamiento/auditoria/evaluacion_llm_*.json ./entrenamiento/auditoria/
-COPY entrenamiento/resultados/comparacion_prueba.json entrenamiento/resultados/elasticnet.json ./entrenamiento/resultados/
+COPY entrenamiento/resultados/comparacion_prueba.json entrenamiento/resultados/elasticnet.json entrenamiento/resultados/persistencia.json ./entrenamiento/resultados/

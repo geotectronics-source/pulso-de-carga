@@ -93,16 +93,23 @@ La auditoría añadió dos observaciones:
 
 ## 6. Comparación entre modelos (prueba, pesos en producción)
 
-| Escenario | AMM / mediana | Ridge | SARIMAX | LightGBM | Diferencias significativas (Diebold-Mariano) |
-|---|---:|---:|---:|---:|---|
-| Siguiente hora | 48.89 | **29.19** | 29.34 | 37.56 | Ridge ≈ SARIMAX; ambos mejores que LightGBM (−8.4 MW, p < 0.001) y que el AMM (−19.7 MW, p < 0.001) |
-| Resto de hoy | 50.14 | 43.73 | 45.67 | **43.03** | Los tres mejores que el AMM (p < 0.001); sin diferencia significativa entre ellos (p ≥ 0.06) |
-| Mañana con programa | 46.91 | 46.34 | 47.82 | **41.79** | **Solo LightGBM supera al AMM** (−5.1 MW, p < 0.001) y a Ridge (−4.6 MW, p = 0.033). Ridge ≈ AMM (p = 0.64) |
-| Mañana preliminar | 50.25 | — | **45.90** | 46.48 | SARIMAX mejor que la mediana (−4.4 MW, p < 0.001); SARIMAX ≈ LightGBM |
+| Escenario | AMM / mediana | Persistencia amortiguada | Ridge | SARIMAX | LightGBM | Diferencias significativas (Diebold-Mariano) |
+|---|---:|---:|---:|---:|---:|---|
+| Siguiente hora | 48.89 | 29.25 | **29.19** | 29.34 | 37.56 | Ridge ≈ SARIMAX; ambos mejores que LightGBM (−8.4 MW, p < 0.001) y que el AMM (−19.7 MW, p < 0.001) |
+| Resto de hoy | 50.14 | 43.99 | 43.73 | 45.67 | **43.03** | Los tres mejores que el AMM (p < 0.001); sin diferencia significativa entre ellos (p ≥ 0.06) |
+| Mañana con programa | 46.91 | 46.22 | 46.34 | 47.82 | **41.79** | **Solo LightGBM supera al AMM** (−5.1 MW, p < 0.001) y a Ridge (−4.6 MW, p = 0.033). Ridge ≈ AMM (p = 0.64) |
+| Mañana preliminar | 50.25 | — | — | **45.90** | 46.48 | SARIMAX mejor que la mediana (−4.4 MW, p < 0.001); SARIMAX ≈ LightGBM |
 
 Diebold-Mariano sobre los mismos pares, con los pesos en producción (`entrenamiento/comparar_y_registrar.py`, variante `base`). **Corrección del 04/12/2026:** la primera versión del script comparaba por defecto los candidatos (`mejor`) aunque esta tabla muestra los pesos en producción. Al corregirlo cambian algunas cifras (por ejemplo, LightGBM frente a Ridge en mañana pasa de −5.0 a −4.6 MW), pero ninguna conclusión.
 
 **Ridge v2 (retador en sombra, sección 7 y `docs/F2b_ridge_v2.md`):** siguiente 28.78 · hoy **41.63** · mañana 46.00. En «resto de hoy» supera a Ridge (−2.1 MW, p = 0.045), a SARIMAX (−4.0 MW, p < 0.001) y al AMM; frente a LightGBM no hay diferencia significativa (p = 0.18). En mañana con programa no supera al AMM (p = 0.46) y LightGBM sigue siendo mejor (−4.2 MW, p = 0.012).
+
+**Persistencia amortiguada (línea base, 07/12/2026, `entrenamiento/persistencia.py` → `entrenamiento/resultados/persistencia.json`):** programa + φ(lead) · desvío del último cierre, con un coeficiente por horizonte y sin clima, hora ni calendario (φ = 0.74 a una hora, 0.31 a seis, 0.17 a doce). Es la referencia ingenua que faltaba, y se mide con los mismos pares:
+
+- **Ridge no la supera.** La diferencia es de 0.07 MW en la siguiente hora, 0.26 en el resto de hoy y −0.12 en mañana (p ≥ 0.66 en los tres, con la corrección de muestra pequeña). En validación pasa lo mismo: 32.43 / 45.21 / 45.81 frente a 32.09 / 45.25 / 45.03 de Ridge. Las otras ocho variables de Ridge casi no aportan.
+- **La mejora frente al AMM viene del dato real a tiempo.** El error del programa se arrastra de una hora a la siguiente (autocorrelación 0.74), y con solo arrastrarlo el error baja de 48.89 a 29.25 MW (p < 0.001). En mañana con programa la persistencia no supera al AMM (−0.7 MW, p = 0.19).
+- **Quién sí aporta sobre ella.** LightGBM en mañana con programa (−4.4 MW, p = 0.022) y el ElasticNet de F2c en los tres escenarios por MAE (25.31 / 37.42 / 41.56, [F2c](F2c_elasticnet.md)). En la siguiente hora LightGBM queda 8.3 MW peor (p < 0.001).
+- No reescribe la evidencia de F2: `comparacion_prueba.json` y `diebold_mariano.json` quedan como estaban. El script reproduce los controles (AMM 48.89, Ridge 29.19, SARIMAX 45.90 en preliminar, LightGBM 41.79) antes de comparar.
 
 En noviembre todos los modelos subestiman la demanda: el sesgo de Ridge va de −15 a −18 MW, mientras que en validación era cercano a 0. Es un cambio de régimen que conviene vigilar.
 

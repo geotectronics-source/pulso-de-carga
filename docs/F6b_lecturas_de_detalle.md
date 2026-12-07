@@ -36,7 +36,7 @@ real esperado entre pronóstico − p90 y pronóstico − p10
 ```
 
 - **Calibración:** errores fuera de muestra de la Ridge de producción en los tres bloques de validación (01/06 a 31/10/2026). Hay un juego de percentiles por escenario y por horizonte: `hoy` (1 a 24 horas) y `manana` con programa (2 a 48 horas).
-- **Verificación:** la prueba de noviembre no participa en la calibración. La cobertura se guarda tal como salió.
+- **Verificación:** la prueba de noviembre no participa en la calibración. La cobertura se guarda tal como salió. `test_panel_api` lo comprueba: recalcula `models/banda_error.json` con el script y exige el mismo archivo, y si se suman 500 MW al real desde el 01/11 los percentiles no cambian y la cobertura sí.
 
 | Escenario | Pares de la prueba | Reales dentro de la banda |
 |---|---|---|
@@ -46,7 +46,7 @@ real esperado entre pronóstico − p90 y pronóstico − p10
 
 El objetivo es 80 %. Mañana queda 1.9 puntos por debajo y se informa así.
 
-La banda se ensancha con el horizonte: a 1 hora va de −50.2 a +50.8 MW; a 13 horas, de −79.8 a +80.4 MW.
+La banda se ensancha con el horizonte. Alrededor del pronóstico, a 1 hora va de −50.8 a +50.2 MW y a 13 horas, de −80.4 a +79.8 MW. Son los percentiles del error con el signo cambiado: en `models/banda_error.json`, `hoy` a 1 hora trae p10 = −50.2 y p90 = +50.8, y a 13 horas, p10 = −79.8 y p90 = +80.4.
 
 La calcula `entrenamiento/banda_error.py` y la guarda en `models/banda_error.json`. Antes de medir comprueba que reproduce los MAE de referencia de la Ridge. No toca los artefactos de los modelos ni la evidencia de F2.
 
@@ -96,6 +96,8 @@ Mapa de calor con una fila por día (el más reciente arriba) y una columna por 
 
 Los nombres de la leyenda de «Comparación de modelos» son botones. Ocultar una curva la saca de la gráfica y del cálculo del eje, así las demás se leen mejor. La tabla y el Excel conservan todos los modelos.
 
+Los botones se crean solo cuando cambia el juego de curvas; en cada repintado se actualizan `aria-pressed` y el título. Así el foco del teclado y el estado que anuncia el lector de pantalla se mantienen al pulsarlos, con el refresco en vivo, en la reproducción y al cambiar de corte.
+
 ## 3. Cómo está hecho
 
 | Archivo | Qué hace |
@@ -106,11 +108,11 @@ Los nombres de la leyenda de «Comparación de modelos» son botones. Ocultar un
 | `dist/app.js`, `dist/next.js` | Dibujan la banda, el grupo del umbral de la vista y los botones de la leyenda |
 | `service.py` | Registra el enrutador |
 
-`app.js` y `next.js` leen tres valores opcionales que publica `panel.js`: `window.PULSO_BANDA`, `window.PULSO_UMBRAL` y `window.PULSO_OCULTOS`. Sin ellos el tablero se dibuja como antes de F6b, y una prueba lo comprueba. `app.js` avisa cada vez que repinta con el evento `pulso-render`.
+`app.js` y `next.js` leen tres valores opcionales que publica `panel.js`: `window.PULSO_BANDA`, `window.PULSO_UMBRAL` y `window.PULSO_OCULTOS`. Sin ellos el tablero se dibuja como antes de F6b. Lo comprueban `test_panel_api` y `test_panel_front`, que dibuja el tablero real (`render`, `renderAlerts` y el registro) sin `panel.js` y con el umbral de la vista en 3 y 10 %. `app.js` avisa cada vez que repinta con el evento `pulso-render`.
 
 `panel.js` escribe el texto del servidor con `textContent`; no usa `innerHTML` ni `localStorage`.
 
-`GET /api/desvios/mapa` acepta `dias` (1 a 92, por omisión 28) y `hasta` (por omisión, hoy en Guatemala). Una fecha futura responde 422.
+`GET /api/desvios/mapa` acepta `dias` (1 a 92, por omisión 28) y `hasta` (por omisión, hoy en Guatemala). Una fecha futura responde 422. También responde 422, y no 500, si `hasta` y `dias` harían empezar el mapa antes del 0001-01-01 («Con dias=10, el mapa hasta 0001-01-05 empezaría antes del 0001-01-01»). Una fecha pasada normal, por ejemplo de 1990, responde 200 con días «sin datos».
 
 ## 4. Evidencia
 
@@ -118,6 +120,7 @@ Los nombres de la leyenda de «Comparación de modelos» son botones. Ocultar un
 |---|---|
 | `test_panel_api` (módulo nuevo, 21 pruebas, sin red) | Desempeño con jornadas sintéticas, mapa con cierres e histórico, rutas con una base temporal, integridad de la banda y, con Node, el `next.js` real: banda, umbral de la vista y curvas ocultas; también la regla del mejor valor de `panel.js` |
 | Suite sin red | 31 módulos y 549 pruebas |
+| Auditoría de los PR #2–#6 (rama `auditoria/correcciones`) | `test_panel_api` pasa a 23 pruebas: el archivo de la banda es el que da el script y noviembre no mueve los percentiles. Módulo nuevo `test_panel_front` (2): sin `panel.js` y con el umbral en 3 y 10 %, las alertas oficiales y las clases `warn`/`warnOpen` del registro no cambian; pulsar una curva de la leyenda conserva el foco |
 | Cobertura de la banda en la prueba | 81.4 % (hoy), 78.1 % (mañana con programa), 82.4 % (siguiente hora) |
 | Navegador, pila Docker reconstruida (07/12/2026, 09:21 GT) | Franja: último cierre «Hora 9 · 08:00–09:00», congelado 09:07, programa `WEB07122026.xlsx`. Siguiente hora: 1,896.1 MW, banda 1,845.3–1,946.3 MW |
 | | Desempeño con 3 jornadas en vivo (05 a 07/12): ElasticNet −1.96 / −4.05 / −2.19 MW frente a la Ridge; 0 de 14 jornadas completas, así que ningún candidato cumple todavía |
@@ -132,7 +135,7 @@ Los nombres de la leyenda de «Comparación de modelos» son botones. Ocultar un
 - **La banda describe el error histórico; no es un intervalo garantizado.** En mañana con programa cubrió el 78.1 %, no el 80 %.
 - **Pocas jornadas en vivo.** El desempeño lleva 3 jornadas y ninguna completa: las diferencias todavía no dicen nada concluyente.
 - **Días anteriores al cierre horario.** El mapa los llena con el histórico, que trae el programa vigente y no el del cierre. La columna de fuente lo dice.
-- **Copia portátil.** `Demo_Pulso.html` no se regeneró. Sin servicio solo quedan el umbral de la vista y los botones de las curvas.
+- **Copia portátil.** `Demo_Pulso.html` se regeneró en la auditoría de los PR #2–#6, con los mismos datos incrustados (capturas del 29/11 y del 3 y 4/12), y trae la demo guiada. Sin servicio solo funcionan el umbral de la vista, los botones de las curvas y la demo guiada.
 - **El umbral de la vista no se guarda** entre visitas, a propósito: nadie debería abrir el tablero con un umbral que no es el oficial sin haberlo elegido.
 
 ## 6. Reproducir
@@ -153,7 +156,7 @@ Con la pila arriba: `GET http://localhost:8000/api/modelos/desempeno`, `GET http
 
 ## 7. Respuestas para la defensa
 
-- **¿El umbral de la vista cambia las alertas?** No. Solo cambia lo que se resalta en la pantalla. La alerta oficial, los reportes y el WhatsApp siguen en más de 5 %, y una prueba lo comprueba.
+- **¿El umbral de la vista cambia las alertas?** No. Solo cambia lo que se resalta en la pantalla. La alerta oficial, los reportes y el WhatsApp siguen en más de 5 %. Lo comprueban `test_panel_api` y `test_panel_front`, que dibuja el tablero real con el umbral en 3 y 10 % y exige las mismas alertas oficiales.
 - **¿De dónde sale la banda?** De los errores de la Ridge en la validación, por horizonte. Se verificó en noviembre, que no participó en la calibración: contuvo el 81.4 % de los reales de hoy.
 - **¿Por qué no es exactamente 80 %?** Porque se informa la cobertura medida, no la deseada. Ajustarla con noviembre habría usado la prueba para calibrar.
 - **¿El panel de desempeño promueve un modelo?** No. Muestra la evidencia y el avance del criterio. La decisión es de una persona.
@@ -165,9 +168,9 @@ Un recorrido de diez pasos por el tablero, pensado para quien no conoce el tema:
 
 **Cómo se usa**
 
-- Botón **«▶ Demo guiada»** en el encabezado, disponible en cualquier pestaña y en cualquier momento.
+- Botón **«▶ Demo guiada»** en el encabezado, disponible en cualquier pestaña y en cualquier momento. A 480 px de ancho o menos muestra solo «▶» (su nombre accesible sigue siendo «Demo guiada»), así que a 375 px el encabezado cabe y la insignia de estado no se corta. Las gráficas conservan su ancho mínimo y se desplazan aparte.
 - Flechas **← →** para moverse. También RePág y AvPág, que es lo que envía un puntero de presentación. Inicio y Fin van al primer y al último paso; Esc sale. En el último paso, avanzar una vez más termina la demo.
-- Las rayitas de la tarjeta saltan a un paso. ↑ ↓ y la rueda siguen desplazando la página, útil en las zonas altas.
+- Las rayitas de la tarjeta saltan a un paso. Las inactivas son contornos con contraste de 3.7:1 sobre la tarjeta y la del paso actual va rellena en verde. ↑ ↓ y la rueda siguen desplazando la página, útil en las zonas altas.
 - Abrir el tablero con `?demo` en la dirección (`http://localhost:8000/?demo`) arranca la demo sola.
 
 **Los diez pasos**
@@ -179,7 +182,7 @@ Un recorrido de diez pasos por el tablero, pensado para quien no conoce el tema:
 | 3 | Las cifras de la última hora cerrada | Franja de estado y las cuatro tarjetas |
 | 4 | La demanda de hoy: real, programa, proyección y banda | Gráfica de hoy |
 | 5 | Alertas de desviación: la regla de 5 %, el reporte y el WhatsApp | Tarjeta de avisos |
-| 6 | Los modelos y cuál se equivoca menos | Tabla de desempeño |
+| 6 | Los modelos y cuál se equivoca menos: SARIMAX y LightGBM se muestran para comparar (en la jornada de hoy, también ElasticNet) | Tabla de desempeño |
 | 7 | Dónde se repite el desvío | Mapa de calor |
 | 8 | Mañana y la comparación de modelos | Sección de mañana |
 | 9 | Operación: mix, lista de mérito y UMD | Pestaña Operación |
@@ -189,8 +192,8 @@ Un recorrido de diez pasos por el tablero, pensado para quien no conoce el tema:
 
 - `dist/guia.js` y `dist/guia.css`, cargados al final. El texto de cada paso está en la lista `PASOS` del script; `**así**` marca un término en negrita.
 - Solo lee la página. Cambia de pestaña pulsando los mismos botones que el usuario y, al salir, lo deja en la pestaña y la altura donde estaba. No hace peticiones ni guarda nada.
-- Mientras la demo está abierta, un velo impide pulsar el tablero por accidente y el foco queda en la tarjeta.
-- Si la zona de un paso no está a la vista (por ejemplo, el desempeño en la copia portátil), la tarjeta va al centro y lo dice.
+- Mientras la demo está abierta, un velo impide pulsar el tablero por accidente y el foco queda en la tarjeta. Al volver al paso 1 con «← Anterior», que se deshabilita, el foco pasa a «Siguiente →» y no sale del diálogo.
+- Si la zona de un paso no está a la vista o no tiene tamaño (por ejemplo, el desempeño en la copia portátil, o `#modelStatus` vacío sin servicio), la tarjeta va al centro y lo dice.
 - La tarjeta se coloca debajo de la zona cuando las dos caben en la pantalla. Si la zona es más alta, queda fija abajo y la página se puede desplazar.
 - La tarjeta nunca sale de la pantalla: se mide contra la parte visible (`visualViewport`), no contra el marco de la página, así que también queda dentro con zoom de pellizco. En una ventana muy baja limita su alto y el texto se desplaza dentro, con los botones siempre a la vista.
 
@@ -199,6 +202,7 @@ Un recorrido de diez pasos por el tablero, pensado para quien no conoce el tema:
 | Comprobación | Resultado |
 |---|---|
 | `test_guia` (módulo nuevo, 6 pruebas, sin red) | Entre 8 y 10 pasos, las tres pestañas, cada zona existe en el HTML, texto breve, botón en el encabezado, arranque con `?demo` y solo lectura |
+| `test_guia` tras la auditoría de los PR #2–#6 (12 pruebas) | Cada zona se busca evaluando el selector completo sobre el árbol de `index.html`, como `querySelectorAll`; los modelos que el paso 6 da como comparados están en toda jornada; el botón cabe en un teléfono; los puntos de paso tienen contraste de 3:1; el paso 6 sin servicio va al centro; volver al paso 1 deja el foco en la tarjeta |
 | Navegador a 1280×720 y 1280×1100 (07/12/2026) | Los diez pasos con flechas y AvPág; la tarjeta siempre dentro de la pantalla; al salir vuelve a la pestaña y la altura iniciales; → en el último paso cierra la demo |
 | Navegador con zoom de pellizco de 1.05 y 1.3, y ventana de 900×420 | La tarjeta completa dentro de lo visible en los diez pasos; en 900×420 el texto del paso 1 se desplaza dentro de la tarjeta |
 

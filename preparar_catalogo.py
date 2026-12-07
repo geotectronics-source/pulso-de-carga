@@ -50,6 +50,11 @@ def prepare(dataset, sarimax_scores):
         if "prueba.mae_mw.siguiente" not in metrics:
             raise ValueError(f"Falta la evaluación de {name}")
         item["metricas"]=metrics
+    # ElasticNet (F2c, opcional): solo su huella, que registro_mlflow compara al publicar; el resto de su
+    # entrada sale de models/elasticnet.json (catalogo_elasticnet).
+    elasticnet=ROOT/"models"/"elasticnet.json"
+    if elasticnet.exists():
+        models["ElasticNet"]=dict(sha256={"elasticnet.json":digest(elasticnet.read_bytes())})
     data=dict(sha256_csv=digest(dataset.read_bytes()),fin_entrenamiento=ridge["train_end"],
               emision_prueba_desde="2026-11-01",emision_prueba_hasta="2026-12-01",unidad="MW")
     write(ROOT/"models"/"benchmark_mlflow.json",dict(datos=data,modelos=models))

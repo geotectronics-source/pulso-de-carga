@@ -45,6 +45,8 @@ La luz del día se calcula con la fórmula astronómica de NOAA para Ciudad de G
 | `entrenamiento/candidatos/elasticnet/elasticnet_prueba.json` | hasta el 31/10/2026 | El modelo evaluado en la prueba; sirve para auditar la inferencia |
 | `models/elasticnet.json` | hasta el 02/12/2026 (todo el histórico) | El que usa el servicio |
 
+Los MAE de la prueba (25.31 / 37.42 / 41.56) son del primero. El segundo ya vio la prueba de noviembre, así que en MLflow esas cifras van rotuladas como del método, no del artefacto (Paso 8).
+
 **Paso 4. Inferencia del servicio (`elastic_net.py`).**
 - Solo usa la biblioteca estándar: el servicio no instala scikit-learn.
 - `elastic_net.curva` tiene la misma firma y las mismas reglas que `ridge_v2.sombra`: curva de 48 − corte horas, mañana solo con programa recibido y solo lee horas cerradas. Si falta demasiada historia deja la hora en `None` (ver §6).
@@ -60,19 +62,25 @@ La luz del día se calcula con la fórmula astronómica de NOAA para Ciudad de G
 **Paso 6. Evaluación prospectiva (`GET /api/sombra?modelo=ElasticNet`).**
 - Compara su MAE con el de la curva oficial en las horas ya cerradas, por jornada y acumulado. Sin `modelo`, la ruta responde por Ridge v2.
 - Antes solo leía las jornadas ingresadas por la API. Ahora lee también las **jornadas en vivo**: toma las emisiones de `live_issue` y el DEM SNI congelado por el cierre horario (tabla `cierre`). La respuesta las lista en `jornadas_en_vivo`.
+- Si hay una jornada ingresada por la API para el día siguiente a una jornada en vivo, se conserva: sigue en `por_dia` y en `acumulado`, y el real de «mañana» de la jornada en vivo se toma de ella.
 - De paso, Ridge v2 también se calcula y se mide en la ruta en vivo. Antes no se calculaba ahí, así que en operación real no acumulaba evidencia.
 
 **Paso 7. Reentrenamiento mensual (F7d).**
 - El ElasticNet es la cuarta familia de `reentrenamiento.py`. Se reajusta con la **misma especificación fija** (`reentrenamiento.ELASTICNET`: `l1_ratio` 0.5; `alpha` 0.0003 en hoy y 0.001 en mañana). No se vuelve a buscar.
 - El ajuste es el mismo código que usa `entrenamiento/entrenar_elasticnet.py`. Con todo el histórico devuelve los pesos de `models/elasticnet.json` (diferencia máxima de coeficientes: 1e-13). Tarda unos 2 s.
+- `reentrenamiento.entrenar_elasticnet` ajusta con un solo hilo de BLAS (`threadpoolctl.threadpool_limits(1)`). Así el candidato sale idéntico byte a byte con cualquier límite de CPU y un reintento reutiliza la versión ya registrada por su huella. La rejilla de `entrenamiento/entrenar_elasticnet.py` no cambia, para no alterar `models/elasticnet.json` ni la candidata auditada.
 - La compuerta es la de las otras familias: el candidato se compara con el ElasticNet vigente en la ventana de 14 días y es apto si no es peor.
 - **Promoverlo cambia los pesos del comparador, no la curva oficial:** `docker compose run --rm modelos python registro_mlflow.py promover --modelos ElasticNet`.
 - El informe de cada reentrenamiento trae además `elasticnet_vs_oficial`: el ElasticNet y la Ridge de evaluación, **entrenados con los mismos datos**, medidos en la misma ventana. Es la comparación más limpia entre los dos.
 
 **Paso 8. Registro en MLflow.**
 - `registro_mlflow.py inicializar` publica `models/elasticnet.json` como **Pulso-ElasticNet v1** con el alias `operativo` y lo incluye en la release que lee el servicio (`models/elasticnet.json` dentro de la release).
+- Como en las otras familias, el sha256 del archivo está fijado en el catálogo: `models/benchmark_mlflow.json` → `modelos.ElasticNet.sha256` (`2e80cbfc…28bf`). Si el archivo no coincide, o el catálogo no fija la huella, el ElasticNet no se publica: se avisa y la publicación sigue con las tres obligatorias.
 - Es una familia **opcional**: una release sin ElasticNet sigue siendo válida y el servicio usa entonces los pesos de su imagen.
-- La corrida de Pulso-ElasticNet en «Pulso - Demanda SNI» trae las mismas 12 métricas que la de Pulso-Ridge (`prueba.*` y `validacion.*`), así que las cuatro familias se comparan en las mismas columnas. La validación sale de la evidencia de esta fase y se añade sin cambiar la huella de la versión.
+  - Si su versión `operativo` no pasa la verificación, `activar` e `inicializar` la dejan fuera con una ADVERTENCIA y arman la release con Ridge, SARIMAX y LightGBM: Pulso arranca igual. Promover o revertir el propio ElasticNet dañado sí falla, sin mover alias.
+  - Para retirarlo basta con quitarle el alias `operativo` en MLflow, y dura entre arranques: cuando `inicializar` le pone el alias a una familia opcional marca el modelo registrado con el tag `alias_puesto`, y a uno marcado que ya no lo tiene no se lo repone (avisa «no se repone»). Un primer arranque que se corta antes de poner el alias no cuenta como retiro: el siguiente lo pone. Una instalación que ya lo había retirado antes de esta versión debe ponerle a mano el tag `alias_puesto=si` al modelo registrado Pulso-ElasticNet (o arrancar una vez con el alias puesto antes de quitarlo); si no, el siguiente arranque se lo repone. Para volver a usarlo hay que poner el alias a mano.
+- La corrida de Pulso-ElasticNet en «Pulso - Demanda SNI» trae 12 métricas, como la de Pulso-Ridge, pero la prueba va rotulada `metodo.prueba.mae_mw.*` y `metodo.prueba.n.*` (siguiente 25.3136, hoy 37.4173, mañana con programa 41.559; n = 744 / 9,300 / 17,856). Son del mismo método entrenado hasta el 31/10 (`entrenamiento/candidatos/elasticnet/elasticnet_prueba.json`), no del archivo versionado, que se entrenó hasta el 02/12 y ya vio noviembre. Por eso en la ficha y en los parámetros `fin_entrenamiento` es 2026-12-02 (la Ridge sigue en 2026-10-31), la ficha trae `metricas_de` y la corrida el tag `metricas_prueba_de`. La validación (`validacion.*`) sale de la evidencia de esta fase y se añade sin cambiar la huella de la versión.
+- `registro_mlflow.py candidatos` muestra para el ElasticNet esas mismas `metodo.prueba.mae_mw.*`.
 - La evidencia de esta fase (`entrenamiento/resultados/elasticnet.json`: validación y Diebold-Mariano) va además como corrida propia «ElasticNet (comparador · evidencia F2c)» en el mismo experimento.
 - Cada reentrenamiento guarda en su corrida de «Pulso - Reentrenamiento» las métricas `eval.ElasticNet.*` (candidato frente al ElasticNet vigente) y `vs_oficial.ElasticNet.<escenario>.mae_elasticnet|mae_ridge|diferencia_mae|dm_p|n` (ElasticNet frente a la Ridge con el mismo corte). Así la evidencia para una eventual promoción a curva oficial se acumula mes a mes en MLflow.
 
@@ -146,7 +154,8 @@ Notas para leer esa evidencia:
 - No cubre «mañana preliminar»: depende del programa.
 - En el primer reentrenamiento mensual el ElasticNet vigente (entrenado hasta el 02/12) ya vio la ventana de evaluación. El informe lo avisa (`operativo_en_muestra`) y la comparación lo favorece, así que el candidato saldrá probablemente «no apto». Desde el segundo mes la comparación es limpia.
 - Las emisiones anteriores a este cambio no traen la curva del ElasticNet. Cuentan solo las emitidas desde el 06/12/2026.
-- `Demo_Pulso.html` no se regeneró: al abrir el tablero sin servidor no aparecen la línea «Modelo en uso» ni la cuarta curva.
+- `Demo_Pulso.html` se regeneró en la auditoría de los PR #2–#6, pero conserva sus datos incrustados (Demostración y capturas del 29/11 y del 3 y 4/12), anteriores al ElasticNet: al abrir el tablero sin servidor no aparecen la línea «Modelo en uso» ni la cuarta curva.
+- Una instalación que ya tenía un `mlflow.db` con Pulso-ElasticNet v1 recibe, en el siguiente `inicializar`, una v2 con las métricas rotuladas y sin alias, porque la ficha cambió. La v1 conserva `operativo` y sus rótulos antiguos (MLflow no borra métricas); para usar la v2 hay que mover el alias a mano. Una instalación limpia no tiene este problema.
 
 ## 7. Cómo reproducir
 
@@ -154,6 +163,8 @@ Notas para leer esa evidencia:
 python entrenamiento/entrenar_elasticnet.py     # ~45 s; reescribe solo los archivos de este modelo
 python pruebas.py test_elasticnet test_registro test_reentrenamiento test_entrenador
 ```
+
+El sha256 de `models/elasticnet.json` está fijado en `models/benchmark_mlflow.json` (`modelos.ElasticNet.sha256`); si no coincide, el comparador no se publica. `entrenamiento/entrenar_elasticnet.py` lo actualiza al regenerar el archivo, y `preparar_catalogo.py` lo conserva al reescribir el catálogo (reproduce el catálogo versionado byte a byte).
 
 Archivos propios: `elastic_net.py`, `entrenamiento/entrenar_elasticnet.py`, `models/elasticnet.json`, `entrenamiento/candidatos/elasticnet/elasticnet_prueba.json`, `entrenamiento/resultados/elasticnet.json`, `entrenamiento/resultados/elasticnet_caso.json`, `test_elasticnet.py`.
 

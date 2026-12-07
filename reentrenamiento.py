@@ -506,8 +506,11 @@ def entrenar_elasticnet(S: Serie, corte_i: int, pr: Pares | None = None,
                         de: DatosElasticNet | None = None) -> dict:
     """Documento ``models/elasticnet.json`` (formato de ``elastic_net``): una regresión por lead y
     por jornada del objetivo con los pares de objetivo < corte_i y la especificación fija
-    ``ELASTICNET`` (2.º grado; sin búsqueda)."""
+    ``ELASTICNET`` (2.º grado; sin búsqueda). El ajuste corre con un solo hilo de BLAS: con varios, la
+    suma de ttr.T @ ttr cambia de orden y los coeficientes en el decimal 15, y con ellos los bytes y la
+    huella del candidato (un reintento con otro límite de CPU registraría otra versión)."""
     import elastic_net as EN
+    from threadpoolctl import threadpool_limits
     if de is None:
         if pr is None:
             pr = pares(min(S.n, corte_i))
@@ -515,15 +518,16 @@ def entrenar_elasticnet(S: Serie, corte_i: int, pr: Pares | None = None,
     y = (S.actual / S.program - 1)[de.target]
     antes = de.target < corte_i
     doc = {}
-    for k, leads in ELASTICNET_LEADS.items():
-        cfg = (ELASTICNET[k]["l1_ratio"], ELASTICNET[k]["alpha"])
-        doc[k] = {}
-        for lead in leads:
-            tr = np.flatnonzero(antes & (de.manana == (k == "manana")) & (de.lead == lead))
-            modelo = ajustar_elasticnet((k, lead), de.X[tr], y[tr], de.X[:0], np.empty(0), [cfg], 2, cfg)[2]
-            if modelo is None:
-                raise ValueError(f"ElasticNet: muy pocas filas para «{k}», lead {lead} ({len(tr)}).")
-            doc[k][str(lead)] = {c: v for c, v in modelo.items() if c != "candidatos"}
+    with threadpool_limits(1):
+        for k, leads in ELASTICNET_LEADS.items():
+            cfg = (ELASTICNET[k]["l1_ratio"], ELASTICNET[k]["alpha"])
+            doc[k] = {}
+            for lead in leads:
+                tr = np.flatnonzero(antes & (de.manana == (k == "manana")) & (de.lead == lead))
+                modelo = ajustar_elasticnet((k, lead), de.X[tr], y[tr], de.X[:0], np.empty(0), [cfg], 2, cfg)[2]
+                if modelo is None:
+                    raise ValueError(f"ElasticNet: muy pocas filas para «{k}», lead {lead} ({len(tr)}).")
+                doc[k][str(lead)] = {c: v for c, v in modelo.items() if c != "candidatos"}
     return dict(
         modelo=EN.NOMBRE, rol="comparador", variables=list(EN.VARIABLES),
         objetivo="real/programa − 1 por lead; pronóstico = max(0, programa·(1 + ajuste)), 0.1 MW",

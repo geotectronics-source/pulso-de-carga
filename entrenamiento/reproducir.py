@@ -253,8 +253,8 @@ def paso_comparar_rapido(destino: Path) -> dict:
     referencia = np.where(pr.plan, d.program[pr.target], d.week[pr.target])
     errores = {"AMM / mediana": {"base": referencia - d.actual[pr.target]}}
     for nombre, archivo in (("Ridge", "ridge"), ("SARIMAX", "sarimax"), ("LightGBM", "lightgbm")):
-        z = np.load(destino / "resultados" / f"{archivo}_errores_base.npz")
-        errores[nombre] = {"base": z["base"].astype(float)}
+        with np.load(destino / "resultados" / f"{archivo}_errores_base.npz") as z:   # cerrado antes de borrar
+            errores[nombre] = {"base": z["base"].astype(float)}
     filas = cmp_.tabla(pr, masks, test, errores)
     pruebas = cmp_.dm(pr, masks, test, errores)
     escribir(destino / "resultados" / "comparacion_prueba.json",

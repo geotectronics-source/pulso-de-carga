@@ -11,7 +11,7 @@ Este documento justifica las herramientas que usa el proyecto. Las decisiones de
 | **Apache Airflow** | Sí | Orquesta el cierre horario (HH:05) y la política de reentrenamiento (03:30) |
 | **MLflow** | Sí | Registro de experimentos y de modelos: los 3 predictores, la línea base del AMM, la evaluación de los 2 LLM y los reentrenamientos; alias `operativo` / `candidato` / `anterior` |
 | **Docker** (y Docker Compose) | Sí | Empaqueta y levanta los 6 servicios con un solo comando desde un clon limpio |
-| **FastAPI** | Sí | API REST del servicio `pulso` (28 rutas, 30 operaciones) y servidor del tablero web |
+| **FastAPI** | Sí | API REST del servicio `pulso` (31 rutas, 33 operaciones) y servidor del tablero web |
 | **LangChain** | Sí | Agente del asistente gerencial: llama a las herramientas MCP y cambia de LLM principal a alterno si falla |
 | **MCP** (Model Context Protocol) | Sí | Servidor de 8 herramientas de **solo lectura** que expone los datos de Pulso al asistente |
 
@@ -116,14 +116,15 @@ Este documento justifica las herramientas que usa el proyecto. Las decisiones de
 
 **Para qué se usa.** `service.py` (FastAPI 0.115, servido con Uvicorn) es el servicio central `pulso`:
 
-- **API REST de 28 rutas (30 operaciones)**, organizada por routers:
+- **API REST de 31 rutas (33 operaciones)**, organizada por routers:
   - jornadas y pronóstico (`/api/days`, `/api/pronostico`);
   - operación y UMD (`/api/operacion`);
   - recuperación del AMM (`/api/amm/*`);
   - cierre horario (`/api/cierre/*`, que es lo que llama Airflow);
   - reportes y mensajes;
   - consultas del asistente (`/api/consulta/*`, `/api/asistente`);
-  - modelos y deriva (`/api/modelos`, `/api/modelos/deriva`);
+  - modelos, deriva y evaluación en sombra (`/api/modelos`, `/api/modelos/deriva`, `/api/sombra`);
+  - lecturas de detalle del tablero (`/api/modelos/desempeno`, `/api/modelos/banda`, `/api/desvios/mapa`);
   - el webhook de WhatsApp.
 - **Documentación automática** de la API en `http://localhost:8000/docs` (OpenAPI), que es un requisito de entrega.
 - **Sirve el tablero web** (`dist/`, pestañas Pronóstico, Operación y Asistente) en la misma dirección, con `Cache-Control: no-cache`.
@@ -228,7 +229,7 @@ MAE en MW en prueba, con los pesos en producción:
 | Mañana con programa | 46.91 | 46.22 | 46.34 | 47.82 | **41.79** | **Ridge** (requisito). LightGBM es mejor (−4.6 MW, p = 0.033) y se calcula en cada emisión; cambiar la curva oficial es una **decisión del equipo** (F2 §7.3) |
 | Mañana preliminar | 50.25 | — | — | **45.90** | 46.48 | **SARIMAX**: −4.4 MW frente a la mediana de 4 semanas (p < 0.001) |
 
-- **Por qué tres modelos y no uno:** cada escenario tiene un ganador distinto, y la diferencia es estadísticamente comprobada.
+- **Por qué tres modelos y no uno:** se eligieron con la prueba limpia de noviembre, escenario por escenario: Ridge para hoy (la fijan los requisitos), LightGBM a la vista en mañana con programa (−4.6 MW frente a Ridge, p = 0.033) y SARIMAX en mañana preliminar, el único escenario sin programa (−4.4 MW frente a la mediana, p < 0.001). El ElasticNet, que llegó después, tiene el menor MAE en los tres escenarios con programa, pero en esa misma prueba, ya usada; por eso se mide en vivo antes de reemplazar nada. Aunque se promueva, mañana preliminar sigue necesitando SARIMAX.
 - **Por qué no los candidatos «mejorados»:** se probaron 6,725 configuraciones de Ridge, búsquedas de SARIMAX y 36 de LightGBM, todas elegidas solo con validación. En prueba ninguna mejoró de forma significativa, así que producción conserva los pesos entregados (alias `operativo`).
 - **Retador en sombra:** Ridge v2 sí mejoró «resto de hoy» en validación y en prueba (41.63, −2.1 MW, p = 0.045). Corre en sombra y solo se promueve con evidencia nueva (`GET /api/sombra`).
 - **ElasticNet de 2.º grado, comparador a la vista (06/12/2026):** 23 variables al corte y sus términos de 2.º grado. En la prueba da 25.31 / 37.42 / 41.56 y mejora a Ridge en «resto de hoy» (−6.3 MW, p < 0.001); frente a LightGBM empata en «mañana». Se muestra junto a SARIMAX y LightGBM, también en la jornada en vivo, y se reentrena cada mes con la especificación fija. **No es la curva oficial:** la prueba ya estaba usada y, con los mismos datos de entrenamiento que la Ridge, la ventaja en «resto de hoy» aún no es concluyente (−4.2 MW, p = 0.07 en 13 jornadas). Se promoverá si `GET /api/sombra?modelo=ElasticNet` marca `criterio_promocion.cumple` (14 jornadas en vivo, p < 0.05, ningún escenario peor por más de 1 MW). Detalle: `docs/F2c_elasticnet.md`.

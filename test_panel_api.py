@@ -7,6 +7,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from datetime import date, datetime
@@ -21,6 +22,10 @@ import ridge_v2
 import service
 from engine import ROOT
 from horizon import GT
+
+sys.path.insert(0, str(ROOT / "entrenamiento"))
+import banda_error  # noqa: E402
+import protocolo as P  # noqa: E402
 
 DIST = ROOT / "dist"
 NODE = shutil.which("node")
@@ -165,6 +170,10 @@ class Rutas(unittest.TestCase):
         self.assertEqual(self.api.get("/api/desvios/mapa?hasta=2026-12-08").status_code, 422)
         self.assertEqual(self.api.get("/api/desvios/mapa?dias=0").status_code, 422)
         self.assertEqual(self.api.get(f"/api/desvios/mapa?dias={panel_api.MAX_DIAS_MAPA + 1}").status_code, 422)
+        r = self.api.get("/api/desvios/mapa?hasta=0001-01-05&dias=10")    # empezaría antes del primer día del calendario
+        self.assertEqual(r.status_code, 422)
+        self.assertIn("0001-01-01", r.json()["detail"])
+        self.assertEqual(self.api.get("/api/desvios/mapa?hasta=0001-01-10&dias=10").status_code, 200)
 
 
 class BandaDeError(unittest.TestCase):
@@ -192,6 +201,32 @@ class BandaDeError(unittest.TestCase):
             self.assertTrue(0.70 <= c["cobertura"] <= 0.90, (clave, c))
         # La calibración termina donde empieza la prueba: no se usa noviembre para fijar la banda.
         self.assertEqual(BANDA["calibracion"]["hasta_exclusivo"], BANDA["verificacion"]["desde"])
+
+    def test_el_archivo_es_el_que_da_el_script(self):
+        """models/banda_error.json se reproduce con entrenamiento/banda_error.py (Ridge de producción)."""
+        self.assertEqual(banda_error.calcular(), BANDA)
+
+    def test_noviembre_no_mueve_los_percentiles(self):
+        """Con el real alterado desde el inicio de la prueba, la banda no cambia; la cobertura de la prueba sí.
+        Así se comprueba que noviembre no entra en la calibración (los metadatos no bastan)."""
+        original, corte = P.cargar, P.index(BANDA["verificacion"]["desde"])
+
+        def alterado(*args, **kw):
+            d = original(*args, **kw)
+            d.actual[corte:] += 500.0
+            return d
+        previo = sys.modules.pop("ridge", None)                            # la Ridge vuelve a cargar los datos
+        try:
+            with patch.object(P, "cargar", alterado), patch.dict(P.REFERENCIAS_MAE, clear=True):
+                doc = banda_error.calcular()                               # sin referencias: la prueba ya no da 29.19
+        finally:
+            sys.modules.pop("ridge", None)
+            if previo is not None:
+                sys.modules["ridge"] = previo
+        for escenario in ("hoy", "manana"):
+            self.assertEqual(doc[escenario], BANDA[escenario], escenario)
+        for clave in ("hoy", "manana", "siguiente_hora"):                  # la alteración sí llega a la prueba
+            self.assertNotEqual(doc["cobertura_prueba"][clave], BANDA["cobertura_prueba"][clave], clave)
 
 
 FRONT = r"""

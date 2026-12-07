@@ -407,7 +407,9 @@ def jornadas_evaluables(db):
     curva oficial por corte y real. Las jornadas ingresadas por la API vienen de la tabla days. Las
     jornadas en vivo del AMM se arman con las emisiones de live_issue y el DEM SNI congelado por el
     cierre horario (tabla cierre), igual que el monitor de deriva; si una fecha está en ambas, vale
-    la del AMM."""
+    la del AMM. Cada jornada en vivo lleva en «siguiente_amm» el DEM SNI congelado del día siguiente
+    (el real de mañana: ver ``siguiente_de``); ese día solo se agrega como jornada propia si no hay
+    otra de esa fecha, así que no reemplaza una jornada ingresada por la API."""
     from operacion_api import cierres_de
     states={r[0]:json.loads(r[1]) for r in db.execute("SELECT day,state FROM days ORDER BY day")}
     vivos={}
@@ -424,9 +426,16 @@ def jornadas_evaluables(db):
     for dia,s in list(vivos.items()):
         s["readings"]=reales(dia)
         manana=str(date.fromisoformat(dia)+timedelta(days=1))
-        if manana not in vivos:  # solo aporta el real de mañana; sin emisiones no suma jornada propia
-            vivos[manana]=dict(date=manana,source="amm",readings=reales(manana),forecasts=[],next_issues=[])
+        s["siguiente_amm"]=dict(date=manana,source="amm",readings=reales(manana),forecasts=[],next_issues=[])
+        if manana not in vivos and manana not in states:  # solo aporta el real de mañana; sin emisiones no suma jornada propia
+            vivos[manana]=s["siguiente_amm"]
     return {**states,**vivos},sorted(d for d,s in vivos.items() if s["next_issues"])
+
+
+def siguiente_de(states,dia):
+    """Estado con el real de mañana de la jornada ``dia``: en una jornada en vivo, el DEM SNI congelado del
+    AMM aunque la API tenga una jornada (quizá simulada) de esa fecha; si no, la jornada del día siguiente."""
+    return states[dia].get("siguiente_amm") or states.get(str(date.fromisoformat(dia)+timedelta(days=1)))
 
 
 @app.get("/api/sombra",summary="Comparar Ridge v2 (en sombra) o ElasticNet (comparador) con la curva oficial")
@@ -442,8 +451,7 @@ def shadow_report(day:date|None=None,modelo:str=ridge_v2.NOMBRE):
     por_dia={}
     crudas={}
     for key in days:
-        siguiente=states.get(str(date.fromisoformat(key)+timedelta(days=1)))
-        sumas=crudas[key]=ridge_v2.evaluar(states[key],siguiente,modelo)
+        sumas=crudas[key]=ridge_v2.evaluar(states[key],siguiente_de(states,key),modelo)
         por_dia[key]=ridge_v2.resumen(sumas)
         for scope,s in sumas.items():
             t=total.setdefault(scope,dict(n=0,oficial=0.0,sombra=0.0))

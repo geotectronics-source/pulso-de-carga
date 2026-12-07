@@ -51,7 +51,8 @@ def desempeno(states: dict, vivos: list, papeles: dict, candidatos=()) -> list:
         total = {s: dict(n=0, oficial=0.0, sombra=0.0) for s in ESCENARIOS}
         crudas, por_dia = {}, {}
         for dia in vivos:
-            siguiente = states.get(str(date.fromisoformat(dia) + timedelta(days=1)))
+            # En vivo, el real de mañana es el congelado del AMM (service.siguiente_de), no una jornada API.
+            siguiente = states[dia].get("siguiente_amm") or states.get(str(date.fromisoformat(dia) + timedelta(days=1)))
             sumas = crudas[dia] = ridge_v2.evaluar(states[dia], siguiente, nombre)
             if any(s["n"] for s in sumas.values()):
                 por_dia[dia] = _resumen(sumas)
@@ -130,6 +131,8 @@ def api_mapa(dias: int = Query(DIAS_MAPA, ge=1, le=MAX_DIAS_MAPA, description="D
     hoy = _ahora().date()
     if hasta is not None and hasta > hoy:
         raise HTTPException(422, f"hasta={hasta} es futuro (hoy {hoy} en Guatemala)")
+    if (hasta or hoy).toordinal() < dias:                 # el primer día del mapa caería antes del 0001-01-01
+        raise HTTPException(422, f"Con dias={dias}, el mapa hasta {hasta or hoy} empezaría antes del 0001-01-01")
     with service.connect() as db:
         def historico(d):
             try:

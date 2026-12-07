@@ -1,10 +1,13 @@
 """Persistencia amortiguada (entrenamiento/persistencia.py): la referencia ingenua de la tabla comparativa.
 
-Sin red: usa el histórico versionado y el resultado guardado en entrenamiento/resultados/persistencia.json."""
+Sin red: usa el histórico versionado y el resultado guardado en entrenamiento/resultados/persistencia.json.
+Resultado reproduce también los controles de producción (Ridge, SARIMAX y LightGBM, unos segundos), como
+el comando documentado ``python entrenamiento/persistencia.py``."""
 import json
 import sys
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import numpy as np
 
@@ -68,13 +71,21 @@ class Resultado(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.guardado = json.loads(PA.RESULTADO.read_text(encoding="utf8"))
-        cls.calculado = PA.calcular(con_controles=False)
+        cls.errores = {}                                          # errores de prueba de cada control reproducido
+        original = PA.controles
+
+        def controles(*args):
+            cls.errores = original(*args)
+            return cls.errores
+        # Con los controles, como el comando documentado: en Windows así se ve si la carpeta temporal se borra.
+        with patch.object(PA, "controles", controles):
+            cls.calculado = PA.calcular(con_controles=True)
 
     def test_el_resultado_guardado_coincide_con_el_recalculo(self):
-        for clave in ("modelo", "rol", "definicion", "datos", "phi", "metricas"):
+        """Todo el JSON, también las referencias de los controles y Diebold-Mariano (las cifras de los documentos)."""
+        for clave in self.guardado:
             self.assertEqual(self.guardado[clave], self.calculado[clave], clave)
-        self.assertEqual(self.guardado["referencias"]["prueba"]["AMM / mediana"],
-                         self.calculado["referencias"]["prueba"]["AMM / mediana"])
+        self.assertEqual(sorted(self.guardado), sorted(self.calculado))
 
     def test_mismos_pares_que_los_demas_modelos(self):
         prueba = self.guardado["metricas"]["prueba"]
@@ -84,9 +95,18 @@ class Resultado(unittest.TestCase):
 
     def test_controles_y_lectura(self):
         ref = self.guardado["referencias"]["prueba"]
+        self.assertEqual(sorted(self.errores), sorted(PA.CONTROLES))
+        pr = P.pares(self.guardado["datos"]["horas"])
+        masks, sel = pr.scope_masks(), P.bloque(pr, P.TEST)[1]
+        # Cada control de los requisitos, sin saltar ninguno: el AMM está en el JSON; los demás se miden con los
+        # errores reproducidos, que cubren también «mañana preliminar» (el SARIMAX 45.90, que el JSON no guarda).
         for (nombre, escenario), mae in P.REFERENCIAS_MAE.items():
-            if nombre in ref and escenario in ref[nombre]:
-                self.assertAlmostEqual(ref[nombre][escenario]["mae"], mae, places=2)
+            if nombre == "AMM":
+                obtenido = ref["AMM / mediana"][escenario]["mae"]
+            else:
+                self.assertIn(nombre, self.errores, nombre)
+                obtenido = P.metricas(self.errores[nombre], masks, sel)[escenario]["mae"]
+            self.assertAlmostEqual(obtenido, mae, places=2, msg=(nombre, escenario))
         prueba = self.guardado["metricas"]["prueba"]
         aporte = self.guardado["aporte_de_ridge_sobre_la_persistencia_mw"]
         for s in PA.SCOPES:

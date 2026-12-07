@@ -172,6 +172,18 @@ class ReproduccionProduccion(unittest.TestCase):
         recortado = R.entrenar_elasticnet(R.cortar(self.S, self.c), self.c)
         self.assertEqual(completo, recortado)
 
+    def test_elasticnet_byte_a_byte_con_cualquier_numero_de_hilos(self):
+        # La huella del candidato incluye el sha256 de sus bytes: un reintento en un contenedor con otro
+        # límite de CPU debe dar el mismo archivo (con varios hilos de BLAS cambiaba en el decimal 15).
+        from threadpoolctl import threadpool_limits
+        pr, de = pares_y_matriz()[0], datos_en()
+        huellas = set()
+        for hilos in (None, 1, 3):
+            with threadpool_limits(hilos):
+                doc = R.entrenar_elasticnet(self.S, self.c, pr, de)
+            huellas.add(hashlib.sha256(json.dumps(doc, ensure_ascii=False, separators=(",", ":")).encode()).hexdigest())
+        self.assertEqual(len(huellas), 1)
+
     def test_elasticnet_escribir_y_cargar(self):
         import elastic_net
         art = dict(R.cargar_artefactos(ROOT), ElasticNet=leer_json(ELASTICNET_AUDITADO))

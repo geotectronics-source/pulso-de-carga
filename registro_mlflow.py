@@ -23,7 +23,13 @@ y luego activate(); si la activación falla, los alias vuelven a como estaban.
 ElasticNet (F2c) es una cuarta familia OPCIONAL, «Pulso-ElasticNet»: se publica si el directorio trae
 models/elasticnet.json y entra en la release (models/elasticnet.json) cuando tiene versión «operativo».
 Es el comparador a la vista, no la curva oficial: «promover --modelos ElasticNet» cambia los pesos del
-comparador. Una release sin él sigue siendo válida (el servicio usa entonces los pesos de su imagen).
+comparador. Una release sin él sigue siendo válida (el servicio usa entonces los pesos de su imagen): si su
+versión no pasa la verificación, activate() la deja fuera con un aviso y arma la release con las tres. Para
+retirarlo, quítele el alias «operativo» en MLflow: publish() marca el modelo registrado con el tag
+«alias_puesto» cuando le pone el alias, y a uno marcado que ya no lo tiene no se lo repone. Su sha256 está fijado en models/benchmark_mlflow.json, como el de las
+otras familias. El archivo versionado se reajustó con todo el histórico (entrenado_hasta) y ya vio la prueba
+de noviembre: sus MAE de prueba son los del mismo método entrenado hasta el 31/10
+(entrenamiento/candidatos/elasticnet/elasticnet_prueba.json) y se registran como «metodo.prueba.*».
 """
 import argparse
 import hashlib
@@ -51,6 +57,7 @@ COMPARACION = Path("entrenamiento") / "resultados" / "comparacion_prueba.json"
 LINEA_BASE = "AMM / mediana"
 RETADOR_ELASTICNET = Path("entrenamiento") / "resultados" / "elasticnet.json"
 PERSISTENCIA = Path("entrenamiento") / "resultados" / "persistencia.json"
+PRUEBA_ELASTICNET = Path("entrenamiento") / "candidatos" / "elasticnet" / "elasticnet_prueba.json"
 
 
 def read(path):
@@ -75,17 +82,25 @@ def parametros_elasticnet(doc):
     return {k: v for k, v in out.items() if v is not None}
 
 
-def catalogo_elasticnet(root):
-    """Entrada de catálogo de Pulso-ElasticNet (lo que models/benchmark_mlflow.json trae para las otras
-    familias), armada con models/elasticnet.json: uso, parámetros, MAE de la prueba de F2c y sha256."""
-    ruta = root/"models"/"elasticnet.json"
-    doc = read(ruta)
+def catalogo_elasticnet(root, catalog):
+    """Entrada de catálogo de Pulso-ElasticNet armada con models/elasticnet.json (uso, parámetros y MAE de la
+    prueba de F2c) y el sha256 que fija ``catalog`` (models/benchmark_mlflow.json), no el del propio archivo.
+
+    Los MAE de prueba son del mismo método entrenado hasta el fin de la evaluación (PRUEBA_ELASTICNET), no
+    del archivo versionado, que se reajustó hasta ``entrenado_hasta`` y vio la prueba: van como
+    «metodo.prueba.*» y ``datos.fin_entrenamiento`` es la fecha real del archivo."""
+    doc = read(root/"models"/"elasticnet.json")
+    sha256 = (catalog["modelos"].get("ElasticNet") or {}).get("sha256")
+    if not sha256:
+        raise ValueError("models/benchmark_mlflow.json no fija el sha256 de models/elasticnet.json.")
     metricas = {}
     for escenario, m in (doc.get("metricas_prueba") or {}).items():
-        metricas[f"prueba.mae_mw.{escenario}"] = m["mae"]
-        metricas[f"prueba.n.{escenario}"] = m["n"]
-    return dict(metricas=metricas, parametros=parametros_elasticnet(doc), uso=USO_ELASTICNET,
-                sha256={"elasticnet.json": digest(ruta.read_bytes())})
+        metricas[f"metodo.prueba.mae_mw.{escenario}"] = m["mae"]
+        metricas[f"metodo.prueba.n.{escenario}"] = m["n"]
+    return dict(metricas=metricas, parametros=parametros_elasticnet(doc), uso=USO_ELASTICNET, sha256=sha256,
+                datos=dict(catalog["datos"], fin_entrenamiento=doc["entrenado_hasta"]),
+                metricas_de=dict(archivo=PRUEBA_ELASTICNET.as_posix(),
+                                 fin_entrenamiento=catalog["datos"]["fin_entrenamiento"]))
 
 
 def validacion_elasticnet(root, evidencia=None):
@@ -171,13 +186,20 @@ def publish(client, root):
     presentes = [n for n in OPCIONALES if (root/"models"/FILES[n][0]).exists()]
     for name in [*NAMES, *presentes]:
         registered = "Pulso-"+name
-        item = catalog["modelos"][name] if name in NAMES else catalogo_elasticnet(root)
         with tempfile.TemporaryDirectory() as temp:
             folder = Path(temp)
-            stage(name,folder,root)
-            if hashes(name,folder) != item["sha256"]:
-                raise ValueError(f"{name}: los pesos no corresponden a la evaluación del catálogo.")
-            info = dict(item,datos=catalog["datos"], modelo=name, formato=1)
+            try:
+                item = catalog["modelos"][name] if name in NAMES else catalogo_elasticnet(root,catalog)
+                stage(name,folder,root)
+                if hashes(name,folder) != item["sha256"]:
+                    raise ValueError(f"{name}: los pesos no corresponden a la evaluación del catálogo.")
+            except Exception as exc:
+                if name in NAMES:
+                    raise
+                # Un comparador opcional que no pasa la verificación no se publica ni impide arrancar.
+                print(f"ADVERTENCIA: no se publica {registered} (opcional): {exc}", file=sys.stderr, flush=True)
+                continue
+            info = {"datos":catalog["datos"], **item, "modelo":name, "formato":1}
             fingerprint = digest(json.dumps(info,sort_keys=True).encode())
             try:
                 client.create_registered_model(registered,description=item["uso"])
@@ -189,12 +211,18 @@ def publish(client, root):
                 version = versions[0]
             else:
                 with mlflow.start_run(experiment_id=exp.experiment_id,run_name=name) as run:
-                    # Los datos del catálogo describen la evaluación (prueba de noviembre); el ElasticNet
-                    # del servicio se reajustó después con todo el histórico (param entrenado_hasta).
-                    mlflow.log_params({**catalog["datos"], **item["parametros"]})
+                    # Los datos de la ficha dicen hasta cuándo se entrenó el artefacto; los del ElasticNet
+                    # (reajustado con todo el histórico) no son los de la evaluación: su prueba es del método.
+                    mlflow.log_params({**info["datos"], **item["parametros"]})
                     mlflow.log_metrics(item["metricas"])
-                    mlflow.set_tags({"familia":name,"uso":item["uso"],"huella":fingerprint,
-                                     "origen":"Evaluación histórica reproducida de Pulso"})
+                    tags = {"familia":name,"uso":item["uso"],"huella":fingerprint,
+                            "origen":"Evaluación histórica reproducida de Pulso"}
+                    if "metricas_de" in item:
+                        de = item["metricas_de"]
+                        tags["metricas_prueba_de"] = (f"{de['archivo']} (mismo método, entrenado hasta "
+                                                      f"{de['fin_entrenamiento']}); este artefacto se entrenó "
+                                                      f"hasta {info['datos']['fin_entrenamiento']} y vio la prueba")
+                    mlflow.set_tags(tags)
                     write(folder/"ficha.json",info)
                     model = Model(run_id=run.info.run_id,artifact_path="modelo")
                     model.add_flavor("pulso",formato=1,familia=name)
@@ -205,8 +233,21 @@ def publish(client, root):
             etiquetar_predictor(client,version,name)
             if name == "ElasticNet":   # su validación está en la evidencia de F2c, no en el catálogo
                 completar_metricas(client,version,validacion_elasticnet(root))
-            if ALIAS not in client.get_registered_model(registered).aliases:
-                client.set_registered_model_alias(registered,ALIAS,version.version)
+            # Una familia opcional que ya tuvo «operativo» (tag alias_puesto) y no lo tiene fue retirada de la
+            # release: un nuevo arranque no la repone. Sin el tag (p. ej., un primer arranque que se cortó antes
+            # de poner el alias) sí se pone.
+            modelo = client.get_registered_model(registered)
+            if ALIAS in modelo.aliases:
+                if name not in NAMES and "alias_puesto" not in modelo.tags:
+                    client.set_registered_model_tag(registered,"alias_puesto","si")
+            else:
+                if name in NAMES or "alias_puesto" not in modelo.tags:
+                    client.set_registered_model_alias(registered,ALIAS,version.version)
+                    if name not in NAMES:
+                        client.set_registered_model_tag(registered,"alias_puesto","si")
+                else:
+                    print(f"AVISO: {registered} no tiene «{ALIAS}» (retirado de la release); no se repone. Para "
+                          f"volver a usarlo, póngale el alias en MLflow.", file=sys.stderr, flush=True)
             print(f"{registered} v{version.version}",flush=True)
 
 
@@ -383,7 +424,7 @@ def importar_persistencia(client, root, evidencia=PERSISTENCIA):
 def importar_retador(client, root, evidencia=RETADOR_ELASTICNET):
     """La evidencia de F2c del ElasticNet de 2.º grado como corrida propia junto a los predictores: sus
     métricas de validación y de prueba y su comparación con la Ridge de producción (Diebold-Mariano, que
-    no va en la corrida de Pulso-ElasticNet: esa trae la prueba y la validación, como las otras familias). No registra un modelo ni toca alias: de
+    no va en la corrida de Pulso-ElasticNet: esa trae la prueba del método y la validación). No registra un modelo ni toca alias: de
     eso se ocupa publish(). Si la corrida ya existía con el papel anterior («retador en sombra»), solo
     se le actualizan el nombre y los tags."""
     ruta = root/evidencia
@@ -444,32 +485,42 @@ def importar_evidencia(client, root):
         print(f"ADVERTENCIA: no se pudo importar la evidencia de evaluación: {exc!r}", file=sys.stderr, flush=True)
 
 
-def _armar(client, ids, staging, temp):
+def _armar(client, ids, staging, temp, exigir=()):
     """Descarga las versiones ``ids`` ({familia: versión}), verifica su ficha y huella y arma en ``staging``
     la carpeta de una release (weights.json, next_weights.json, models/config.json, models/trees.model).
-    ``temp`` es una carpeta de trabajo para las descargas. Devuelve {familia: huella}."""
+    ``temp`` es una carpeta de trabajo para las descargas. Una familia OPCIONAL que no pasa la verificación (o
+    no se descarga) queda fuera con un aviso, salvo que esté en ``exigir``; las obligatorias siempre lanzan.
+    Devuelve {familia: huella} de las familias que entran en la release."""
     import mlflow
     (staging/"models").mkdir(parents=True,exist_ok=True)
     fingerprints={}
     specs={}
     for name,v in ids.items():
         registered="Pulso-"+name
-        mv=client.get_model_version(registered,v)
-        dest=Path(temp)/name
-        dest.mkdir()
-        folder=Path(mlflow.artifacts.download_artifacts(artifact_uri=f"models:/{registered}/{v}",dst_path=str(dest)))
-        info=read(folder/"ficha.json")
-        fingerprint=digest(json.dumps(info,sort_keys=True).encode())
-        if (info["formato"]!=1 or info["modelo"]!=name or hashes(name,folder)!=info["sha256"]
-                or fingerprint!=mv.tags.get("huella")):
-            raise ValueError(f"Artefactos incompatibles en {registered} v{v}")
+        try:
+            mv=client.get_model_version(registered,v)
+            dest=Path(temp)/name
+            dest.mkdir()
+            folder=Path(mlflow.artifacts.download_artifacts(artifact_uri=f"models:/{registered}/{v}",dst_path=str(dest)))
+            info=read(folder/"ficha.json")
+            fingerprint=digest(json.dumps(info,sort_keys=True).encode())
+            if (info["formato"]!=1 or info["modelo"]!=name or hashes(name,folder)!=info["sha256"]
+                    or fingerprint!=mv.tags.get("huella")):
+                raise ValueError(f"Artefactos incompatibles en {registered} v{v}")
+            if name=="ElasticNet":
+                shutil.copyfile(folder/"elasticnet.json",staging/"models"/"elasticnet.json")
+        except Exception as exc:
+            if name in NAMES or name in exigir:
+                raise
+            (staging/"models"/"elasticnet.json").unlink(missing_ok=True)
+            print(f"ADVERTENCIA: {registered} v{v} queda fuera de la release (opcional): {exc}",
+                  file=sys.stderr,flush=True)
+            continue
         fingerprints[name]=fingerprint
         if name=="Ridge":
             for key in FILES[name]:
                 shutil.copyfile(folder/key,staging/key)
-        elif name=="ElasticNet":
-            shutil.copyfile(folder/"elasticnet.json",staging/"models"/"elasticnet.json")
-        else:
+        elif name!="ElasticNet":
             specs[name]=read(folder/FILES[name][0])
             if name=="LightGBM":
                 shutil.copyfile(folder/"trees.model",staging/"models"/"trees.model")
@@ -497,6 +548,7 @@ def activate(client, releases):
     with tempfile.TemporaryDirectory(dir=releases) as temp:
         staging=Path(temp)/"release"
         fingerprints=_armar(client,ids,staging,temp)
+        ids={n:v for n,v in ids.items() if n in fingerprints}   # sin las opcionales que quedaron fuera
         release_id=digest(json.dumps([ids,fingerprints],sort_keys=True).encode())
         manifest=dict(id=release_id,versions=ids)
         if not (releases/release_id).exists():
@@ -526,8 +578,8 @@ def materializar(client, destino, alias=ALIAS):
     reentrenamiento.cargar_artefactos). Devuelve {familia: versión}."""
     ids=versiones_con(client,alias)
     with tempfile.TemporaryDirectory() as temp:
-        _armar(client,ids,Path(destino),temp)
-    return ids
+        incluidas=_armar(client,ids,Path(destino),temp)
+    return {n:v for n,v in ids.items() if n in incluidas}
 
 
 def _numero(v):
@@ -779,7 +831,8 @@ def _mover(client, cambios, releases):
         raise ValueError(f"Falta una versión «{ALIAS}» para armar la release: {destino}")
     releases.mkdir(parents=True,exist_ok=True)
     with tempfile.TemporaryDirectory(dir=releases) as temp:
-        _armar(client,destino,Path(temp)/"release",temp)
+        # Las familias que se mueven deben pasar la verificación aunque sean opcionales.
+        incluidas=_armar(client,destino,Path(temp)/"release",temp,exigir=cambios)
 
     hechos=[]   # (familia, alias, valor anterior, valor puesto)
 
@@ -808,7 +861,7 @@ def _mover(client, cambios, releases):
             activa=read(releases/"active.json").get("versions")
         except Exception:  # noqa: BLE001 - sin puntero legible se deshace como siempre
             activa=None
-        if activa=={n:str(v) for n,v in destino.items()}:
+        if activa=={n:str(destino[n]) for n in incluidas}:
             # La release de destino ya quedó activa (la interrupción llegó después del cambio del puntero):
             # los alias se dejan como están para que coincidan con lo que sirve Pulso.
             print("AVISO: la operación se interrumpió después de activar la release de destino; los alias "
@@ -883,7 +936,7 @@ def candidatos(client):
                 try:
                     todas=client.get_run(mv.run_id).data.metrics
                     metricas={k:v for k,v in todas.items()
-                              if k.startswith(f"eval.{n}.") or k.startswith("prueba.mae_mw.")}
+                              if k.startswith((f"eval.{n}.","prueba.mae_mw.","metodo.prueba.mae_mw."))}
                 except MlflowException:
                     pass
             filas.append(dict(modelo=n,alias=a,version=str(mv.version),corte=mv.tags.get("corte"),

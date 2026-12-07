@@ -29,7 +29,9 @@ const dayEnd = () => archiveDay()?knownReadings(data,24,true).length:data.readin
 const shownIssue = proj => proj.cut==null?"":proj.issue?"la emisión de las "+hhmm(proj.issue.issued)+" (corte "+hour(proj.cut)+")":"la emisión del corte "+hour(proj.cut);
 function chart(program, observed, proj, prev) {
   const left=64, right=1028, top=34, bottom=241, issued=proj.values, pending=proj.pending, shown=shownIssue(proj);
-  const all=[...program,...observed,...issued,prev?.actual,prev?.program].filter(Number.isFinite);
+  // Banda del 80 % de la proyección (la activa panel.js; sin ella la gráfica queda igual).
+  const bands=issued.map((v,i)=>bandOf("hoy",cut-proj.cut+i+1,v)), bandText=i=>bands[i]?' · banda 80 %: '+fmt(bands[i][0])+'–'+fmt(bands[i][1])+' MW':'';
+  const all=[...program,...observed,...issued,...bands.flatMap(b=>b||[]),prev?.actual,prev?.program].filter(Number.isFinite);
   if(!all.length){byId("plot").textContent="Pendiente de datos para esta jornada.";return;}
   const step=Math.max(1,Math.ceil((Math.max(...all)-Math.min(...all))/5/50)*50);
   const low=Math.max(0,Math.floor(Math.min(...all)/step)*step);
@@ -52,20 +54,22 @@ function chart(program, observed, proj, prev) {
   // Rótulo de cada punto: la hora del AMM y su intervalo; el índice −1 es la Hora 24 del día anterior.
   const when=h=>h<0?hourLabel(23)+" GT del día anterior":hourLabel(h)+" GT";
   const planName=h=>h>=0?programName(h):data.source!=="amm"?"Programa original":prev?.program_ref==="cierre"?"Programa al cierre":"Programa vigente";
-  function line(values,start,color,dash,label){
+  function line(values,start,color,dash,label,extra){
     if(!values.length)return "";
     let path="",previous=false,dots="";
     values.forEach((v,i)=>{
       if(!Number.isFinite(v)){previous=false;return;}
       path+=(previous?" L":" M")+at(i+start)+" "+y(v);
       previous=true;
-      dots+='<circle cx="'+at(i+start)+'" cy="'+y(v)+'" r="3" fill="'+color+'"><title>'+(typeof label==="function"?label(start+i):label)+' · '+when(start+i)+' · '+fmt(v)+' MW</title></circle>';
+      dots+='<circle cx="'+at(i+start)+'" cy="'+y(v)+'" r="3" fill="'+color+'"><title>'+(typeof label==="function"?label(start+i):label)+' · '+when(start+i)+' · '+fmt(v)+' MW'+(extra?extra(i):'')+'</title></circle>';
     });
     const seg='<path fill="none" stroke="'+color+'" stroke-width="3" stroke-linejoin="round" stroke-dasharray="'+dash+'" d="'+path+'"/>'+dots;
     return seg;
   }
+  const bandPts=bands.map((b,i)=>b&&[at(cut+i),y(b[1]),y(b[0])]).filter(Boolean);
+  if(bandPts.length>1)svg+='<path class="band" fill="#b95a13" fill-opacity=".14" stroke="none" d="M '+bandPts.map(p=>p[0]+" "+p[1]).join(" L ")+" L "+bandPts.slice().reverse().map(p=>p[0]+" "+p[2]).join(" L ")+' Z"><title>Banda del 80 %: entre el percentil 10 y el 90 del error histórico de la Ridge para cada horizonte</title></path>';
   // Real y programa empiezan en 00:00 con la Hora 24 del día anterior (la que nombran las tarjetas en el corte 00:00).
-  svg+=line([prev?.program,...program],-1,"#687d90","6 5",planName)+line([prev?.actual,...observed],-1,"#007e69","","Real")+line(issued,cut,"#b95a13",pending?"2 4":"",pending?"Última emisión válida"+(proj.cut==null?"":" ("+(proj.issue?hhmm(proj.issue.issued)+", ":"")+"corte "+hour(proj.cut)+")"):"Pronóstico");
+  svg+=line([prev?.program,...program],-1,"#687d90","6 5",planName)+line([prev?.actual,...observed],-1,"#007e69","","Real")+line(issued,cut,"#b95a13",pending?"2 4":"",pending?"Última emisión válida"+(proj.cut==null?"":" ("+(proj.issue?hhmm(proj.issue.issued)+", ":"")+"corte "+hour(proj.cut)+")"):"Pronóstico",bandText);
   byId("plot").innerHTML=svg+"</svg>";
   // Leyenda: con la proyección pendiente, la curva naranja es la última emisión válida (su corte), no la del corte.
   byId("forecastKey").replaceChildren(elem("i","line forecast"),pending&&shown?"Última emisión válida (corte "+hour(proj.cut)+")":"Proyección del corte");
@@ -103,6 +107,16 @@ function renderAlerts(readings,proj,amm){
   group(hasClose?"Horas sin cierre · frente al programa vigente":"Desvíos sin estado de cierre",open.reverse(),"open");
   group("Aviso anticipado · emisión "+(proj.cut==null?"":issueStamp(proj))+(proj.pending?" (última válida)":""),ahead,"ahead");
   if(!out.length)out.push(elem("p",null,amm&&!readings.some(r=>Number.isFinite(r?.actual)&&r.program>0)&&!proj.values.length?"Pendiente de cierres publicados.":"Sin desviaciones mayores al 5 % en las horas cerradas ni avisos anticipados para las horas siguientes."));
+  // Umbral de la vista (panel.js): qué horas se marcarían con otro porcentaje. No envía ni cambia ninguna alerta.
+  const p=viewPct();
+  if(p!==5){
+    const view=[];
+    readings.forEach(r=>{if(r&&Number.isFinite(r.actual)&&r.program>0&&over(r.actual,r.program,p))view.push([hourLabel(r.hour)+" · real "+deviation(r).text,"Real "+fmt(r.actual)+" MW · Programa "+fmt(r.program)+" MW"]);});
+    view.reverse();
+    proj.values.forEach((v,i)=>{const h=cut+i, plan=data.program[h];if(Number.isFinite(v)&&plan>0&&over(v,plan,p))view.push([hourLabel(h)+" · pronóstico "+pctText(v,plan)+" %","Pronóstico "+fmt(v)+" MW · "+programName(h)+" "+fmt(plan)+" MW"]);});
+    group("Vista con umbral de ±"+p+" % · la alerta oficial sigue en 5 %",view,"view");
+    if(!view.length)out.push(elem("p","alertGroup","Vista con umbral de ±"+p+" %: ninguna hora lo supera"));
+  }
   byId("alerts").replaceChildren(...out);
 }
 function render(){
@@ -140,7 +154,8 @@ function render(){
   byId("planSub").textContent=hourRef+(file?" · "+file:"")+(c?.revisado&&c.vigente?" · vigente ahora "+fmt(c.vigente.local)+" MW"+(c.vigente.archivo&&c.vigente.archivo!==c.archivo?" ("+c.vigente.archivo+")":""):"");
   if(amm&&!Number.isFinite(last.actual))byId("actualSub").textContent="DEM SNI pendiente de publicación.";
   byId("alertHeading").textContent=amm?"Alertas y avisos frente al programa":"Avisos de desviación";
-  byId("predSub").textContent=cut===24?"Jornada cerrada":"Para la "+hourLabel(cut)+" GT"+(proj.cut==null?" · proyección pendiente; sin emisión válida anterior en esta jornada":proj.pending?" · proyección pendiente; última emisión válida "+issueStamp(proj)+" (corte "+hour(proj.cut)+")":amm&&proj.issue?" · emisión "+localLabel(proj.issue.issued).slice(11)+" GT":"");
+  const nextBand=future.length?bandOf("hoy",cut-proj.cut+1,future[0]):null;
+  byId("predSub").textContent=cut===24?"Jornada cerrada":"Para la "+hourLabel(cut)+" GT"+(proj.cut==null?" · proyección pendiente; sin emisión válida anterior en esta jornada":proj.pending?" · proyección pendiente; última emisión válida "+issueStamp(proj)+" (corte "+hour(proj.cut)+")":amm&&proj.issue?" · emisión "+localLabel(proj.issue.issued).slice(11)+" GT":"")+(cut<24&&nextBand?" · banda 80 %: "+fmt(nextBand[0])+"–"+fmt(nextBand[1])+" MW":"");
   byId("dev").textContent=dev?dev.text:"—";
   byId("dev").className=dev?.alert?(dev.closed||!amm?"warn":"warnOpen"):"";
   if(dev?.alert&&amm&&!dev.closed)byId("devSub").textContent+=" · supera 5 %, sin alerta enviada";
@@ -159,9 +174,11 @@ function render(){
     const ref=!amm?"Original":ch?["Al cierre",ch.archivo,ch.version!=null?"v"+ch.version:"",d?(d.alert?"alerta observada":"sin alerta"):""].filter(Boolean).join(" · "):d&&data.cierres!=null?"Vigente · sin cierre":"Vigente";
     const cells=[hourStamp(data.date,h),fmt(v),ref,horizonValue!=null?fmt(horizonValue):"—",r?fmt(r.actual):"—",issued!=null?fmt(issued):"—",d?d.text:"—",r && Number.isFinite(r.actual) && issued!=null?fmt(Math.abs(r.actual-issued)):"—"];
     const tr=elem("tr");
-    tr.append(...cells.map((t,i)=>elem("td",i===6&&d?.alert?(d.closed||!amm?"warn":"warnOpen"):null,t)));
+    const marked=viewPct()!==5&&r&&Number.isFinite(r.actual)&&r.program>0&&over(r.actual,r.program,viewPct());
+    tr.append(...cells.map((t,i)=>elem("td",i===6&&d?.alert?(d.closed||!amm?"warn":"warnOpen"):i===6&&marked?"viewMark":null,t)));
     return tr;
   }));
+  document.dispatchEvent(new CustomEvent("pulso-render"));
 }
 function stop(){clearInterval(timer);timer=null;byId("play").textContent="▶ Reproducir";}
 function selectCut(n){stop();cut=Number(n);render();}

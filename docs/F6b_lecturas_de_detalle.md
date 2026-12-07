@@ -1,0 +1,160 @@
+# F6b · Lecturas de detalle en la pestaña Pronóstico
+
+Fecha: 07/12/2026, hora de Guatemala. Continúa [F6](F6_tablero.md). Añade siete lecturas a la pestaña Pronóstico para que el operador vea más contexto y decida qué mirar.
+
+**Todo es de solo lectura.** Ninguna de estas lecturas cambia la curva oficial, los cierres, la alerta de ±5 %, los reportes ni el WhatsApp. El cotejo de F6 (tablero = Excel = API = reporte) sigue igual.
+
+## 1. Qué se añadió
+
+| Lectura | Dónde está | Qué responde | De dónde sale |
+|---|---|---|---|
+| Franja de estado | Arriba, bajo el título | ¿Cuándo fue el último cierre, con qué programa, cómo va la recuperación del AMM y la deriva? | `cierres` y `today_version` de `/api/pronostico`, `/api/amm/estado`, `/api/modelos/deriva` |
+| Banda de incertidumbre | «Demanda de hoy», tarjeta de la siguiente hora y «Demanda de mañana» | ¿Cuánto suele equivocarse la curva oficial a esa distancia? | `GET /api/modelos/banda` |
+| Preguntar por una hora | Bajo la gráfica de hoy | Lleva una hora cerrada a la pestaña Asistente | Arma la pregunta; no la envía |
+| Umbral de la vista | Tarjeta de avisos | ¿Qué horas pasarían de 3, 4, 6, 7 o 10 %? | Calculado en el navegador |
+| Desempeño de los modelos | Tarjeta nueva | ¿Qué modelo se equivoca menos que la oficial y cuánto falta para proponerlo? | `GET /api/modelos/desempeno` |
+| Desvío por día y hora | Tarjeta nueva | ¿A qué horas y qué días se aleja la demanda del programa? | `GET /api/desvios/mapa` |
+| Curvas a la vista | «Comparación de modelos» | Ocultar o mostrar cada modelo | Botones de la leyenda |
+
+## 2. Cada lectura
+
+### 2.1 Franja de estado
+
+Cuatro fichas: último cierre (hora, cuándo se congeló y cuándo salió el reporte), programa de hoy (archivo vigente y el del cierre, con aviso si el AMM lo revisó después), recuperación del AMM (activa o detenida y el resumen de la cola) y deriva del pronóstico.
+
+La deriva se muestra como dato **informativo**: dice cuántos días completos tiene la ventana y si hay aviso. No es una alarma del tablero ni dispara nada.
+
+Solo aparece en la jornada de hoy con el servicio conectado. En una jornada archivada, en la reproducción y en la copia portátil no se muestra.
+
+### 2.2 Banda de incertidumbre
+
+La curva oficial es un solo valor por hora. La banda dice cuánto se ha equivocado esa curva según lo lejos que está la hora objetivo:
+
+```
+error = pronóstico − real (MW)
+real esperado entre pronóstico − p90 y pronóstico − p10
+```
+
+- **Calibración:** errores fuera de muestra de la Ridge de producción en los tres bloques de validación (01/06 a 31/10/2026). Hay un juego de percentiles por escenario y por horizonte: `hoy` (1 a 24 horas) y `manana` con programa (2 a 48 horas).
+- **Verificación:** la prueba de noviembre no participa en la calibración. La cobertura se guarda tal como salió.
+
+| Escenario | Pares de la prueba | Reales dentro de la banda |
+|---|---|---|
+| Resto de hoy | 9,300 | 81.4 % |
+| Mañana con programa | 17,856 | 78.1 % |
+| Siguiente hora | 744 | 82.4 % |
+
+El objetivo es 80 %. Mañana queda 1.9 puntos por debajo y se informa así.
+
+La banda se ensancha con el horizonte: a 1 hora va de −50.2 a +50.8 MW; a 13 horas, de −79.8 a +80.4 MW.
+
+La calcula `entrenamiento/banda_error.py` y la guarda en `models/banda_error.json`. Antes de medir comprueba que reproduce los MAE de referencia de la Ridge. No toca los artefactos de los modelos ni la evidencia de F2.
+
+La casilla «Banda de incertidumbre» la apaga. La proyección preliminar de mañana (sin programa) no lleva banda: la banda se calibró con la Ridge, no con la mediana de cuatro semanas ni con SARIMAX.
+
+### 2.3 Preguntar al asistente por una hora
+
+El selector lista las horas con demanda real. Al pulsar un punto de la gráfica de hoy se elige esa hora. El botón escribe en la pestaña Asistente una pregunta como:
+
+> ¿Cuál fue la demanda real y cuánto se desvió frente al programa en la hora 4 del 2026-12-07?
+
+y cambia de pestaña. **No la envía**: el usuario la revisa y decide. Así no se gasta una consulta al LLM por un clic accidental.
+
+### 2.4 Umbral de la vista
+
+Un selector (3, 4, 5, 6, 7 o 10 %) cambia qué se resalta en esta pantalla:
+
+- un grupo aparte en los avisos, rotulado «Vista con umbral de ±N % · la alerta oficial sigue en 5 %»;
+- la celda de desvío en el registro de las 24 horas;
+- el borde de las celdas del mapa de desvíos.
+
+La alerta oficial no cambia: `exceeded` sigue fijo en 5 %, y también los cierres, los reportes y el Excel. La comparación es estricta, igual que la oficial: exactamente N % no se resalta. El valor no se guarda; al recargar vuelve a 5 %.
+
+### 2.5 Desempeño de los modelos frente a la curva oficial
+
+Una fila por comparador (SARIMAX, LightGBM, ElasticNet) y por retador en sombra (Ridge v2), con tres escenarios: siguiente hora, resto de hoy y mañana con programa. Cada celda muestra la diferencia de MAE frente a la Ridge, los dos MAE y el número de pares.
+
+- Los dos modelos se miden en los **mismos pares**: horas ya cerradas de las jornadas en vivo que tienen las dos curvas.
+- Diferencia negativa: menos error que la oficial.
+- Una píldora marca el mejor valor de cada escenario: la diferencia más baja. La Ridge entra como referencia (0); si ningún modelo la mejora, la píldora queda en su fila.
+- Debajo, el avance del criterio de promoción de cada candidato (`ridge_v2.criterio`): jornadas completas de 14, valor p de la prueba y si algún escenario empeora más de 1 MW.
+
+Es evidencia para decidir. Nada se promueve solo: la promoción la decide una persona.
+
+### 2.6 Desvío por día y hora
+
+Mapa de calor con una fila por día (el más reciente arriba) y una columna por hora del AMM (1 a 24). El periodo es de 14, 28 o 56 días.
+
+- **Color:** escala divergente por tramos. Azul: la demanda real quedó por debajo del programa. Rojo: por encima. Gris: menos de 1 %. Los tramos son 1, 3, 5 y 8 %.
+- **Fuente de cada día,** rotulada a la derecha: `cierre` usa el programa congelado al cierre y el desvío del reporte; `histórico` usa el real y el programa del histórico; `mixto` combina los dos; `sin datos` deja la fila vacía.
+- Una hora con cierre manda sobre el histórico, porque es la cifra que salió en el reporte.
+- La última fila es la media por hora. La tabla desplegable da, por hora, el desvío medio, el desvío absoluto medio y cuántas horas superan el umbral de la vista.
+- En esa tabla una píldora marca la mejor hora de cada columna, y «mejor» depende de la métrica: el desvío medio más cercano a cero, el desvío absoluto medio más bajo y menos horas sobre el umbral. Los empates se marcan todos; si todas las horas empatan, no se marca ninguna.
+- Cada celda trae su fecha, hora, desvío, real y programa al pasar el cursor.
+
+### 2.7 Curvas a la vista
+
+Los nombres de la leyenda de «Comparación de modelos» son botones. Ocultar una curva la saca de la gráfica y del cálculo del eje, así las demás se leen mejor. La tabla y el Excel conservan todos los modelos.
+
+## 3. Cómo está hecho
+
+| Archivo | Qué hace |
+|---|---|
+| `panel_api.py` | Rutas `GET /api/modelos/desempeno`, `GET /api/modelos/banda` y `GET /api/desvios/mapa`. Las funciones `desempeno` y `mapa_desvios` son puras y se prueban sin servicio |
+| `entrenamiento/banda_error.py` | Calcula y verifica la banda; escribe `models/banda_error.json` |
+| `dist/panel.js`, `dist/panel.css` | Las lecturas nuevas. Se cargan al final, después de `asistente.js` |
+| `dist/app.js`, `dist/next.js` | Dibujan la banda, el grupo del umbral de la vista y los botones de la leyenda |
+| `service.py` | Registra el enrutador |
+
+`app.js` y `next.js` leen tres valores opcionales que publica `panel.js`: `window.PULSO_BANDA`, `window.PULSO_UMBRAL` y `window.PULSO_OCULTOS`. Sin ellos el tablero se dibuja como antes de F6b, y una prueba lo comprueba. `app.js` avisa cada vez que repinta con el evento `pulso-render`.
+
+`panel.js` escribe el texto del servidor con `textContent`; no usa `innerHTML` ni `localStorage`.
+
+`GET /api/desvios/mapa` acepta `dias` (1 a 92, por omisión 28) y `hasta` (por omisión, hoy en Guatemala). Una fecha futura responde 422.
+
+## 4. Evidencia
+
+| Comprobación | Resultado |
+|---|---|
+| `test_panel_api` (módulo nuevo, 21 pruebas, sin red) | Desempeño con jornadas sintéticas, mapa con cierres e histórico, rutas con una base temporal, integridad de la banda y, con Node, el `next.js` real: banda, umbral de la vista y curvas ocultas; también la regla del mejor valor de `panel.js` |
+| Suite sin red | 30 módulos y 543 pruebas |
+| Cobertura de la banda en la prueba | 81.4 % (hoy), 78.1 % (mañana con programa), 82.4 % (siguiente hora) |
+| Navegador, pila Docker reconstruida (07/12/2026, 09:21 GT) | Franja: último cierre «Hora 9 · 08:00–09:00», congelado 09:07, programa `WEB07122026.xlsx`. Siguiente hora: 1,896.1 MW, banda 1,845.3–1,946.3 MW |
+| | Desempeño con 3 jornadas en vivo (05 a 07/12): ElasticNet −1.96 / −4.05 / −2.19 MW frente a la Ridge; 0 de 14 jornadas completas, así que ningún candidato cumple todavía |
+| | Mapa de 28 días: 657 celdas con dato; 04/12 sin datos |
+| | Umbral de la vista en 3 %: tres horas resaltadas (2, 3 y 6) y la alerta oficial sin cambios |
+| | Ocultar SARIMAX: de 4 curvas a 3. Punto de la hora 4 y botón: la pregunta queda escrita en el Asistente, sin enviarse |
+| | Consola sin errores, salvo el `favicon.ico` que el servicio no sirve |
+
+## 5. Límites conocidos
+
+- **La banda es de la curva oficial.** Los comparadores no tienen banda.
+- **La banda describe el error histórico; no es un intervalo garantizado.** En mañana con programa cubrió el 78.1 %, no el 80 %.
+- **Pocas jornadas en vivo.** El desempeño lleva 3 jornadas y ninguna completa: las diferencias todavía no dicen nada concluyente.
+- **Días anteriores al cierre horario.** El mapa los llena con el histórico, que trae el programa vigente y no el del cierre. La columna de fuente lo dice.
+- **Copia portátil.** `Demo_Pulso.html` no se regeneró. Sin servicio solo quedan el umbral de la vista y los botones de las curvas.
+- **El umbral de la vista no se guarda** entre visitas, a propósito: nadie debería abrir el tablero con un umbral que no es el oficial sin haberlo elegido.
+
+## 6. Reproducir
+
+```powershell
+.venv\Scripts\python.exe pruebas.py test_panel_api
+```
+
+```powershell
+.venv\Scripts\python.exe entrenamiento\banda_error.py --no-guardar
+```
+
+```powershell
+docker compose up -d --build pulso
+```
+
+Con la pila arriba: `GET http://localhost:8000/api/modelos/desempeno`, `GET http://localhost:8000/api/modelos/banda` y `GET http://localhost:8000/api/desvios/mapa?dias=14`.
+
+## 7. Respuestas para la defensa
+
+- **¿El umbral de la vista cambia las alertas?** No. Solo cambia lo que se resalta en la pantalla. La alerta oficial, los reportes y el WhatsApp siguen en más de 5 %, y una prueba lo comprueba.
+- **¿De dónde sale la banda?** De los errores de la Ridge en la validación, por horizonte. Se verificó en noviembre, que no participó en la calibración: contuvo el 81.4 % de los reales de hoy.
+- **¿Por qué no es exactamente 80 %?** Porque se informa la cobertura medida, no la deseada. Ajustarla con noviembre habría usado la prueba para calibrar.
+- **¿El panel de desempeño promueve un modelo?** No. Muestra la evidencia y el avance del criterio. La decisión es de una persona.
+- **¿Por qué la pregunta al asistente no se envía sola?** Cada consulta puede costar una llamada al LLM. El usuario la ve escrita y decide.

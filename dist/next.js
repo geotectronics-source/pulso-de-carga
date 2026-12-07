@@ -1,5 +1,24 @@
 "use strict";
 
+// Lecturas de detalle que activa panel.js (F6b). Sin panel.js (copia portátil sin servicio, pruebas con Node) no
+// hay banda, el umbral de la vista es el oficial y no hay modelos ocultos: el tablero queda como siempre.
+// Banda del 80 % (GET /api/modelos/banda): el real esperado va de pronóstico − p90 a pronóstico − p10 del
+// horizonte (lead = horas desde el último cierre de la emisión hasta el final de la hora objetivo).
+function bandOf(scope,lead,v) {
+  const q=window.PULSO_BANDA?.[scope]?.[lead];
+  return q&&Number.isFinite(v)?[v-q.p90,v-q.p10]:null;
+}
+// Umbral de la vista, en %: solo resalta horas en el tablero. La alerta oficial (exceeded, 5 %) no cambia.
+function viewPct() {
+  const v=Number(window.PULSO_UMBRAL);
+  return v>0?v:5;
+}
+function over(real,plan,p) {
+  return Math.abs(real-plan)*100-plan*p>1e-7;
+}
+function hiddenModels() {
+  return window.PULSO_OCULTOS||(window.PULSO_OCULTOS=new Set());
+}
 function availableIssues(day,cutoff) {
   return (day.next_issues||[]).filter(event=>event.cut===cutoff);
 }
@@ -97,12 +116,16 @@ function advanceNotices(pre,adjusted,program) {
 function nextChart(series) {
   const known=series.filter(s=>s.values);
   if(!known.length)return "";
-  const vals=known.flatMap(s=>s.values),low=Math.floor(Math.min(...vals)/100)*100;
+  const vals=known.flatMap(s=>[...s.values,...(s.band||[]).flatMap(b=>b||[])]),low=Math.floor(Math.min(...vals)/100)*100;
   const high=Math.max(low+200,Math.ceil(Math.max(...vals)/100)*100);
   const x=t=>64+964*t/24,y=v=>206-168*(v-low)/(high-low);
   let s='<svg viewBox="0 0 1060 244" role="img" aria-label="Pronósticos horarios y programa para mañana; cada valor al final de su hora (la Hora 1 · 00:00–01:00 en 01:00)">';
   for(let v=low;v<=high;v+=100)s+='<path d="M64 '+y(v)+' H1028" stroke="#dce5df"/><text x="54" y="'+(y(v)+4)+'" text-anchor="end" fill="#496763" font-size="12">'+v+'</text>';
   for(const t of [1,3,6,9,12,15,18,21,24])s+='<text class="tick" x="'+x(t)+'" y="232" text-anchor="middle" fill="#496763" font-size="12">'+hour(t)+'</text>';
+  for(const c of known){
+    const pts=(c.band||[]).map((b,h)=>b&&[x(h+1),y(b[1]),y(b[0])]).filter(Boolean);
+    if(pts.length>1)s+='<path class="band" fill="'+c.color+'" fill-opacity=".14" stroke="none" d="M '+pts.map(p=>p[0]+" "+p[1]).join(" L ")+" L "+pts.slice().reverse().map(p=>p[0]+" "+p[2]).join(" L ")+' Z"><title>Banda del 80 %: entre el percentil 10 y el 90 del error histórico de la Ridge para cada horizonte</title></path>';
+  }
   for(const c of known)s+='<polyline points="'+c.values.map((v,h)=>x(h+1)+','+y(v)).join(" ")+'" fill="none" stroke="'+c.color+'" stroke-width="3" stroke-dasharray="'+(c.dash||'')+'"/>';
   return s+'</svg>';
 }
@@ -128,7 +151,7 @@ function renderNext() {
   byId("nextHeading").textContent="Demanda del "+data.next_date;
   byId("receipt").textContent=plan?"Programa "+plan.version+" · Recibido "+localLabel(plan.received_at)+" GT"+(data.reception_demo?" (hora simulada)":""):"Programa pendiente de recepción";
   byId("medianSource").textContent=pre?"Preliminar: mediana de la demanda real de la misma hora de las cuatro semanas anteriores.":"Falta historia horaria para calcular la mediana de cuatro semanas.";
-  byId("nextPlot").innerHTML=nextChart([{values:pre,color:"#087e77"},{values:plan?.program,color:"#657d91",dash:"6 4"},{values:projection?.every(Number.isFinite)?projection:null,color:"#b95a13"},{values:prior?.every(Number.isFinite)?prior:null,color:"#744a9b",dash:"2 5"}]);
+  byId("nextPlot").innerHTML=nextChart([{values:pre,color:"#087e77"},{values:plan?.program,color:"#657d91",dash:"6 4"},{values:projection?.every(Number.isFinite)?projection:null,color:"#b95a13",band:event.corrected?projection.map((v,h)=>bandOf("manana",24-event.cut+h+1,v)):null},{values:prior?.every(Number.isFinite)?prior:null,color:"#744a9b",dash:"2 5"}]);
   const affected=[];
   byId("nextRows").innerHTML=Array.from({length:24},(_,h)=>{
     const warnings=advanceNotices(pre?.[h],event.corrected?.[h],plan?.program[h]);
@@ -149,7 +172,16 @@ function renderModels(event,plan) {
   const ridge=[...today,...(event.corrected||Array(24).fill(null))];
   const curves=[ridge,...names.map(name=>event.models[name])];
   const labels=["Ridge",...names], colors=["#ae521a","#14796d","#6652a2","#1f6fb5","#8a6d1c"];
-  byId("modelLegend").textContent=labels.map((n,i)=>n+" ("+(["naranja","verde","violeta","azul","ocre"][i]||"gris")+")").join(" · ");
+  // Leyenda con un botón por curva: apagarla la quita de la gráfica (no de la tabla ni del Excel).
+  const hidden=hiddenModels();
+  byId("modelLegend").replaceChildren(...labels.map((n,i)=>{
+    const b=document.createElement("button");
+    b.type="button";b.className="modelToggle";b.textContent=n+" ("+(["naranja","verde","violeta","azul","ocre"][i]||"gris")+")";
+    b.setAttribute("aria-pressed",String(!hidden.has(n)));b.setAttribute("style","--c:"+(colors[i]||"#506773"));
+    b.title=(hidden.has(n)?"Mostrar ":"Ocultar ")+n+" en la gráfica";
+    b.onclick=()=>{hidden.has(n)?hidden.delete(n):hidden.add(n);renderNext();};
+    return b;
+  }));
   byId("modelNote").textContent=plan?"Programa disponible para las dos jornadas. Ridge es la proyección vigente; los demás modelos se muestran para comparar y no generan avisos.":"Ridge usa el programa de hoy. Para mañana se utiliza SARIMAX cuando hay historia suficiente y la mediana semanal como respaldo.";
   const table=byId("modelRows");
   byId("modelHeader").replaceChildren(...["Hora objetivo (GT)","Programa",...labels].map(v=>{const th=document.createElement("th");th.textContent=v;return th;}));
@@ -157,7 +189,7 @@ function renderModels(event,plan) {
     const cells=[hourStamp(data.date,from+i),i<split?data.program[from+i]:plan?.program[i-split],...curves.map(c=>c[i])];
     return "<tr>"+cells.map(v=>"<td>"+(typeof v==="number"?fmt(v):v??"—")+"</td>").join("")+"</tr>";
   }).join("");
-  const values=curves.flat().filter(Number.isFinite);
+  const values=curves.filter((_,k)=>!hidden.has(labels[k])).flat().filter(Number.isFinite);
   if(!values.length){byId("modelPlot").innerHTML="";return;}
   const low=Math.floor(Math.min(...values)/100)*100, high=Math.max(low+100,Math.ceil(Math.max(...values)/100)*100);
   // Eje en horas de reloj desde el corte (t = 0) hasta las 24:00 de mañana (t = count); el valor i (hora from+i) va en x(i+1).
@@ -168,6 +200,7 @@ function renderModels(event,plan) {
   svg+='<path d="M'+x(split)+' 26 V200" stroke="#506773" stroke-dasharray="3 3"/><text x="'+(x(split)+4)+'" y="22">Mañana</text>';
   for(let t=0;t<=count;t++)if((from+t)%6===0||t===count)svg+=axis(t);
   curves.forEach((c,k)=>{
+    if(hidden.has(labels[k]))return;
     let path="",connected=false;
     c.forEach((v,i)=>{if(Number.isFinite(v)){path+=(connected?" L":" M")+x(i+1)+" "+y(v);connected=true;}else connected=false;});
     svg+='<path d="'+path+'" fill="none" stroke="'+(colors[k]||"#506773")+'" stroke-width="3"/>';

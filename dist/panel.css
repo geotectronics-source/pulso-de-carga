@@ -1,0 +1,44 @@
+/* Lecturas de detalle del Pronóstico (F6b): franja de estado, banda, umbral de la vista, desempeño y mapa de desvíos. */
+.health{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin:0 0 16px}
+.healthChip{display:flex;flex-direction:column;gap:2px;padding:10px 14px;background:#fff;border:1px solid var(--border);border-radius:10px;min-width:0}
+.healthChip small{font-size:11px;font-weight:650;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.healthChip b{font-size:15px;overflow-wrap:anywhere}
+.healthChip span{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.healthChip.warn{border-color:#d9b98a;background:#fdf8ef}
+.healthChip.warn b::before{content:"▲ ";color:#8a6420}
+.chartTools{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin-top:12px;font-size:13px}
+.chartTools label{display:inline-flex;align-items:center;gap:6px}
+.askBox{display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px}
+.bandSwatch{display:inline-block;width:20px;height:10px;border-radius:2px;background:rgba(185,90,19,.22)}
+#plot circle{cursor:pointer}
+.viewTools{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-top:14px;padding-top:12px;border-top:1px solid var(--border);font-size:13px}
+.viewTools small{color:var(--muted);flex:1 1 220px}
+.notice.view{background:#f1f4f7;border-color:#c3ced8}
+td.viewMark{color:#35556f;font-weight:650;text-decoration:underline dotted}
+.modelLegend{display:flex;flex-wrap:wrap;gap:8px}
+.modelToggle{display:inline-flex;align-items:center;gap:8px;padding:4px 10px;border:1px solid var(--border);border-radius:999px;background:#fff;color:var(--ink);font:inherit;font-size:13px;cursor:pointer}
+.modelToggle::before{content:"";width:18px;height:3px;border-radius:2px;background:var(--c,#506773)}
+.modelToggle[aria-pressed="false"]{color:var(--muted);background:var(--paper);text-decoration:line-through}
+.modelToggle[aria-pressed="false"]::before{background:#b9c6c2}
+.modelToggle:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+#performance,#heatmap{margin:16px 0}
+#perfCriteria{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px;margin-top:16px}
+#performance td small{display:block;color:var(--muted);font-size:12px;font-weight:400}
+#performance td.perfBetter b::before{content:"▼ ";color:#007e69}
+#performance td.perfWorse b::before{content:"▲ ";color:#a44517}
+.bestPill{display:inline-block;padding:1px 9px;border-radius:999px;background:#dff3ec;border:1px solid #8fcdb9;color:#0b4a3d;font-weight:650;white-space:nowrap}
+.srOnly{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.perfCriterion{padding:14px 16px;border:1px solid var(--border);border-radius:10px;background:var(--paper)}
+.perfCriterion h3{margin:0 0 8px;font-size:15px}
+.perfCriterion progress{width:100%;height:10px;accent-color:#007e69}
+.perfCriterion p,.perfCriterion ul{margin:6px 0;font-size:13px}
+.perfVerdict{font-weight:650}
+.perfVerdict.ok{color:#00624f}
+.heatLegend{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin:6px 0 10px;font-size:12px;color:var(--muted)}
+.heatLegend b{color:var(--ink);font-weight:650}
+.heatLegend span{display:inline-flex;align-items:center;gap:5px}
+.heatLegend i{display:inline-block;width:14px;height:14px;border-radius:2px}
+.heatLegend i.heatMark{background:#fff;border:1.5px solid var(--ink)}
+#heatPlot svg{display:block;width:100%;height:auto}
+.heatCell:hover{stroke:var(--ink);stroke-width:2}
+#heatmap label{font-size:13px}

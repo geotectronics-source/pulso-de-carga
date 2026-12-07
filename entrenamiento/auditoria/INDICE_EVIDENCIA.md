@@ -19,7 +19,7 @@ Comprobación de que cada archivo existe y su `modo` coincide con este índice:
 python -c "import json;from pathlib import Path as P;i=json.load(open('entrenamiento/auditoria/indice_evidencia.json',encoding='utf-8'));m=[f['id'] for f in i['filas'] if f['tipo']=='evidencia_json' and (not P(f['archivo']).exists() or json.load(open(f['archivo'],encoding='utf-8')).get('modo')!=f['modo_en_archivo'])];print('diferencias:',m or 'ninguna')"
 ```
 
-Totales: 29 módulos de prueba con 522 pruebas, 27 archivos JSON de evidencia y 1 evidencia pendiente. Actualizado el 2026-12-07 sobre `fa25477` con el árbol sin commit: T02, T24, T25, T28, H09 y V21, por el ElasticNet (F2c); T02, T29 y H10, por la persistencia amortiguada.
+Totales: 30 módulos de prueba con 543 pruebas, 27 archivos JSON de evidencia y 1 evidencia pendiente. Actualizado el 2026-12-07 sobre `fa25477` con el árbol sin commit: T02, T24, T25, T28, H09 y V21, por el ElasticNet (F2c); T02, T29 y H10, por la persistencia amortiguada; T30, por las lecturas de detalle del tablero (F6b).
 
 ## 1. Simulado (sin red)
 
@@ -58,6 +58,7 @@ Todas se corren con `python pruebas.py` (o un módulo: `python pruebas.py test_m
 | T27 | M4, A8 | [`test_dag_reentrenamiento.py`](../../test_dag_reentrenamiento.py) | 38 | DAG pulso_reentrenamiento con módulos falsos: mensual el día 11, deriva con enfriamiento de 14 días, reintentos y códigos HTTP | 2026-12-05 · 9a80db1 | ninguna |
 | T28 | M1, M2, O8 | [`test_elasticnet.py`](../../test_elasticnet.py) | 17 | ElasticNet de 2.º grado, comparador a la vista (F2c): reproduce el entrenamiento sin scikit-learn, no lee horas futuras, sin historia no inventa, tolera un día sin programa, sol de Guatemala, 48 − corte objetivos, lo oficial no cambia, un fallo no detiene la emisión, papeles en /api/modelos, emisión en vivo y evaluación con cierres congelados, criterio de promoción | 2026-12-06 · fa25477 + F2c sin commit | ninguna |
 | T29 | M1, P14 | [`test_persistencia.py`](../../test_persistencia.py) | 6 | Persistencia amortiguada (línea base): φ recupera un decaimiento conocido, el pronóstico solo usa el último cierre y el programa, los φ de la prueba no ven noviembre, el resultado guardado coincide con el recálculo, mismos pares (744 / 9,300 / 17,856) y controles de producción | 2026-12-07 · fa25477 + cambios sin commit | ninguna |
+| T30 | A4, M1, P14 | [`test_panel_api.py`](../../test_panel_api.py) | 21 | Lecturas de detalle del tablero (F6b): desempeño de cada modelo frente a la curva oficial en los mismos pares, mapa de desvíos (el cierre manda sobre el histórico, ±5 % exacto no es alerta), rutas con una base temporal, integridad de la banda del 80 % (calibración sin la prueba, cobertura tal como salió) y, con Node, el next.js real: sin el panel el tablero no cambia, el umbral de la vista no toca el oficial, el mejor valor de cada columna según su métrica | 2026-12-07 · 4ff5f90 + F6b sin commit | Node en el PATH (sin Node se omiten las 6 del front) |
 
 ### 1.2 Evidencia simulada
 

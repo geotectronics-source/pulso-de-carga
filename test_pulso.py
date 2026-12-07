@@ -63,9 +63,11 @@ class Hours(unittest.TestCase):
             self.assertIn("/api/days/{day}/next-program",service.app.openapi()["paths"])
             if demo.get("next_issues"):
                 self.assertEqual(state["preliminary"],demo["preliminary"])
-                # Lo oficial no cambia; el retador en sombra se archiva aparte (test_ridge_v2).
+                # Lo oficial no cambia; el retador en sombra se archiva aparte (test_ridge_v2) y el ElasticNet
+                # se suma como comparador a "models" sin alterar los demás (test_elasticnet).
                 self.assertTrue(all("sombra" in i for i in state["next_issues"]))
-                oficial=[{k:v for k,v in i.items() if k!="sombra"} for i in state["next_issues"]]
+                oficial=[{k:(v if k!="models" else {m:c for m,c in v.items() if m!="ElasticNet"}) for k,v in i.items() if k!="sombra"}
+                         for i in state["next_issues"]]
                 self.assertEqual(oficial,demo["next_issues"])
                 self.assertEqual(state["next_plans"],demo["next_plans"])
 

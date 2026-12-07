@@ -219,12 +219,25 @@ class Registro(unittest.TestCase):
                 en=client.search_model_versions("name = 'Pulso-ElasticNet'")
                 self.assertEqual(len(en),1)
                 corrida=client.get_run(en[0].run_id)
-                self.assertEqual(corrida.data.metrics["prueba.n.siguiente"],744)
-                self.assertAlmostEqual(corrida.data.metrics["prueba.mae_mw.hoy"],37.4173,places=4)
-                # Trae las mismas columnas que la Ridge: la validación viene de la evidencia de F2c y se
-                # añade sin cambiar la huella (publicar dos veces no la duplica ni crea otra versión).
+                # El archivo versionado se reajustó hasta el 2/12 y vio la prueba de noviembre: su prueba es
+                # la del mismo método entrenado hasta el 31/10 y va rotulada como tal, no como «prueba.*».
+                self.assertNotIn("prueba.mae_mw.hoy",corrida.data.metrics)
+                self.assertEqual(corrida.data.metrics["metodo.prueba.n.siguiente"],744)
+                self.assertAlmostEqual(corrida.data.metrics["metodo.prueba.mae_mw.hoy"],37.4173,places=4)
+                self.assertEqual((corrida.data.params["fin_entrenamiento"],corrida.data.params["entrenado_hasta"]),
+                                 ("2026-12-02","2026-12-02"))
+                self.assertIn("elasticnet_prueba.json (mismo método, entrenado hasta 2026-10-31)",
+                              corrida.data.tags["metricas_prueba_de"])
+                ficha=mlflow.artifacts.load_dict(corrida.info.artifact_uri+"/modelo/ficha.json")
+                self.assertEqual(ficha["datos"]["fin_entrenamiento"],"2026-12-02")
+                self.assertEqual(ficha["metricas_de"],{"archivo":"entrenamiento/candidatos/elasticnet/elasticnet_prueba.json",
+                                                       "fin_entrenamiento":"2026-10-31"})
+                # Las columnas de la Ridge (la de prueba, rotulada del método): la validación viene de la
+                # evidencia de F2c y se añade sin cambiar la huella (publicar dos veces no crea otra versión).
                 ridge=client.get_run(client.get_model_version_by_alias("Pulso-Ridge","operativo").run_id)
-                self.assertEqual(set(corrida.data.metrics),set(ridge.data.metrics))
+                self.assertEqual(set(corrida.data.metrics),
+                                 {("metodo."+k if k.startswith("prueba.") else k) for k in ridge.data.metrics})
+                self.assertEqual(ridge.data.params["fin_entrenamiento"],"2026-10-31")   # la Ridge sí es la evaluada
                 self.assertEqual(corrida.data.metrics["validacion.n.hoy"],45000)
                 self.assertAlmostEqual(corrida.data.metrics["validacion.mae_mw.hoy"],41.185,places=3)
                 self.assertEqual(len(client.get_metric_history(en[0].run_id,"validacion.mae_mw.hoy")),1)
@@ -262,9 +275,44 @@ class Registro(unittest.TestCase):
                     activate(client,base/"releases")
                 self.assertEqual(current_release(),first)
 
+    def test_elasticnet_alterado_no_se_publica(self):
+        """El sha256 del ElasticNet está fijado en models/benchmark_mlflow.json (no se calcula del propio
+        archivo): pesos o métricas editados no se publican como «operativo», y como el comparador es
+        opcional, publicar y activar siguen con las tres familias."""
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+            base=Path(tmp)
+            raiz=base/"raiz"
+            (raiz/"models").mkdir(parents=True)
+            for rel in ("weights.json","next_weights.json","models/config.json","models/trees.model","models/benchmark_mlflow.json"):
+                shutil.copyfile(ROOT/rel,raiz/rel)
+            doc=json.loads((ROOT/"models"/"elasticnet.json").read_text(encoding="utf-8"))
+            doc["hoy"]["1"]["intercepto"]+=0.5
+            doc["metricas_prueba"]["hoy"]["mae"]=1.0
+            (raiz/"models"/"elasticnet.json").write_text(json.dumps(doc),encoding="utf-8")
+            uri="sqlite:///"+(base/"mlflow.db").as_posix()
+            with patch.dict("os.environ",{"MLFLOW_TRACKING_URI":uri,"PULSO_RELEASES_DIR":str(base/"releases")}), patch("sys.stdout"):
+                client=MlflowClient(tracking_uri=uri)
+                client.create_experiment(EXPERIMENTO_MODELOS,artifact_location=(base/"artifacts").as_uri())
+                with patch("sys.stderr") as err:
+                    publish(client,raiz)
+                self.assertIn("no se publica Pulso-ElasticNet","".join(str(c.args[0]) for c in err.write.call_args_list))
+                self.assertEqual(client.search_registered_models(filter_string="name = 'Pulso-ElasticNet'"),[])
+                activate(client,base/"releases")
+                self.assertEqual(current_release()["versions"],{n:"1" for n in NAMES})
+                # Sin el sha256 en el catálogo tampoco se publica (no hay contra qué comparar).
+                catalogo=json.loads((ROOT/"models"/"benchmark_mlflow.json").read_text(encoding="utf-8"))
+                del catalogo["modelos"]["ElasticNet"]
+                (raiz/"models"/"benchmark_mlflow.json").write_text(json.dumps(catalogo),encoding="utf-8")
+                shutil.copyfile(ROOT/"models"/"elasticnet.json",raiz/"models"/"elasticnet.json")
+                with patch("sys.stderr") as err:
+                    publish(client,raiz)
+                self.assertIn("no fija el sha256","".join(str(c.args[0]) for c in err.write.call_args_list))
+                self.assertEqual(client.search_registered_models(filter_string="name = 'Pulso-ElasticNet'"),[])
+
     def test_sin_elasticnet_la_release_sigue_siendo_valida(self):
-        """ElasticNet es opcional: un directorio sin models/elasticnet.json publica y activa las tres familias,
-        y quitarle el alias «operativo» lo saca de la release sin impedir la activación."""
+        """ElasticNet es opcional: un directorio sin models/elasticnet.json publica y activa las tres familias;
+        quitarle el alias «operativo» lo saca de la release de forma duradera (el siguiente arranque no lo
+        repone) y una versión dañada queda fuera con un aviso sin impedir la activación."""
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
             base=Path(tmp)
             raiz=base/"raiz"
@@ -288,6 +336,32 @@ class Registro(unittest.TestCase):
                 self.assertNotEqual(con["id"],sin["id"])
                 client.delete_registered_model_alias("Pulso-ElasticNet","operativo")
                 activate(client,base/"releases")
+                self.assertEqual(current_release(),sin)
+                # Un nuevo arranque (inicializar = publish + activate) no repone el alias retirado.
+                with patch("sys.stderr") as err:
+                    publish(client,ROOT)
+                self.assertIn("no se repone","".join(str(c.args[0]) for c in err.write.call_args_list))
+                activate(client,base/"releases")
+                self.assertEqual(current_release(),sin)
+                self.assertNotIn("operativo",client.get_registered_model("Pulso-ElasticNet").aliases)
+                # Un primer arranque cortado entre crear la versión y ponerle el alias (sin tag alias_puesto)
+                # no cuenta como retiro: el siguiente arranque sí pone el alias.
+                client.delete_registered_model_tag("Pulso-ElasticNet","alias_puesto")
+                publish(client,ROOT)
+                self.assertEqual(str(client.get_registered_model("Pulso-ElasticNet").aliases.get("operativo")),"1")
+                client.delete_registered_model_alias("Pulso-ElasticNet","operativo")
+                activate(client,base/"releases")
+                # Una versión opcional dañada no bloquea la release: queda fuera con un aviso.
+                client.set_registered_model_alias("Pulso-ElasticNet","operativo","1")
+                client.set_model_version_tag("Pulso-ElasticNet","1","huella","dañada")
+                with patch("sys.stderr") as err:
+                    activate(client,base/"releases")
+                self.assertIn("Pulso-ElasticNet v1 queda fuera","".join(str(c.args[0]) for c in err.write.call_args_list))
+                self.assertEqual(current_release(),sin)
+                # Una obligatoria dañada sí la impide.
+                client.set_model_version_tag("Pulso-Ridge","1","huella","dañada")
+                with self.assertRaisesRegex(ValueError,"Artefactos incompatibles en Pulso-Ridge v1"):
+                    activate(client,base/"releases")
                 self.assertEqual(current_release(),sin)
 
 

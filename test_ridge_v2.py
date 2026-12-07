@@ -31,13 +31,19 @@ class Inferencia(unittest.TestCase):
         self.assertTrue(all(v is None for v in sin_plan[24 - caso["cut"]:]))
 
     def test_no_usa_lecturas_futuras(self):
+        """Con las horas posteriores al último cierre presentes y absurdas, la curva no cambia; y si una
+        variable pidiera una hora posterior al cierre, la guarda de la inferencia lo impide."""
         caso = json.loads(CASO.read_text(encoding="utf8"))
         pesos = json.loads(PRUEBA.read_text(encoding="utf8"))
+        past = {int(k): tuple(v) for k, v in caso["past"].items()}
         state = {k: caso[k] for k in ("date", "previous", "program")}
-        state["readings"] = caso["readings"][:caso["cut"] - 1]          # falta el último cierre
-        with self.assertRaises((IndexError, ValueError)):
-            ridge_v2.sombra(state, caso["cut"], caso["plan"], lambda i: (1.0, 1.0), pesos,
-                            ridge_v2.feriados())
+        futuro = dict(actual=9999.0, program=1.0, temperature=99.0, cloud=99.0, radiation=9999.0, wind=99.0)
+        state["readings"] = caso["readings"] + [futuro] * (24 - caso["cut"])
+        curva = ridge_v2.sombra(state, caso["cut"], caso["plan"], past.__getitem__, pesos, ridge_v2.feriados())
+        self.assertEqual(curva, caso["esperado"])
+        with patch.object(ridge_v2, "variables", lambda recent, dev, *resto: dev(resto[-1])), \
+                self.assertRaisesRegex(ValueError, "posterior al último cierre"):            # resto[-1]: la hora objetivo
+            ridge_v2.sombra(state, caso["cut"], caso["plan"], past.__getitem__, pesos, ridge_v2.feriados())
 
     def test_feriados_reproducen_el_historico(self):
         dias = ridge_v2.feriados()

@@ -767,7 +767,10 @@ class Registro(unittest.TestCase):
         self.assertEqual(self.activar(), self.primera)    # registrar no toca la release activa
         filas = {(f["modelo"], f["alias"]): f for f in registro_mlflow.candidatos(self.client)}
         self.assertEqual(filas[("ElasticNet", "candidato")]["version"], "2")
-        self.assertAlmostEqual(filas[("ElasticNet", "operativo")]["metricas"]["prueba.mae_mw.hoy"], 37.4173, places=4)
+        # El operativo publicado se reajustó hasta el 2/12: su prueba es la del método (entrenado hasta el 31/10).
+        oper = filas[("ElasticNet", "operativo")]["metricas"]
+        self.assertAlmostEqual(oper["metodo.prueba.mae_mw.hoy"], 37.4173, places=4)
+        self.assertNotIn("prueba.mae_mw.hoy", oper)
         with patch("sys.stdout"):
             registro_mlflow.promover(self.client, "ElasticNet", self.releases)
         nueva = current_release()
@@ -800,6 +803,32 @@ class Registro(unittest.TestCase):
         self.assertEqual(self.alias("Ridge"), {"operativo": "1", "candidato": "2", "anterior": None})
         from model_release import current_release
         self.assertEqual(current_release(), self.primera)
+
+    def test_elasticnet_danado_no_bloquea_a_las_demas_pero_no_se_promueve(self):
+        """El comparador es opcional: una versión suya que no pasa la verificación queda fuera de la release
+        sin impedir promover la Ridge, pero promoverla a ella misma sí falla sin mover ningún alias."""
+        from model_release import current_release
+        doc = json.loads((ROOT / "models" / "elasticnet.json").read_text(encoding="utf8"))
+        doc.update(entrenado_hasta="2026-11-30", origen="reentrenamiento")
+        (self.candidato / "models" / "elasticnet.json").write_text(json.dumps(doc), encoding="utf8")
+        hecho = registro_mlflow.registrar_candidato(self.client, self.candidato,
+                                                    self.informe({"Ridge": "apto", "ElasticNet": "apto"}))
+        self.assertEqual(hecho["versiones"], {"Ridge": "2", "ElasticNet": "2"})
+        self.client.set_model_version_tag("Pulso-ElasticNet", "2", "huella", "alterada")
+        with self.assertRaisesRegex(ValueError, "Artefactos incompatibles en Pulso-ElasticNet v2"):
+            registro_mlflow.promover(self.client, "ElasticNet", self.releases)
+        self.assertEqual(self.alias("ElasticNet"), {"operativo": "1", "candidato": "2", "anterior": None})
+        self.assertEqual(current_release(), self.primera)
+        # El operativo del comparador se daña: promover la Ridge sigue y la release sale sin él.
+        self.client.set_model_version_tag("Pulso-ElasticNet", "1", "huella", "alterada")
+        with patch("sys.stdout"), patch("sys.stderr") as err:
+            registro_mlflow.promover(self.client, "Ridge", self.releases)
+        self.assertIn("Pulso-ElasticNet v1 queda fuera", "".join(str(c.args[0]) for c in err.write.call_args_list))
+        self.assertEqual(current_release()["versions"], {"Ridge": "2", "SARIMAX": "1", "LightGBM": "1"})
+        self.assertEqual(self.alias("Ridge"), {"operativo": "2", "candidato": None, "anterior": "1"})
+        with tempfile.TemporaryDirectory() as d, patch("sys.stderr"):
+            self.assertEqual(registro_mlflow.materializar(self.client, Path(d) / "op"),
+                             {"Ridge": "2", "SARIMAX": "1", "LightGBM": "1"})
 
     def test_candidatos_lista_alias_corte_y_metricas(self):
         inf = self.informe({"Ridge": "apto"})

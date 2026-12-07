@@ -27,7 +27,7 @@
       "Cada hora, aunque nadie tenga el tablero abierto, el sistema cierra la hora, arma un **reporte** y lo envía por WhatsApp si el envío está activado. También da un **aviso anticipado** cuando el pronóstico de las horas siguientes apunta a un desvío grande.",
       "El **umbral de la vista** permite resaltar aquí desvíos de 3 a 10 % para explorar. No cambia la alerta oficial ni los reportes."]},
     {tema:"Los modelos",titulo:"Cuál se equivoca menos",pestana:"tabForecast",objetivos:["#performance .sectionHead","#performance .tableFrame"],respaldo:["#modelStatus"],texto:[
-      "Un **modelo** es una fórmula que aprendió del historial cómo se comporta la demanda. Pulso calcula varios en cada emisión: **Ridge** da la curva oficial; SARIMAX, LightGBM y ElasticNet se muestran para comparar, y Ridge v2 se evalúa sin mostrarse.",
+      "Un **modelo** es una fórmula que aprendió del historial cómo se comporta la demanda. Pulso calcula varios en cada emisión: **Ridge** da la curva oficial; SARIMAX y LightGBM se muestran para comparar (en la jornada de hoy, también ElasticNet), y Ridge v2 se evalúa sin mostrarse.",
       "La tabla mide el error de cada uno en las horas ya cerradas. El **MAE** es el error promedio en MW; una diferencia negativa significa menos error que la curva oficial. La píldora marca el mejor de cada columna.",
       "Ningún modelo se promueve solo: debe ganar durante 14 jornadas completas con respaldo estadístico, y la decisión la toma una persona."]},
     {tema:"Patrones",titulo:"Dónde se repite el desvío",pestana:"tabForecast",objetivos:["#heatmap"],texto:[
@@ -52,7 +52,8 @@
 
   let ui=null, paso=0, antes=null, abierta=false, pendiente=0, mostrado=0;
   const $=s=>document.querySelector(s);
-  const visible=e=>!!e&&e.getClientRects().length>0;
+  // A la vista y con tamaño: un párrafo vacío (por ejemplo #modelStatus sin servicio) mide 0 de alto y no se resalta.
+  const visible=e=>{if(!e)return false;const r=e.getBoundingClientRect();return r.width>0&&r.height>0;};
   const mk=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;};
   const calm=()=>window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   function parrafo(text){
@@ -129,6 +130,7 @@
     ui.title.textContent=p.titulo;
     ui.body.replaceChildren(...p.texto.map(parrafo));
     [...ui.dots.children].forEach((d,k)=>k===paso?d.setAttribute("aria-current","step"):d.removeAttribute("aria-current"));
+    if(paso===0&&document.activeElement===ui.prev)ui.next.focus({preventScroll:true});   // el foco no sale del diálogo al deshabilitar «Anterior»
     ui.prev.disabled=paso===0;
     ui.next.textContent=paso===PASOS.length-1?"Terminar":"Siguiente →";
     ui.hint.hidden=paso>0;

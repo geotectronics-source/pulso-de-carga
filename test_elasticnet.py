@@ -1,6 +1,6 @@
 """Pruebas del ElasticNet de 2.º grado: comparador a la vista (no es la curva oficial)."""
 import hashlib, json, math, os, tempfile, unittest
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 from unittest.mock import patch
 
@@ -42,11 +42,17 @@ class Inferencia(unittest.TestCase):
         self.assertTrue(all(v is None for v in sin_plan[24 - c["cut"]:]))
 
     def test_no_usa_lecturas_futuras(self):
-        c, state, _ = caso()
+        """Con las horas posteriores al último cierre presentes y absurdas, la curva no cambia; y si una
+        variable pidiera una hora posterior al cierre, la guarda de la inferencia lo impide."""
+        c, state, past = caso()
         pesos = json.loads(PRUEBA.read_text(encoding="utf8"))
-        state["readings"] = c["readings"][:c["cut"] - 1]                 # falta el último cierre
-        with self.assertRaises((IndexError, ValueError)):
-            elastic_net.curva(state, c["cut"], c["plan"], lambda i: (1.0, 1.0), pesos, elastic_net.feriados())
+        futuro = dict(actual=9999.0, program=1.0, temperature=99.0, cloud=99.0, radiation=9999.0, wind=99.0)
+        state["readings"] = c["readings"] + [futuro] * (24 - c["cut"])
+        curva = elastic_net.curva(state, c["cut"], c["plan"], past.__getitem__, pesos, elastic_net.feriados())
+        self.assertEqual(curva, c["esperado"])
+        with patch.object(elastic_net, "variables", lambda recent, dev, *resto: dev(resto[-1])), \
+                self.assertRaisesRegex(ValueError, "posterior al último cierre"):            # resto[-1]: la hora objetivo
+            elastic_net.curva(state, c["cut"], c["plan"], past.__getitem__, pesos, elastic_net.feriados())
 
     def test_sin_historia_no_inventa(self):
         """Si falta la historia (desvíos de 7 días o mediana de 4 semanas) la hora queda sin valor."""
@@ -195,6 +201,51 @@ class Servicio(unittest.TestCase):
             with self.assertRaises(HTTPException) as error:
                 service.shadow_report(day, "Otro")
             self.assertEqual(error.exception.status_code, 422)
+
+    def test_una_jornada_en_vivo_no_borra_la_de_la_api_del_dia_siguiente(self):
+        """El real de mañana de una jornada en vivo no reemplaza la jornada ingresada por la API ese día."""
+        with tempfile.TemporaryDirectory() as tmp, patch.object(service, "DB", Path(tmp) / "t.db"), \
+                patch.dict(os.environ, {"WA_ENABLED": "false"}):
+            d, day, state = self.jornada()
+            antes = service.shadow_report(day, elastic_net.NOMBRE)["por_dia"][str(day)]
+            ayer = str(day - timedelta(days=1))
+            evento = dict(cut=0, issued=f"{ayer}T00:05:00-06:00", models={})
+            with service.connect() as db:                                # una emisión en vivo del día anterior
+                db.execute("INSERT INTO live_issue VALUES(?,?,?,?,?,?)",
+                           (ayer, 0, "x", evento["issued"], json.dumps(evento), json.dumps([1500.0] * 48)))
+            reporte = service.shadow_report(None, elastic_net.NOMBRE)
+            self.assertEqual(reporte["jornadas_en_vivo"], [ayer])
+            self.assertIn(str(day), reporte["por_dia"])
+            self.assertEqual(reporte["por_dia"][str(day)], antes)
+            self.assertEqual(antes["hoy"]["n"], 300)
+            self.assertEqual(service.shadow_report(day, elastic_net.NOMBRE)["por_dia"][str(day)], antes)
+
+    def test_el_real_de_manana_en_vivo_es_el_del_amm_aunque_haya_jornada_api(self):
+        """Con una jornada API (simulada) el día siguiente, «mañana con programa» de la jornada en vivo se
+        mide contra el DEM SNI congelado del AMM, en /api/sombra y en el desempeño del panel."""
+        import operacion_api
+        import panel_api
+        with tempfile.TemporaryDirectory() as tmp, patch.object(service, "DB", Path(tmp) / "t.db"), \
+                patch.dict(os.environ, {"WA_ENABLED": "false"}):
+            d, day, state = self.jornada()                               # jornada API del día D+1
+            ayer = str(day - timedelta(days=1))
+            evento = dict(cut=10, issued=f"{ayer}T10:05:00-06:00", models={elastic_net.NOMBRE: [1490.0] * 38},
+                          corrected=[1500.0] * 24)
+            with service.connect() as db:                                # emisión en vivo del día D a las 10
+                db.execute("INSERT INTO live_issue VALUES(?,?,?,?,?,?)",
+                           (ayer, 10, "x", evento["issued"], json.dumps(evento), json.dumps([1500.0] * 38)))
+            amm = lambda db, dia, plan=None: {str(h): {"real": 1500.0} for h in range(24)}  # noqa: E731
+            with patch.object(operacion_api, "cierres_de", amm):
+                with service.connect() as db:
+                    states, vivos = service.jornadas_evaluables(db)
+                self.assertEqual([x["actual"] for x in states[str(day)]["readings"]], [x["actual"] for x in d["readings"]])
+                fila = panel_api.desempeno(states, vivos, {elastic_net.NOMBRE: "comparador"})[0]
+                sombra = service.shadow_report(None, elastic_net.NOMBRE)
+            for manana in (fila["acumulado"]["manana_programa"], sombra["acumulado"]["manana_programa"]):
+                self.assertEqual(manana["n"], 24)
+                self.assertEqual(manana["mae_oficial_mw"], 0.0)               # oficial 1500 = real del AMM
+            self.assertEqual(sombra["por_dia"][ayer]["manana_programa"]["n"], 24)
+            self.assertIn(str(day), sombra["por_dia"])                    # la jornada API sigue en la lista
 
     def test_un_fallo_del_elasticnet_no_detiene_la_emision_ni_a_los_demas(self):
         def roto(root=None):

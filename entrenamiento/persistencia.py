@@ -115,8 +115,9 @@ def controles(pr: P.Pares, masks: dict, sel: np.ndarray) -> dict:
         destino = Path(tmp)
         for nombre, paso in CONTROLES.items():
             reproducir.paso_rapido(paso, destino)
-            z = np.load(destino / "resultados" / f"{paso}_errores_base.npz")
-            out[nombre] = z["base"].astype(float)
+            # Cerrar el .npz antes de borrar la carpeta: en Windows un archivo abierto no se puede borrar.
+            with np.load(destino / "resultados" / f"{paso}_errores_base.npz") as z:
+                out[nombre] = z["base"].astype(float)
     for (nombre, scope), ref in P.REFERENCIAS_MAE.items():
         if nombre in out:
             mae = P.metricas(out[nombre], masks, sel)[scope]["mae"]

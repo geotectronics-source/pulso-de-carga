@@ -172,16 +172,18 @@ function renderModels(event,plan) {
   const ridge=[...today,...(event.corrected||Array(24).fill(null))];
   const curves=[ridge,...names.map(name=>event.models[name])];
   const labels=["Ridge",...names], colors=["#ae521a","#14796d","#6652a2","#1f6fb5","#8a6d1c"];
-  // Leyenda con un botón por curva: apagarla la quita de la gráfica (no de la tabla ni del Excel).
-  const hidden=hiddenModels();
-  byId("modelLegend").replaceChildren(...labels.map((n,i)=>{
+  // Leyenda con un botón por curva: apagarla la quita de la gráfica (no de la tabla ni del Excel). Los botones se
+  // crean una vez por juego de curvas y luego solo cambia su estado: así el foco del teclado no se pierde al pulsar
+  // uno ni en cada repintado (reproducción, refresco en vivo o cambio de corte).
+  const hidden=hiddenModels(), legend=byId("modelLegend");
+  const texts=labels.map((n,i)=>n+" ("+(["naranja","verde","violeta","azul","ocre"][i]||"gris")+")");
+  if([...legend.children].map(b=>b.textContent).join("\n")!==texts.join("\n"))legend.replaceChildren(...labels.map((n,i)=>{
     const b=document.createElement("button");
-    b.type="button";b.className="modelToggle";b.textContent=n+" ("+(["naranja","verde","violeta","azul","ocre"][i]||"gris")+")";
-    b.setAttribute("aria-pressed",String(!hidden.has(n)));b.setAttribute("style","--c:"+(colors[i]||"#506773"));
-    b.title=(hidden.has(n)?"Mostrar ":"Ocultar ")+n+" en la gráfica";
+    b.type="button";b.className="modelToggle";b.textContent=texts[i];b.setAttribute("style","--c:"+(colors[i]||"#506773"));
     b.onclick=()=>{hidden.has(n)?hidden.delete(n):hidden.add(n);renderNext();};
     return b;
   }));
+  [...legend.children].forEach((b,i)=>{b.setAttribute("aria-pressed",String(!hidden.has(labels[i])));b.title=(hidden.has(labels[i])?"Mostrar ":"Ocultar ")+labels[i]+" en la gráfica";});
   byId("modelNote").textContent=plan?"Programa disponible para las dos jornadas. Ridge es la proyección vigente; los demás modelos se muestran para comparar y no generan avisos.":"Ridge usa el programa de hoy. Para mañana se utiliza SARIMAX cuando hay historia suficiente y la mediana semanal como respaldo.";
   const table=byId("modelRows");
   byId("modelHeader").replaceChildren(...["Hora objetivo (GT)","Programa",...labels].map(v=>{const th=document.createElement("th");th.textContent=v;return th;}));

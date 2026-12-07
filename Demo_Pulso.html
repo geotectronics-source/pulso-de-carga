@@ -102,13 +102,94 @@
 .aiLogItem summary small{display:inline-block;margin-right:8px;font-weight:500;color:#4b655d;font-variant-numeric:tabular-nums}
 .aiLogBody{margin-top:8px;border:1px solid var(--border);border-radius:8px}#aiLog .aiLogBody p{margin:12px 0 0}#aiLog .aiLogBody .aiFlag{margin-top:12px}
 @media(max-width:600px){.aiA,.aiQ,.aiMeta{padding-inline:13px}.aiFoot{flex-direction:column;align-items:stretch}#aiSend{width:100%}.aiChips button{flex:1 1 auto}}
+</style><style>/* Lecturas de detalle del Pronóstico (F6b): franja de estado, banda, umbral de la vista, desempeño y mapa de desvíos. */
+.health{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin:0 0 16px}
+.healthChip{display:flex;flex-direction:column;gap:2px;padding:10px 14px;background:#fff;border:1px solid var(--border);border-radius:10px;min-width:0}
+.healthChip small{font-size:11px;font-weight:650;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.healthChip b{font-size:15px;overflow-wrap:anywhere}
+.healthChip span{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.healthChip.warn{border-color:#d9b98a;background:#fdf8ef}
+.healthChip.warn b::before{content:"▲ ";color:#8a6420}
+.chartTools{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin-top:12px;font-size:13px}
+.chartTools label{display:inline-flex;align-items:center;gap:6px}
+.askBox{display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px}
+.bandSwatch{display:inline-block;width:20px;height:10px;border-radius:2px;background:rgba(185,90,19,.22)}
+#plot circle{cursor:pointer}
+.viewTools{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-top:14px;padding-top:12px;border-top:1px solid var(--border);font-size:13px}
+.viewTools small{color:var(--muted);flex:1 1 220px}
+.notice.view{background:#f1f4f7;border-color:#c3ced8}
+td.viewMark{color:#35556f;font-weight:650;text-decoration:underline dotted}
+.modelLegend{display:flex;flex-wrap:wrap;gap:8px}
+.modelToggle{display:inline-flex;align-items:center;gap:8px;padding:4px 10px;border:1px solid var(--border);border-radius:999px;background:#fff;color:var(--ink);font:inherit;font-size:13px;cursor:pointer}
+.modelToggle::before{content:"";width:18px;height:3px;border-radius:2px;background:var(--c,#506773)}
+.modelToggle[aria-pressed="false"]{color:var(--muted);background:var(--paper);text-decoration:line-through}
+.modelToggle[aria-pressed="false"]::before{background:#b9c6c2}
+.modelToggle:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+#performance,#heatmap{margin:16px 0}
+#perfCriteria{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px;margin-top:16px}
+#performance td small{display:block;color:var(--muted);font-size:12px;font-weight:400}
+#performance td.perfBetter b::before{content:"▼ ";color:#007e69}
+#performance td.perfWorse b::before{content:"▲ ";color:#a44517}
+.bestPill{display:inline-block;padding:1px 9px;border-radius:999px;background:#dff3ec;border:1px solid #8fcdb9;color:#0b4a3d;font-weight:650;white-space:nowrap}
+.srOnly{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.perfCriterion{padding:14px 16px;border:1px solid var(--border);border-radius:10px;background:var(--paper)}
+.perfCriterion h3{margin:0 0 8px;font-size:15px}
+.perfCriterion progress{width:100%;height:10px;accent-color:#007e69}
+.perfCriterion p,.perfCriterion ul{margin:6px 0;font-size:13px}
+.perfVerdict{font-weight:650}
+.perfVerdict.ok{color:#00624f}
+.heatLegend{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin:6px 0 10px;font-size:12px;color:var(--muted)}
+.heatLegend b{color:var(--ink);font-weight:650}
+.heatLegend span{display:inline-flex;align-items:center;gap:5px}
+.heatLegend i{display:inline-block;width:14px;height:14px;border-radius:2px}
+.heatLegend i.heatMark{background:#fff;border:1.5px solid var(--ink)}
+#heatPlot svg{display:block;width:100%;height:auto}
+.heatCell:hover{stroke:var(--ink);stroke-width:2}
+#heatmap label{font-size:13px}
+</style><style>/* Demo guiada (F6c): botón del encabezado, zona resaltada y tarjeta de cada paso. */
+.tourStart{margin-left:auto;background:transparent;border:1px solid #5d7b84;color:#ecf5f4;border-radius:20px;padding:6px 14px;font-size:13px;white-space:nowrap}
+.tourStart:hover{background:#1c4551}
+.tourStart:focus-visible{outline:2px solid #b5f3d4;outline-offset:2px}
+.tourStart+.nav{margin-left:0}
+.tourVeil{position:fixed;inset:0;z-index:1000}
+.tourVeil.dim{background:rgba(8,24,30,.62)}
+.tourSpot{position:absolute;z-index:1001;box-sizing:border-box;border-radius:14px;outline:2px solid #7fd6bd;box-shadow:0 0 0 200vmax rgba(8,24,30,.62);pointer-events:none;transition:top .25s,left .25s,width .25s,height .25s}
+.tourCard{position:absolute;z-index:1002;box-sizing:border-box;display:flex;flex-direction:column;width:min(450px,calc(100vw - 24px));padding:16px 20px 12px;background:#fff;color:var(--ink);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.4)}
+.tourCard::after{content:"";position:absolute;top:100%;left:0;width:1px;height:12px}
+.tourCard:focus{outline:none}
+.tourHead,.tourFoot,.tourCard h2,.tourNote,.tourHint{flex:none}
+.tourHead{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.tourCount{font-size:11px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.tourExit{background:transparent;color:var(--muted);padding:4px 8px;font-size:12px}
+.tourExit:hover{background:var(--paper);color:var(--ink)}
+.tourCard h2{margin:6px 0 8px;font-size:21px;letter-spacing:-.3px}
+.tourBody{flex:1 1 auto;min-height:0;overflow-y:auto}
+.tourBody p{margin:0 0 9px;font-size:14.5px;line-height:1.5;color:var(--ink)}
+.tourBody b{font-weight:700}
+.tourNote{margin:0 0 9px;padding:8px 10px;border-radius:8px;background:#fdf8ef;border:1px solid #e3cfa6;font-size:12.5px}
+.tourDots{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+/* Puntos de paso: borde de 3.7:1 sobre la tarjeta blanca (WCAG 1.4.11 pide 3:1); el actual va relleno. */
+.tourDots button{width:22px;height:8px;padding:0;border-radius:4px;border:1px solid #6f8a81;background:#fff}
+.tourDots button[aria-current]{background:var(--green);border-color:var(--green)}
+.tourDots button:not([aria-current]):hover{background:#c9dad3}
+.tourFoot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px}
+.tourFoot button:disabled{opacity:.45;cursor:default}
+.tourCard button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.tourHint{display:block;margin-top:9px;font-size:11.5px;color:var(--muted);text-align:center}
+@media(max-width:800px){.tourStart{font-size:12px;padding:5px 10px}.tourDots button{width:12px}}
+/* En un teléfono el encabezado no cabe con el texto: queda solo «▶» y el nombre sigue en aria-label. */
+@media(max-width:480px){.tourLabel{display:none}.tourStart{padding:5px 9px}}
+@media(prefers-reduced-motion:reduce){.tourSpot{transition:none}}
 </style></head><body>
-<header><div class="bar"><a class="brand" href="#panel"><span class="mark" aria-hidden="true">∿</span>Pulso</a><span class="division">Monitor de demanda</span><a class="nav" href="#registro">Registro horario ↗</a><span class="badge" id="mode">● &nbsp; Simulación</span></div></header>
+<header><div class="bar"><a class="brand" href="#panel"><span class="mark" aria-hidden="true">∿</span>Pulso</a><span class="division">Monitor de demanda</span><button type="button" class="tourStart" id="tourStart" title="Recorrido por las partes principales del tablero" aria-label="Demo guiada">▶<span class="tourLabel"> Demo guiada</span></button><a class="nav" href="#registro">Registro horario ↗</a><span class="badge" id="mode">● &nbsp; Simulación</span></div></header>
 <nav class="opTabs" aria-label="Vistas del tablero"><button id="tabForecast" type="button" aria-pressed="true" aria-controls="panel">Pronóstico</button><button id="tabOperation" type="button" aria-pressed="false" aria-controls="operacion">Operación</button><button id="tabAssistant" type="button" aria-pressed="false" aria-controls="asistente">Asistente</button></nav>
-<main id="panel"><div class="intro"><div><div class="eyebrow">CENTRO DE CONTROL &nbsp;/&nbsp; GUATEMALA</div><h1>Demanda eléctrica</h1><p id="day"></p><p id="liveStatus" role="status"></p></div><div class="controls"><label for="source" id="sourceLabel">Jornada <select id="source"><option value="live">Hoy · AMM</option><option value="demo">Demostración</option></select></label><label for="cut">Corte de emisión <select id="cut"></select></label><button type="button" class="secondary" id="liveRefresh">Actualizar AMM</button><button type="button" class="secondary" id="exportXlsx">Descargar Excel</button><button id="next">Avanzar 1 hora →</button></div></div>
+<main id="panel"><div class="intro"><div><div class="eyebrow">CENTRO DE CONTROL &nbsp;/&nbsp; GUATEMALA</div><h1>Demanda eléctrica</h1><p id="day"></p><p id="liveStatus" role="status"></p><p id="modelStatus"></p></div><div class="controls"><label for="source" id="sourceLabel">Jornada <select id="source"><option value="live">Hoy · AMM</option><option value="demo">Demostración</option></select></label><label for="cut">Corte de emisión <select id="cut"></select></label><button type="button" class="secondary" id="liveRefresh">Actualizar AMM</button><button type="button" class="secondary" id="exportXlsx">Descargar Excel</button><button id="next">Avanzar 1 hora →</button></div></div>
+<section id="health" class="health" aria-label="Estado del sistema" hidden></section>
 <div class="kpis"><article><div class="klabel"><i class="dot real"></i>Demanda real</div><strong id="actual"></strong><small id="actualSub"></small></article><article><div class="klabel"><i class="dot plan"></i><span id="planLabel">Programa original</span></div><strong id="plan"></strong><small id="planSub"></small></article><article><div class="klabel"><i class="dot forecast"></i>Pronóstico de la siguiente hora</div><strong id="pred"></strong><small id="predSub"></small></article><article><div class="klabel"><i class="dot dev"></i>Desviación observada</div><strong id="dev"></strong><small id="devSub">Real frente al programa original</small></article></div>
-<section class="card chart"><div class="sectionHead"><div><div class="eyebrow">SEGUIMIENTO INTRADIARIO</div><h2>Demanda de hoy</h2></div><div class="legend"><span><i class="line real"></i>Real</span><span><i class="line plan"></i>Programada</span><span id="forecastKey"><i class="line forecast"></i>Proyección del corte</span></div></div><div id="plot"></div><p class="opCaption" id="plotCaption">Cada valor horario se dibuja al final de su hora, como la gráfica del AMM y el cubrimiento de Operación: la Hora 1 · 00:00–01:00 en 01:00 y la Hora 24 · 23:00–24:00 en 24:00; en 00:00, la Hora 24 del día anterior. El corte es hora de reloj: la hora que termina en el corte cae sobre su línea en cuanto se publica su medición.</p><div class="timeline"><button class="secondary" id="play">▶ Reproducir</button><label for="slider">Corte</label><input type="range" min="0" max="24" id="slider" value="0"><b id="time"></b></div></section>
-<div class="details"><section class="card"><div class="eyebrow">ENTRADAS DEL MODELO</div><h2>Clima de la última hora cerrada</h2><p id="weatherSub"></p><div class="weather" id="weather"></div></section><section class="card"><div class="eyebrow">UMBRALES OPERATIVOS</div><h2 id="alertHeading">Avisos de desviación</h2><div id="alerts" aria-live="polite"></div></section></div>
+<section class="card chart"><div class="sectionHead"><div><div class="eyebrow">SEGUIMIENTO INTRADIARIO</div><h2>Demanda de hoy</h2></div><div class="legend"><span><i class="line real"></i>Real</span><span><i class="line plan"></i>Programada</span><span id="forecastKey"><i class="line forecast"></i>Proyección del corte</span><span id="bandKey" hidden><i class="bandSwatch"></i>Banda del 80 %</span></div></div><div id="plot"></div><p class="opCaption" id="plotCaption">Cada valor horario se dibuja al final de su hora, como la gráfica del AMM y el cubrimiento de Operación: la Hora 1 · 00:00–01:00 en 01:00 y la Hora 24 · 23:00–24:00 en 24:00; en 00:00, la Hora 24 del día anterior. El corte es hora de reloj: la hora que termina en el corte cae sobre su línea en cuanto se publica su medición.</p><div class="timeline"><button class="secondary" id="play">▶ Reproducir</button><label for="slider">Corte</label><input type="range" min="0" max="24" id="slider" value="0"><b id="time"></b></div><div class="chartTools"><label id="bandLabel" hidden><input type="checkbox" id="bandToggle" checked> Banda de incertidumbre</label><span id="askBox" class="askBox" hidden><label for="askHour">Hora <select id="askHour"></select></label><button type="button" class="secondary" id="askButton">Preguntar al asistente por esta hora</button></span></div><p class="opCaption" id="bandCaption" hidden></p></section>
+<div class="details"><section class="card"><div class="eyebrow">ENTRADAS DEL MODELO</div><h2>Clima de la última hora cerrada</h2><p id="weatherSub"></p><div class="weather" id="weather"></div></section><section class="card"><div class="eyebrow">UMBRALES OPERATIVOS</div><h2 id="alertHeading">Avisos de desviación</h2><div id="alerts" aria-live="polite"></div><div class="viewTools"><label for="viewThreshold">Umbral de la vista <select id="viewThreshold"><option value="3">3 %</option><option value="4">4 %</option><option value="5" selected>5 % · oficial</option><option value="6">6 %</option><option value="7">7 %</option><option value="10">10 %</option></select></label><small id="viewNote">Solo cambia lo que se resalta en esta pantalla. La alerta oficial y los reportes siguen en 5 %.</small></div></section></div>
+<section id="performance" class="card" hidden><div class="sectionHead"><div><div class="eyebrow">EVIDENCIA EN VIVO</div><h2>Desempeño de los modelos frente a la curva oficial</h2></div></div><p id="perfNote"></p><div class="tableFrame"><table><thead><tr id="perfHeader"></tr></thead><tbody id="perfRows"></tbody></table></div><p class="opCaption"><span class="bestPill">valor</span> Mejor valor de cada escenario: la diferencia más baja frente a la curva oficial, en las mismas horas cerradas. Si ningún modelo la mejora, la píldora queda en la oficial. Con pocas jornadas no es concluyente.</p><div id="perfCriteria"></div></section>
+<section id="heatmap" class="card" hidden><div class="sectionHead"><div><div class="eyebrow">PATRONES</div><h2>Desvío por día y hora</h2></div><label for="heatDays">Periodo <select id="heatDays"><option value="14">14 días</option><option value="28" selected>28 días</option><option value="56">56 días</option></select></label></div><p id="heatNote"></p><div id="heatLegend" class="heatLegend"></div><div id="heatPlot"></div><p class="opCaption" id="heatCaption"></p><details><summary>Ver el promedio por hora en tabla</summary><div class="tableFrame"><table><thead><tr><th>Hora (GT)</th><th>Desvío medio</th><th>Desvío absoluto medio</th><th>Horas sobre el umbral de la vista</th><th>Días con dato</th></tr></thead><tbody id="heatRows"></tbody></table></div><p class="opCaption"><span class="bestPill">valor</span> Mejor hora de cada columna: el desvío medio más cercano a cero, el desvío absoluto medio más bajo y menos horas sobre el umbral de la vista. Los empates se marcan todos.</p></details></section>
 <details id="registro" class="card"><summary>Registro de las 24 horas</summary><p>El pronóstico a una hora se conserva tal como se emitió al inicio de cada intervalo. Al cerrar cada hora aparece el error absoluto entre la demanda observada y su pronóstico, en MW.</p><div class="tableFrame"><table><thead><tr><th>Hora objetivo (GT)</th><th>Programa (MW)</th><th>Proyección del corte (MW)</th><th>Real (MW)</th><th>Pronóstico a 1 h (MW)</th><th>Desvío real</th><th>Error absoluto (MW)</th></tr></thead><tbody id="rows"></tbody></table></div></details>
 <section id="tomorrow" class="card chart" hidden>
 <div class="sectionHead"><div><h2 id="nextHeading">Demanda de mañana</h2><p id="horizonCaption"></p></div></div>
@@ -116,7 +197,7 @@
 <p id="receipt"></p><p id="medianSource"></p>
 <div class="legend"><span><i class="line real"></i>Mediana de cuatro semanas</span><span><i class="line plan"></i>Programa</span><span><i class="line forecast"></i>Proyección vigente</span><span><i style="width:20px;border-top:3px dotted #744a9b"></i>Emisión comparada</span></div>
 <div id="nextPlot"></div><p id="advance" role="status"></p>
-<section id="modelDetails" hidden><h3>Comparación de los tres modelos · MW</h3><p id="modelNote"></p><p id="modelLegend"></p><div id="modelPlot"></div><details><summary>Consultar valores de hoy y mañana</summary><div class="tableFrame"><table><thead><tr id="modelHeader"></tr></thead><tbody id="modelRows"></tbody></table></div></details></section>
+<section id="modelDetails" hidden><h3>Comparación de modelos · MW</h3><p id="modelNote"></p><p id="modelLegend" class="modelLegend" role="group" aria-label="Curvas a la vista"></p><div id="modelPlot"></div><details><summary>Consultar valores de hoy y mañana</summary><div class="tableFrame"><table><thead><tr id="modelHeader"></tr></thead><tbody id="modelRows"></tbody></table></div></details></section>
 <details><summary>Ver las 24 horas de mañana</summary><div class="tableFrame"><table><thead><tr><th>Hora objetivo (GT)</th><th>Preliminar (MW)</th><th>Programa (MW)</th><th>Ridge (MW)</th><th>Comparación (MW)</th><th>Aviso anticipado</th></tr></thead><tbody id="nextRows"></tbody></table></div></details></section>
 <form id="planForm" class="card" hidden><h2>Registrar el programa de mañana</h2><div class="controls"><label>Versión <input required maxlength="48" id="planVersion" placeholder="V1"></label><label>24 valores en MW, de la Hora 1 · 00:00–01:00 a la Hora 24 · 23:00–24:00 <textarea required id="planValues" rows="2" placeholder="Separados por espacios o comas"></textarea></label><button type="submit">Registrar y recalcular</button></div></form><p id="planFeedback" role="status"></p>
 <p id="status" role="status"></p><footer>Pulso &nbsp; / &nbsp; Hackathon de Product Development <span>Hora de Guatemala · UTC-6</span></footer></main>
@@ -259,6 +340,25 @@ async function downloadForecast() {
 }
 </script><script>"use strict";
 
+// Lecturas de detalle que activa panel.js (F6b). Sin panel.js (copia portátil sin servicio, pruebas con Node) no
+// hay banda, el umbral de la vista es el oficial y no hay modelos ocultos: el tablero queda como siempre.
+// Banda del 80 % (GET /api/modelos/banda): el real esperado va de pronóstico − p90 a pronóstico − p10 del
+// horizonte (lead = horas desde el último cierre de la emisión hasta el final de la hora objetivo).
+function bandOf(scope,lead,v) {
+  const q=window.PULSO_BANDA?.[scope]?.[lead];
+  return q&&Number.isFinite(v)?[v-q.p90,v-q.p10]:null;
+}
+// Umbral de la vista, en %: solo resalta horas en el tablero. La alerta oficial (exceeded, 5 %) no cambia.
+function viewPct() {
+  const v=Number(window.PULSO_UMBRAL);
+  return v>0?v:5;
+}
+function over(real,plan,p) {
+  return Math.abs(real-plan)*100-plan*p>1e-7;
+}
+function hiddenModels() {
+  return window.PULSO_OCULTOS||(window.PULSO_OCULTOS=new Set());
+}
 function availableIssues(day,cutoff) {
   return (day.next_issues||[]).filter(event=>event.cut===cutoff);
 }
@@ -356,12 +456,16 @@ function advanceNotices(pre,adjusted,program) {
 function nextChart(series) {
   const known=series.filter(s=>s.values);
   if(!known.length)return "";
-  const vals=known.flatMap(s=>s.values),low=Math.floor(Math.min(...vals)/100)*100;
+  const vals=known.flatMap(s=>[...s.values,...(s.band||[]).flatMap(b=>b||[])]),low=Math.floor(Math.min(...vals)/100)*100;
   const high=Math.max(low+200,Math.ceil(Math.max(...vals)/100)*100);
   const x=t=>64+964*t/24,y=v=>206-168*(v-low)/(high-low);
   let s='<svg viewBox="0 0 1060 244" role="img" aria-label="Pronósticos horarios y programa para mañana; cada valor al final de su hora (la Hora 1 · 00:00–01:00 en 01:00)">';
   for(let v=low;v<=high;v+=100)s+='<path d="M64 '+y(v)+' H1028" stroke="#dce5df"/><text x="54" y="'+(y(v)+4)+'" text-anchor="end" fill="#496763" font-size="12">'+v+'</text>';
   for(const t of [1,3,6,9,12,15,18,21,24])s+='<text class="tick" x="'+x(t)+'" y="232" text-anchor="middle" fill="#496763" font-size="12">'+hour(t)+'</text>';
+  for(const c of known){
+    const pts=(c.band||[]).map((b,h)=>b&&[x(h+1),y(b[1]),y(b[0])]).filter(Boolean);
+    if(pts.length>1)s+='<path class="band" fill="'+c.color+'" fill-opacity=".14" stroke="none" d="M '+pts.map(p=>p[0]+" "+p[1]).join(" L ")+" L "+pts.slice().reverse().map(p=>p[0]+" "+p[2]).join(" L ")+' Z"><title>Banda del 80 %: entre el percentil 10 y el 90 del error histórico de la Ridge para cada horizonte</title></path>';
+  }
   for(const c of known)s+='<polyline points="'+c.values.map((v,h)=>x(h+1)+','+y(v)).join(" ")+'" fill="none" stroke="'+c.color+'" stroke-width="3" stroke-dasharray="'+(c.dash||'')+'"/>';
   return s+'</svg>';
 }
@@ -387,7 +491,7 @@ function renderNext() {
   byId("nextHeading").textContent="Demanda del "+data.next_date;
   byId("receipt").textContent=plan?"Programa "+plan.version+" · Recibido "+localLabel(plan.received_at)+" GT"+(data.reception_demo?" (hora simulada)":""):"Programa pendiente de recepción";
   byId("medianSource").textContent=pre?"Preliminar: mediana de la demanda real de la misma hora de las cuatro semanas anteriores.":"Falta historia horaria para calcular la mediana de cuatro semanas.";
-  byId("nextPlot").innerHTML=nextChart([{values:pre,color:"#087e77"},{values:plan?.program,color:"#657d91",dash:"6 4"},{values:projection?.every(Number.isFinite)?projection:null,color:"#b95a13"},{values:prior?.every(Number.isFinite)?prior:null,color:"#744a9b",dash:"2 5"}]);
+  byId("nextPlot").innerHTML=nextChart([{values:pre,color:"#087e77"},{values:plan?.program,color:"#657d91",dash:"6 4"},{values:projection?.every(Number.isFinite)?projection:null,color:"#b95a13",band:event.corrected?projection.map((v,h)=>bandOf("manana",24-event.cut+h+1,v)):null},{values:prior?.every(Number.isFinite)?prior:null,color:"#744a9b",dash:"2 5"}]);
   const affected=[];
   byId("nextRows").innerHTML=Array.from({length:24},(_,h)=>{
     const warnings=advanceNotices(pre?.[h],event.corrected?.[h],plan?.program[h]);
@@ -407,16 +511,27 @@ function renderModels(event,plan) {
   const today=data.forecasts[from]?.length===split?data.forecasts[from]:Array(split).fill(null);
   const ridge=[...today,...(event.corrected||Array(24).fill(null))];
   const curves=[ridge,...names.map(name=>event.models[name])];
-  const labels=["Ridge",...names], colors=["#ae521a","#14796d","#6652a2"];
-  byId("modelLegend").textContent=labels.map((n,i)=>n+" ("+["naranja","verde","violeta"][i]+")").join(" · ");
-  byId("modelNote").textContent=plan?"Programa disponible para las dos jornadas. Ridge es la proyección vigente.":"Ridge usa el programa de hoy. Para mañana se utiliza SARIMAX cuando hay historia suficiente y la mediana semanal como respaldo.";
+  const labels=["Ridge",...names], colors=["#ae521a","#14796d","#6652a2","#1f6fb5","#8a6d1c"];
+  // Leyenda con un botón por curva: apagarla la quita de la gráfica (no de la tabla ni del Excel). Los botones se
+  // crean una vez por juego de curvas y luego solo cambia su estado: así el foco del teclado no se pierde al pulsar
+  // uno ni en cada repintado (reproducción, refresco en vivo o cambio de corte).
+  const hidden=hiddenModels(), legend=byId("modelLegend");
+  const texts=labels.map((n,i)=>n+" ("+(["naranja","verde","violeta","azul","ocre"][i]||"gris")+")");
+  if([...legend.children].map(b=>b.textContent).join("\n")!==texts.join("\n"))legend.replaceChildren(...labels.map((n,i)=>{
+    const b=document.createElement("button");
+    b.type="button";b.className="modelToggle";b.textContent=texts[i];b.setAttribute("style","--c:"+(colors[i]||"#506773"));
+    b.onclick=()=>{hidden.has(n)?hidden.delete(n):hidden.add(n);renderNext();};
+    return b;
+  }));
+  [...legend.children].forEach((b,i)=>{b.setAttribute("aria-pressed",String(!hidden.has(labels[i])));b.title=(hidden.has(labels[i])?"Mostrar ":"Ocultar ")+labels[i]+" en la gráfica";});
+  byId("modelNote").textContent=plan?"Programa disponible para las dos jornadas. Ridge es la proyección vigente; los demás modelos se muestran para comparar y no generan avisos.":"Ridge usa el programa de hoy. Para mañana se utiliza SARIMAX cuando hay historia suficiente y la mediana semanal como respaldo.";
   const table=byId("modelRows");
   byId("modelHeader").replaceChildren(...["Hora objetivo (GT)","Programa",...labels].map(v=>{const th=document.createElement("th");th.textContent=v;return th;}));
   table.innerHTML=Array.from({length:count},(_,i)=>{
     const cells=[hourStamp(data.date,from+i),i<split?data.program[from+i]:plan?.program[i-split],...curves.map(c=>c[i])];
     return "<tr>"+cells.map(v=>"<td>"+(typeof v==="number"?fmt(v):v??"—")+"</td>").join("")+"</tr>";
   }).join("");
-  const values=curves.flat().filter(Number.isFinite);
+  const values=curves.filter((_,k)=>!hidden.has(labels[k])).flat().filter(Number.isFinite);
   if(!values.length){byId("modelPlot").innerHTML="";return;}
   const low=Math.floor(Math.min(...values)/100)*100, high=Math.max(low+100,Math.ceil(Math.max(...values)/100)*100);
   // Eje en horas de reloj desde el corte (t = 0) hasta las 24:00 de mañana (t = count); el valor i (hora from+i) va en x(i+1).
@@ -427,9 +542,10 @@ function renderModels(event,plan) {
   svg+='<path d="M'+x(split)+' 26 V200" stroke="#506773" stroke-dasharray="3 3"/><text x="'+(x(split)+4)+'" y="22">Mañana</text>';
   for(let t=0;t<=count;t++)if((from+t)%6===0||t===count)svg+=axis(t);
   curves.forEach((c,k)=>{
+    if(hidden.has(labels[k]))return;
     let path="",connected=false;
     c.forEach((v,i)=>{if(Number.isFinite(v)){path+=(connected?" L":" M")+x(i+1)+" "+y(v);connected=true;}else connected=false;});
-    svg+='<path d="'+path+'" fill="none" stroke="'+colors[k]+'" stroke-width="3"/>';
+    svg+='<path d="'+path+'" fill="none" stroke="'+(colors[k]||"#506773")+'" stroke-width="3"/>';
   });
   byId("modelPlot").innerHTML=svg+"</svg>";
 }
@@ -495,7 +611,9 @@ const dayEnd = () => archiveDay()?knownReadings(data,24,true).length:data.readin
 const shownIssue = proj => proj.cut==null?"":proj.issue?"la emisión de las "+hhmm(proj.issue.issued)+" (corte "+hour(proj.cut)+")":"la emisión del corte "+hour(proj.cut);
 function chart(program, observed, proj, prev) {
   const left=64, right=1028, top=34, bottom=241, issued=proj.values, pending=proj.pending, shown=shownIssue(proj);
-  const all=[...program,...observed,...issued,prev?.actual,prev?.program].filter(Number.isFinite);
+  // Banda del 80 % de la proyección (la activa panel.js; sin ella la gráfica queda igual).
+  const bands=issued.map((v,i)=>bandOf("hoy",cut-proj.cut+i+1,v)), bandText=i=>bands[i]?' · banda 80 %: '+fmt(bands[i][0])+'–'+fmt(bands[i][1])+' MW':'';
+  const all=[...program,...observed,...issued,...bands.flatMap(b=>b||[]),prev?.actual,prev?.program].filter(Number.isFinite);
   if(!all.length){byId("plot").textContent="Pendiente de datos para esta jornada.";return;}
   const step=Math.max(1,Math.ceil((Math.max(...all)-Math.min(...all))/5/50)*50);
   const low=Math.max(0,Math.floor(Math.min(...all)/step)*step);
@@ -518,20 +636,22 @@ function chart(program, observed, proj, prev) {
   // Rótulo de cada punto: la hora del AMM y su intervalo; el índice −1 es la Hora 24 del día anterior.
   const when=h=>h<0?hourLabel(23)+" GT del día anterior":hourLabel(h)+" GT";
   const planName=h=>h>=0?programName(h):data.source!=="amm"?"Programa original":prev?.program_ref==="cierre"?"Programa al cierre":"Programa vigente";
-  function line(values,start,color,dash,label){
+  function line(values,start,color,dash,label,extra){
     if(!values.length)return "";
     let path="",previous=false,dots="";
     values.forEach((v,i)=>{
       if(!Number.isFinite(v)){previous=false;return;}
       path+=(previous?" L":" M")+at(i+start)+" "+y(v);
       previous=true;
-      dots+='<circle cx="'+at(i+start)+'" cy="'+y(v)+'" r="3" fill="'+color+'"><title>'+(typeof label==="function"?label(start+i):label)+' · '+when(start+i)+' · '+fmt(v)+' MW</title></circle>';
+      dots+='<circle cx="'+at(i+start)+'" cy="'+y(v)+'" r="3" fill="'+color+'"><title>'+(typeof label==="function"?label(start+i):label)+' · '+when(start+i)+' · '+fmt(v)+' MW'+(extra?extra(i):'')+'</title></circle>';
     });
     const seg='<path fill="none" stroke="'+color+'" stroke-width="3" stroke-linejoin="round" stroke-dasharray="'+dash+'" d="'+path+'"/>'+dots;
     return seg;
   }
+  const bandPts=bands.map((b,i)=>b&&[at(cut+i),y(b[1]),y(b[0])]).filter(Boolean);
+  if(bandPts.length>1)svg+='<path class="band" fill="#b95a13" fill-opacity=".14" stroke="none" d="M '+bandPts.map(p=>p[0]+" "+p[1]).join(" L ")+" L "+bandPts.slice().reverse().map(p=>p[0]+" "+p[2]).join(" L ")+' Z"><title>Banda del 80 %: entre el percentil 10 y el 90 del error histórico de la Ridge para cada horizonte</title></path>';
   // Real y programa empiezan en 00:00 con la Hora 24 del día anterior (la que nombran las tarjetas en el corte 00:00).
-  svg+=line([prev?.program,...program],-1,"#687d90","6 5",planName)+line([prev?.actual,...observed],-1,"#007e69","","Real")+line(issued,cut,"#b95a13",pending?"2 4":"",pending?"Última emisión válida"+(proj.cut==null?"":" ("+(proj.issue?hhmm(proj.issue.issued)+", ":"")+"corte "+hour(proj.cut)+")"):"Pronóstico");
+  svg+=line([prev?.program,...program],-1,"#687d90","6 5",planName)+line([prev?.actual,...observed],-1,"#007e69","","Real")+line(issued,cut,"#b95a13",pending?"2 4":"",pending?"Última emisión válida"+(proj.cut==null?"":" ("+(proj.issue?hhmm(proj.issue.issued)+", ":"")+"corte "+hour(proj.cut)+")"):"Pronóstico",bandText);
   byId("plot").innerHTML=svg+"</svg>";
   // Leyenda: con la proyección pendiente, la curva naranja es la última emisión válida (su corte), no la del corte.
   byId("forecastKey").replaceChildren(elem("i","line forecast"),pending&&shown?"Última emisión válida (corte "+hour(proj.cut)+")":"Proyección del corte");
@@ -569,6 +689,16 @@ function renderAlerts(readings,proj,amm){
   group(hasClose?"Horas sin cierre · frente al programa vigente":"Desvíos sin estado de cierre",open.reverse(),"open");
   group("Aviso anticipado · emisión "+(proj.cut==null?"":issueStamp(proj))+(proj.pending?" (última válida)":""),ahead,"ahead");
   if(!out.length)out.push(elem("p",null,amm&&!readings.some(r=>Number.isFinite(r?.actual)&&r.program>0)&&!proj.values.length?"Pendiente de cierres publicados.":"Sin desviaciones mayores al 5 % en las horas cerradas ni avisos anticipados para las horas siguientes."));
+  // Umbral de la vista (panel.js): qué horas se marcarían con otro porcentaje. No envía ni cambia ninguna alerta.
+  const p=viewPct();
+  if(p!==5){
+    const view=[];
+    readings.forEach(r=>{if(r&&Number.isFinite(r.actual)&&r.program>0&&over(r.actual,r.program,p))view.push([hourLabel(r.hour)+" · real "+deviation(r).text,"Real "+fmt(r.actual)+" MW · Programa "+fmt(r.program)+" MW"]);});
+    view.reverse();
+    proj.values.forEach((v,i)=>{const h=cut+i, plan=data.program[h];if(Number.isFinite(v)&&plan>0&&over(v,plan,p))view.push([hourLabel(h)+" · pronóstico "+pctText(v,plan)+" %","Pronóstico "+fmt(v)+" MW · "+programName(h)+" "+fmt(plan)+" MW"]);});
+    group("Vista con umbral de ±"+p+" % · la alerta oficial sigue en 5 %",view,"view");
+    if(!view.length)out.push(elem("p","alertGroup","Vista con umbral de ±"+p+" %: ninguna hora lo supera"));
+  }
   byId("alerts").replaceChildren(...out);
 }
 function render(){
@@ -606,7 +736,8 @@ function render(){
   byId("planSub").textContent=hourRef+(file?" · "+file:"")+(c?.revisado&&c.vigente?" · vigente ahora "+fmt(c.vigente.local)+" MW"+(c.vigente.archivo&&c.vigente.archivo!==c.archivo?" ("+c.vigente.archivo+")":""):"");
   if(amm&&!Number.isFinite(last.actual))byId("actualSub").textContent="DEM SNI pendiente de publicación.";
   byId("alertHeading").textContent=amm?"Alertas y avisos frente al programa":"Avisos de desviación";
-  byId("predSub").textContent=cut===24?"Jornada cerrada":"Para la "+hourLabel(cut)+" GT"+(proj.cut==null?" · proyección pendiente; sin emisión válida anterior en esta jornada":proj.pending?" · proyección pendiente; última emisión válida "+issueStamp(proj)+" (corte "+hour(proj.cut)+")":amm&&proj.issue?" · emisión "+localLabel(proj.issue.issued).slice(11)+" GT":"");
+  const nextBand=future.length?bandOf("hoy",cut-proj.cut+1,future[0]):null;
+  byId("predSub").textContent=cut===24?"Jornada cerrada":"Para la "+hourLabel(cut)+" GT"+(proj.cut==null?" · proyección pendiente; sin emisión válida anterior en esta jornada":proj.pending?" · proyección pendiente; última emisión válida "+issueStamp(proj)+" (corte "+hour(proj.cut)+")":amm&&proj.issue?" · emisión "+localLabel(proj.issue.issued).slice(11)+" GT":"")+(cut<24&&nextBand?" · banda 80 %: "+fmt(nextBand[0])+"–"+fmt(nextBand[1])+" MW":"");
   byId("dev").textContent=dev?dev.text:"—";
   byId("dev").className=dev?.alert?(dev.closed||!amm?"warn":"warnOpen"):"";
   if(dev?.alert&&amm&&!dev.closed)byId("devSub").textContent+=" · supera 5 %, sin alerta enviada";
@@ -625,9 +756,11 @@ function render(){
     const ref=!amm?"Original":ch?["Al cierre",ch.archivo,ch.version!=null?"v"+ch.version:"",d?(d.alert?"alerta observada":"sin alerta"):""].filter(Boolean).join(" · "):d&&data.cierres!=null?"Vigente · sin cierre":"Vigente";
     const cells=[hourStamp(data.date,h),fmt(v),ref,horizonValue!=null?fmt(horizonValue):"—",r?fmt(r.actual):"—",issued!=null?fmt(issued):"—",d?d.text:"—",r && Number.isFinite(r.actual) && issued!=null?fmt(Math.abs(r.actual-issued)):"—"];
     const tr=elem("tr");
-    tr.append(...cells.map((t,i)=>elem("td",i===6&&d?.alert?(d.closed||!amm?"warn":"warnOpen"):null,t)));
+    const marked=viewPct()!==5&&r&&Number.isFinite(r.actual)&&r.program>0&&over(r.actual,r.program,viewPct());
+    tr.append(...cells.map((t,i)=>elem("td",i===6&&d?.alert?(d.closed||!amm?"warn":"warnOpen"):i===6&&marked?"viewMark":null,t)));
     return tr;
   }));
+  document.dispatchEvent(new CustomEvent("pulso-render"));
 }
 function stop(){clearInterval(timer);timer=null;byId("play").textContent="▶ Reproducir";}
 function selectCut(n){stop();cut=Number(n);render();}
@@ -735,13 +868,24 @@ async function listDays(){
   byId("source").value=activeSource;
   byId("sourceLabel").hidden=false;
 }
+// Modelos en uso (GET /api/modelos): el oficial, los comparadores a la vista y los retadores en sombra.
+async function showModels(){
+  if(location.protocol==="file:")return;
+  const m=await getJson("/api/modelos");
+  if(!m?.oficial)return;
+  const named=n=>m.seleccion?.versions?.[n]?n+" v"+m.seleccion.versions[n]:n;
+  const list=a=>a.length>1?a.slice(0,-1).join(", ")+" y "+a.at(-1):a.join("");
+  byId("modelStatus").textContent="Modelo en uso: "+named(m.oficial)+" · "+(m.origen==="MLflow"?"registro MLflow, alias operativo":m.origen)
+    +(m.comparadores?.length?" · Comparadores: "+list(m.comparadores.map(named)):"")
+    +(m.retadores?.length?" · En sombra, sin mostrarse: "+list(m.retadores):"");
+}
 byId("exportXlsx").onclick=downloadForecast;
 byId("edition").onchange=()=>{previousChoice="";renderNext();};
 byId("compareIssue").onchange=e=>{previousChoice=e.target.value;renderNext();};
 byId("planForm").onsubmit=submitNext;
 byId("liveRefresh").onclick=()=>refreshLive(true);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&activeSource==="live"&&!byId("panel").hidden)refreshLive(true);});
-refreshLive(true);listDays();
+refreshLive(true);listDays();showModels();
 setInterval(async()=>{if(activeSource==="live"){if(!byId("panel").hidden)await refreshLive();return;}if(activeSource==="demo"||archiveDay())return;try{await refresh(activeSource);}catch{byId("status").textContent="Conexión interrumpida. Se muestra la última lectura recibida.";}},15000);
 </script><script>(() => {
   "use strict";
@@ -1575,5 +1719,439 @@ setInterval(async()=>{if(activeSource==="live"){if(!byId("panel").hidden)await r
   }
   count();
   if(location.hash==="#asistente")show();
+})();
+</script><script>"use strict";
+// Lecturas de detalle del Pronóstico (F6b). Todo es de solo lectura: nada de aquí cambia la curva oficial, los
+// cierres, las alertas ni los reportes. Usa lo que app.js y next.js ya exponen (data, cut, render, hourLabel…) y
+// tres rutas del servicio: /api/modelos/banda, /api/modelos/desempeno y /api/desvios/mapa. La franja de estado
+// suma /api/amm/estado y /api/modelos/deriva. En la copia portátil (file:) no hay servicio: quedan el umbral de la
+// vista y los botones de las curvas, que no lo necesitan. El texto del servidor entra con textContent.
+(()=>{
+  const el=id=>document.getElementById(id);
+  const portable=location.protocol==="file:";
+  const SVG="http://www.w3.org/2000/svg";
+  const node=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;};
+  const shape=(tag,attrs)=>{const e=document.createElementNS(SVG,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);return e;};
+  const num=(n,d=1,fixed=false)=>Number.isFinite(n)?n.toLocaleString("es-GT",{maximumFractionDigits:d,minimumFractionDigits:fixed?d:0}):"—";
+  const signedNum=(n,d=1)=>Number.isFinite(n)?(n>0?"+":n<0?"−":"")+num(Math.abs(n),d,true):"—";
+  const clock=stamp=>String(stamp||"").slice(11,16);
+  // Mejor valor de una columna: «mejor» lo define cada métrica con score (menor es mejor). Marca los empates; sin al menos dos valores, o si todos empatan, no marca nada.
+  const bestOf=(values,score)=>{const s=values.map(v=>Number.isFinite(v)?Math.round(score(v)*100)/100:NaN), f=s.filter(Number.isFinite), m=Math.min(...f);return new Set(f.length<2||f.every(x=>x===m)?[]:s.flatMap((x,i)=>x===m?[i]:[]));};
+  const pill=(text,why)=>{const s=node("span","bestPill",text);s.title=why;s.append(node("span","srOnly"," (mejor)"));return s;};
+  async function getData(url){
+    try{const r=await fetch(url,{cache:"no-store",signal:AbortSignal.timeout(30000)});return r.ok?await r.json():null;}catch{return null;}
+  }
+
+  // ---- 5 · Umbral de la vista: resalta horas con otro porcentaje; la alerta oficial sigue en 5 %
+  el("viewThreshold").onchange=e=>{window.PULSO_UMBRAL=Number(e.target.value);render();drawHeat();};
+
+  // ---- 2 · Banda de incertidumbre del pronóstico oficial
+  let band=null;
+  function applyBand(){
+    window.PULSO_BANDA=band&&el("bandToggle").checked?band:null;
+    el("bandKey").hidden=!window.PULSO_BANDA;
+    render();
+  }
+  async function loadBand(){
+    const b=await getData("/api/modelos/banda");
+    if(!b?.disponible||!b.hoy)return;
+    band=b;
+    const pct=v=>Number.isFinite(v)?Math.round(v*100)+" %":"—", c=b.cobertura_prueba||{};
+    el("bandCaption").textContent="Banda del 80 %: entre los percentiles 10 y 90 del error de "+b.modelo+" para cada horizonte, calibrada con la validación ("+b.calibracion.desde+" a "+b.calibracion.hasta_exclusivo+", sin incluir este último día). En la prueba de noviembre contuvo el "+pct(c.hoy?.cobertura)+" de los reales de hoy y el "+pct(c.manana?.cobertura)+" de los de mañana con programa. Describe el error histórico; no es un intervalo garantizado.";
+    el("bandLabel").hidden=el("bandCaption").hidden=false;
+    applyBand();
+  }
+  el("bandToggle").onchange=applyBand;
+
+  // ---- 7 · Preguntar al asistente por una hora: llena la pregunta y abre la pestaña; no la envía
+  function fillAsk(){
+    const hours=(data.readings||[]).map((r,h)=>Number.isFinite(r?.actual)?h:null).filter(h=>h!=null);
+    const box=el("askBox");
+    box.hidden=portable||data.source!=="amm"||!hours.length;
+    if(box.hidden)return;
+    const sel=el("askHour"), key=data.date+":"+hours.join(",");
+    if(sel.dataset.key===key)return;
+    const keep=sel.dataset.key?.startsWith(data.date+":")?sel.value:"";
+    sel.replaceChildren(...hours.map(h=>new Option(hourLabel(h),String(h))));
+    sel.dataset.key=key;
+    sel.value=hours.includes(Number(keep))&&keep!==""?keep:String(hours.at(-1));
+  }
+  el("askButton").onclick=()=>{
+    const h=Number(el("askHour").value), q=el("aiQuestion");
+    q.value="¿Cuál fue la demanda real y cuánto se desvió frente al programa en la hora "+(h+1)+" del "+data.date+"?";
+    q.dispatchEvent(new Event("input",{bubbles:true}));
+    el("tabAssistant").click();
+    q.focus();
+  };
+  // Un punto de la gráfica de hoy elige su hora en el selector («… · Hora 10 · 09:00–10:00 GT · …»).
+  el("plot").addEventListener("click",e=>{
+    const text=e.target.closest?.("circle")?.querySelector("title")?.textContent||"", m=/ · Hora (\d+) · /.exec(text);
+    if(!m||text.includes("día anterior"))return;
+    const sel=el("askHour"), v=String(Number(m[1])-1);
+    if([...sel.options].some(o=>o.value===v))sel.value=v;
+  });
+
+  // ---- 8 · Franja de estado del sistema (solo en la jornada de hoy con el servicio conectado)
+  let recovery=null, drift=null, healthAt=0;
+  function chip(title,value,detail,warn){
+    const c=node("div","healthChip"+(warn?" warn":""));
+    c.append(node("small",null,title),node("b",null,value));
+    if(detail)c.append(node("span",null,detail));
+    return c;
+  }
+  function drawHealth(){
+    const box=el("health"), live=activeSource==="live"&&data.source==="amm"&&data.connection==="connected";
+    if(portable||!live){box.hidden=true;return;}
+    const keys=Object.keys(data.cierres||{}).map(Number).sort((a,b)=>a-b), c=keys.length?data.cierres[keys.at(-1)]:null;
+    const chips=[chip("Último cierre",c?hourLabel(c.hora):"Sin cierres hoy",
+      c?"Congelado "+clock(c.congelado)+" GT · "+(c.reportado?"reporte "+clock(c.reporte_creado)+" GT":"reporte pendiente"):"El cierre de cada hora llega unos minutos después de que termina",c&&!c.reportado)];
+    chips.push(chip("Programa de hoy",data.today_version||"Pendiente",
+      c?"Al cierre: "+[c.archivo,c.version!=null?"v"+c.version:""].filter(Boolean).join(" · ")+(c.revisado?" · el AMM lo revisó después":""):"",!data.today_version));
+    if(recovery)chips.push(chip("Recuperación del AMM",recovery.activo?"Activa":"Detenida",
+      Object.entries(recovery.resumen||{}).map(([k,n])=>k+": "+n).join(" · ")+(recovery.consultado?" · consultado "+clock(recovery.consultado)+" GT":""),!recovery.activo));
+    if(drift?.ventana){
+      const done=drift.resumen?.dias_completos??0, total=drift.ventana.dias;
+      chips.push(chip("Deriva del pronóstico · informativo",drift.alarma?"Con aviso":"Sin aviso",
+        done+" de "+total+" días completos"+(drift.alarma&&drift.motivos?.length?" · "+drift.motivos[0]:done<total?" · solo se evalúa con la ventana completa":""),drift.alarma));
+    }
+    box.replaceChildren(...chips);box.hidden=false;
+  }
+  async function loadHealth(){
+    if(portable||Date.now()-healthAt<60000)return;
+    healthAt=Date.now();
+    [recovery,drift]=await Promise.all([getData("/api/amm/estado"),getData("/api/modelos/deriva")]);
+    drawHealth();
+  }
+
+  // ---- 1 · Desempeño en vivo de los modelos frente a la curva oficial
+  let perfAt=0;
+  function criterionBox(m,minDays,minCuts){
+    const k=m.criterio, box=node("div","perfCriterion");
+    box.append(node("h3",null,"Criterio para proponer a "+m.nombre+" como curva oficial"));
+    const bar=document.createElement("progress");
+    bar.max=k.minimo_jornadas||minDays;bar.value=Math.min(k.jornadas_completas,bar.max);
+    bar.setAttribute("aria-label","Jornadas completas en vivo");
+    box.append(bar,node("p",null,k.jornadas_completas+" de "+(k.minimo_jornadas||minDays)+" jornadas completas en vivo (una jornada cuenta con "+(k.minimo_cortes_por_jornada||minCuts)+" cortes o más)."));
+    const list=node("ul"), p=k.dm_p_unilateral_hoy, dif=k.diferencia_mw?.hoy, worse=k.escenarios_peores_por_mas_de_1_mw||[];
+    list.append(node("li",null,"Menos error que la oficial en «resto de hoy» con p < "+k.alfa+": "+(p==null?"todavía no hay jornadas suficientes para la prueba.":"diferencia "+signedNum(dif,2)+" MW, p = "+num(p,4)+".")));
+    list.append(node("li",null,"Ningún escenario peor por más de 1 MW: "+(k.jornadas_completas?(worse.length?"no se cumple.":"se cumple."):"sin jornadas completas todavía.")));
+    box.append(list,node("p","perfVerdict"+(k.cumple?" ok":""),k.cumple?"Cumple el criterio: ya se puede proponer al equipo. La promoción la decide una persona.":"Aún no cumple: sigue como "+m.papel+"."));
+    return box;
+  }
+  async function loadPerf(force){
+    if(portable||(!force&&Date.now()-perfAt<300000))return;
+    perfAt=Date.now();
+    const d=await getData("/api/modelos/desempeno");
+    if(!d?.modelos?.length)return;
+    const scopes=Object.entries(d.escenarios||{}), days=d.jornadas_en_vivo||[];
+    el("perfNote").textContent=(days.length?days.length+(days.length>1?" jornadas en vivo, del "+days[0]+" al "+days.at(-1):" jornada en vivo, "+days[0]):"Todavía no hay jornadas en vivo")
+      +". Cada modelo se mide contra "+d.oficial+" (la curva oficial) en las mismas horas ya cerradas. Una diferencia negativa es menos error que la oficial. Es evidencia para decidir: nada se promueve solo.";
+    el("perfHeader").replaceChildren(...["Modelo","Papel",...scopes.map(s=>s[1])].map(t=>node("th",null,t)));
+    // Por escenario gana la diferencia más baja. La oficial entra como referencia (0): si ningún modelo la mejora, la píldora es suya.
+    const why="Menor error del escenario frente a la curva oficial, en las mismas horas cerradas";
+    const best=Object.fromEntries(scopes.map(([key])=>{
+      const diffs=d.modelos.map(m=>m.acumulado?.[key]?.n?m.acumulado[key].diferencia_mw:NaN);
+      return [key,bestOf([diffs.some(Number.isFinite)?0:NaN,...diffs],v=>v)];
+    }));
+    const official=node("tr");
+    official.append(node("td",null,d.oficial),node("td",null,"curva oficial"));
+    for(const [key] of scopes){
+      const td=node("td"), b=node("b"), measured=d.modelos.some(m=>m.acumulado?.[key]?.n), wins=best[key].has(0);
+      if(!measured)td.textContent="Sin horas cerradas";
+      else{
+        wins?b.append(pill("Referencia",why)):b.textContent="Referencia";
+        td.append(b,node("small",null,wins?"Ningún modelo tuvo menos error":"Cada modelo se mide contra ella"));
+      }
+      official.append(td);
+    }
+    el("perfRows").replaceChildren(official,...d.modelos.map((m,i)=>{
+      const tr=node("tr");
+      tr.append(node("td",null,m.nombre),node("td",null,m.papel));
+      for(const [key] of scopes){
+        const a=m.acumulado?.[key], td=node("td");
+        if(!a?.n)td.textContent="Sin horas cerradas";
+        else{
+          const b=node("b"), text=signedNum(a.diferencia_mw,2)+" MW";
+          best[key].has(i+1)?b.append(pill(text,why)):b.textContent=text;
+          td.className=a.diferencia_mw<0?"perfBetter":a.diferencia_mw>0?"perfWorse":"";
+          td.append(b,node("small",null,"MAE "+num(a.mae_modelo_mw,2,true)+" frente a "+num(a.mae_oficial_mw,2,true)+" MW · "+a.n+" pares"));
+        }
+        tr.append(td);
+      }
+      return tr;
+    }));
+    el("perfCriteria").replaceChildren(...d.modelos.filter(m=>m.criterio).map(m=>criterionBox(m,d.minimo_jornadas,d.minimo_cortes_por_jornada)));
+    el("performance").hidden=false;
+  }
+
+  // ---- 3 · Mapa de calor día × hora del desvío real frente al programa
+  // Escala divergente por tramos: azul = real por debajo del programa, rojo = por encima, gris = casi sin desvío.
+  const EDGES=[1,3,5,8], NEUTRAL="#efefef";
+  const BELOW=["#cfe0f1","#9cc0e3","#5f97cf","#2a6aae"], ABOVE=["#f6d3cb","#eda594","#dc6f5a","#b93a2a"];
+  const tone=v=>{const a=Math.abs(v), i=EDGES.findLastIndex(e=>a>=e);return i<0?NEUTRAL:(v<0?BELOW:ABOVE)[i];};
+  let heat=null, heatAt=0;
+  function drawLegend(){
+    const names=["menos de 1 %","1 a 3 %","3 a 5 %","5 a 8 %","más de 8 %"], box=el("heatLegend"), item=(color,text)=>{
+      const s=node("span");const i=node("i");i.setAttribute("style","background:"+color);s.append(i,text);return s;};
+    box.replaceChildren(node("b",null,"Real por debajo del programa"),...BELOW.slice().reverse().map((c,i)=>item(c,names[4-i])),item(NEUTRAL,names[0]),
+      ...ABOVE.map((c,i)=>item(c,names[i+1])),node("b",null,"Real por encima"),
+      (()=>{const s=node("span");s.append(node("i","heatMark"),"supera el umbral de la vista (±"+viewPct()+" %)");return s;})());
+  }
+  function drawHeat(){
+    if(!heat?.dias?.length)return;
+    const days=heat.dias.slice().reverse(), p=viewPct();
+    const left=118, right=64, top=22, w=(1060-left-right)/24, rowH=20, gap=2, bodyH=days.length*rowH, height=top+bodyH+10+rowH+8;
+    const svg=shape("svg",{viewBox:"0 0 1060 "+height,role:"img","aria-label":"Desvío real frente al programa por día y hora, del "+heat.desde+" al "+heat.hasta+". Los valores por hora están en la tabla de abajo."});
+    for(let h=0;h<24;h++)svg.append(Object.assign(shape("text",{x:left+w*(h+.5),y:14,"text-anchor":"middle","font-size":11,fill:"#55716e"}),{textContent:String(h+1)}));
+    const sums=Array.from({length:24},()=>({n:0,sum:0,abs:0,over:0}));
+    days.forEach((d,i)=>{
+      const y=top+i*rowH, label=shape("text",{x:left-8,y:y+rowH/2+4,"text-anchor":"end","font-size":11,fill:"#142e39"});
+      label.textContent=d.dia_semana.slice(0,3)+" "+d.dia.slice(8)+"/"+d.dia.slice(5,7);
+      svg.append(label,Object.assign(shape("text",{x:1060-right+8,y:y+rowH/2+4,"font-size":10,fill:"#55716e"}),{textContent:d.fuente}));
+      for(let h=0;h<24;h++){
+        const v=d.desvio_pct[h], x=left+w*h;
+        if(!Number.isFinite(v)){svg.append(shape("rect",{x:x+gap/2,y:y+gap/2,width:w-gap,height:rowH-gap,rx:2,fill:"none",stroke:"#dce5df","stroke-dasharray":"2 3"}));continue;}
+        const s=sums[h], marked=over(d.real[h],d.programa[h],p);
+        s.n++;s.sum+=v;s.abs+=Math.abs(v);s.over+=marked?1:0;
+        const cell=shape("rect",{class:"heatCell",x:x+gap/2,y:y+gap/2,width:w-gap,height:rowH-gap,rx:2,fill:tone(v)});
+        if(marked){cell.setAttribute("stroke","#142e39");cell.setAttribute("stroke-width","1.5");}
+        const tip=shape("title",{});
+        tip.textContent=d.dia+" · "+hourLabel(h)+" GT · "+signedNum(v,2)+" % · real "+num(d.real[h])+" MW · programa "+num(d.programa[h])+" MW · "+(d.cerrada[h]?"programa al cierre"+(d.alerta[h]?" · alerta oficial":""):"histórico");
+        cell.append(tip);svg.append(cell);
+      }
+    });
+    const y=top+bodyH+10;
+    svg.append(Object.assign(shape("text",{x:left-8,y:y+rowH/2+4,"text-anchor":"end","font-size":11,"font-weight":650,fill:"#142e39"}),{textContent:"Media"}));
+    sums.forEach((s,h)=>{
+      if(!s.n)return;
+      const mean=s.sum/s.n, cell=shape("rect",{class:"heatCell",x:left+w*h+gap/2,y:y+gap/2,width:w-gap,height:rowH-gap,rx:2,fill:tone(mean)}), tip=shape("title",{});
+      tip.textContent="Media de "+s.n+" días · "+hourLabel(h)+" GT · "+signedNum(mean,2)+" %";
+      cell.append(tip);svg.append(cell);
+    });
+    el("heatPlot").replaceChildren(svg);
+    // Mejor hora de cada columna: desvío medio más cercano a cero, desvío absoluto medio más bajo y menos horas sobre el umbral.
+    const col=f=>sums.map(s=>s.n?f(s):NaN);
+    const marks=[[bestOf(col(s=>s.sum/s.n),Math.abs),"Desvío medio más cercano a cero"],[bestOf(col(s=>s.abs/s.n),v=>v),"Desvío absoluto medio más bajo"],[bestOf(col(s=>s.over),v=>v),"Menos horas sobre el umbral de la vista"]];
+    el("heatRows").replaceChildren(...sums.map((s,h)=>{
+      const tr=node("tr"), texts=[s.n?signedNum(s.sum/s.n,2)+" %":"—",s.n?num(s.abs/s.n,2,true)+" %":"—",s.n?String(s.over):"—"];
+      tr.append(node("td",null,hourLabel(h)),...texts.map((t,k)=>{const td=node("td");marks[k][0].has(h)?td.append(pill(t,marks[k][1])):td.textContent=t;return td;}),node("td",null,String(s.n)));
+      return tr;
+    }));
+    el("heatNote").textContent="Del "+heat.desde+" al "+heat.hasta+", con el día más reciente arriba. Cada celda es el desvío de la demanda real frente al programa en esa hora; las columnas son las horas del AMM (1 a 24).";
+    el("heatCaption").textContent=heat.nota||"";
+    drawLegend();
+    el("heatmap").hidden=false;
+  }
+  async function loadHeat(force){
+    if(portable||(!force&&Date.now()-heatAt<300000))return;
+    heatAt=Date.now();
+    const d=await getData("/api/desvios/mapa?dias="+encodeURIComponent(el("heatDays").value));
+    if(d?.dias){heat=d;drawHeat();}
+  }
+  el("heatDays").onchange=()=>loadHeat(true);
+
+  // app.js avisa cada vez que repinta; al conectar con el servicio se refrescan las lecturas que cambian con cada cierre.
+  document.addEventListener("pulso-render",()=>{fillAsk();drawHealth();});
+  document.addEventListener("pulso-live-connected",()=>{loadHealth();loadPerf();loadHeat();});
+  fillAsk();drawHealth();
+  if(!portable){loadBand();loadHealth();loadPerf(true);loadHeat(true);}
+})();
+</script><script>"use strict";
+// Demo guiada (F6c): un recorrido por las partes principales del tablero para quien no conoce el tema.
+// Resalta una zona de la pantalla, la explica en una tarjeta y avanza con las flechas ← → (o RePág/AvPág, que es
+// lo que envía un puntero de presentación). Solo lee la página: cambia de pestaña pulsando los mismos botones
+// que el usuario y, al salir, lo deja donde estaba. Se inicia con «Demo guiada» en el encabezado, o al abrir el
+// tablero con ?demo en la dirección. El texto de cada paso está en PASOS; **así** se marca un término en negrita.
+(()=>{
+  const PASOS=[
+    {tema:"El problema",titulo:"Qué es Pulso de Carga",pestana:"tabForecast",objetivos:[],texto:[
+      "Guatemala consume electricidad todo el tiempo, y esa **demanda** cambia de una hora a otra. Se mide en megavatios (**MW**): en un día normal va de unos 1,300 MW de madrugada a más de 2,300 MW al anochecer.",
+      "El **AMM** (Administrador del Mercado Mayorista) publica cada día un **programa**: cuánta demanda espera en cada hora. Con ese plan se decide qué plantas van a generar.",
+      "La realidad nunca calza exacto. Pulso sigue la demanda hora por hora, la compara con el programa, pronostica las horas que faltan y avisa cuando la diferencia es grande."]},
+    {tema:"Cómo se mira",titulo:"La jornada y el corte",pestana:"tabForecast",objetivos:["#panel .intro"],texto:[
+      "Una **jornada** es un día completo, de la Hora 1 (00:00–01:00) a la Hora 24 (23:00–24:00). «Hoy · AMM» lee los datos reales del AMM; también se pueden abrir jornadas pasadas o una demostración que reproduce un día.",
+      "El **corte** es el momento desde el que se mira. La pantalla muestra solo lo que se sabía a esa hora y pronostica lo demás. Moverlo hacia atrás permite revisar qué se esperaba y qué pasó después.",
+      "Bajo el título se lee qué modelo produce la curva oficial y cuáles solo se comparan."]},
+    {tema:"Lo último que pasó",titulo:"Las cifras de la última hora",pestana:"tabForecast",objetivos:["#health",".kpis"],texto:[
+      "Una hora se **cierra** unos minutos después de terminar, cuando el AMM publica su medición. Pulso guarda esa cifra y ya no la cambia: es la misma que sale en el reporte.",
+      "Las cuatro tarjetas resumen la última hora cerrada: la **demanda real**, lo que decía el **programa**, el **pronóstico** de la hora siguiente y la **desviación**, que es cuánto se alejó lo real del programa, en porcentaje.",
+      "En la jornada de hoy, la franja de arriba dice si los datos están al día: el último cierre, el archivo del programa y el estado de la descarga del AMM."]},
+    {tema:"El pronóstico",titulo:"La demanda de hoy",pestana:"tabForecast",objetivos:["#panel section.chart .sectionHead","#plot"],texto:[
+      "La línea verde es la demanda **real** de las horas ya cerradas. La gris punteada es el **programa** del AMM.",
+      "La naranja es la **proyección**: lo que Pulso espera desde el corte hasta la medianoche. Se recalcula cada hora con el último dato real y el clima.",
+      "La franja clara es la **banda del 80 %**: según el historial, unas 8 de cada 10 veces la demanda real cae dentro. Se ensancha con las horas, porque pronosticar más lejos es más incierto."]},
+    {tema:"La regla del producto",titulo:"Alertas de desviación",pestana:"tabForecast",objetivos:["#panel .details section:last-child"],texto:[
+      "Si la demanda real se aleja **más de 5 %** del programa en una hora cerrada, hay **alerta**.",
+      "Cada hora, aunque nadie tenga el tablero abierto, el sistema cierra la hora, arma un **reporte** y lo envía por WhatsApp si el envío está activado. También da un **aviso anticipado** cuando el pronóstico de las horas siguientes apunta a un desvío grande.",
+      "El **umbral de la vista** permite resaltar aquí desvíos de 3 a 10 % para explorar. No cambia la alerta oficial ni los reportes."]},
+    {tema:"Los modelos",titulo:"Cuál se equivoca menos",pestana:"tabForecast",objetivos:["#performance .sectionHead","#performance .tableFrame"],respaldo:["#modelStatus"],texto:[
+      "Un **modelo** es una fórmula que aprendió del historial cómo se comporta la demanda. Pulso calcula varios en cada emisión: **Ridge** da la curva oficial; SARIMAX y LightGBM se muestran para comparar (en la jornada de hoy, también ElasticNet), y Ridge v2 se evalúa sin mostrarse.",
+      "La tabla mide el error de cada uno en las horas ya cerradas. El **MAE** es el error promedio en MW; una diferencia negativa significa menos error que la curva oficial. La píldora marca el mejor de cada columna.",
+      "Ningún modelo se promueve solo: debe ganar durante 14 jornadas completas con respaldo estadístico, y la decisión la toma una persona."]},
+    {tema:"Patrones",titulo:"Dónde se repite el desvío",pestana:"tabForecast",objetivos:["#heatmap"],texto:[
+      "Cada cuadro es una hora de un día. **Rojo**: la demanda real quedó por encima del programa. **Azul**: quedó por debajo. Gris: casi igual. Cuanto más intenso el color, mayor el desvío.",
+      "Sirve para ver lo que una sola jornada no muestra: horas que suelen quedar cortas, días atípicos o semanas enteras con el mismo sesgo.",
+      "Los cuadros con borde oscuro superan el umbral elegido. La tabla desplegable resume cada hora."]},
+    {tema:"Lo que viene",titulo:"Mañana y la comparación de modelos",pestana:"tabForecast",objetivos:["#tomorrow"],texto:[
+      "Pulso también pronostica **mañana**. Mientras el AMM no publica el programa del día siguiente, muestra una proyección **preliminar** basada en las semanas anteriores.",
+      "Cuando el programa llega, la curva oficial lo corrige y se recalcula sola. Si el pronóstico se aleja del programa, aparece un aviso anticipado.",
+      "Más abajo, «Comparación de modelos» dibuja las curvas de todos los modelos. Los botones de la leyenda ocultan o muestran cada una."]},
+    {tema:"Pestaña Operación",titulo:"Cómo se cubre la demanda",pestana:"tabOperation",objetivos:["#opCards","#operacion .opPlots"],respaldo:["#operacion .intro"],texto:[
+      "Esta pestaña muestra con qué se genera la electricidad de cada hora: el **mix** por tecnología (hidroeléctrica, solar, térmica y otras) y los intercambios con los países vecinos.",
+      "Más abajo, la **lista de mérito** ordena las plantas de la más barata a la más cara. La última que hace falta encender es la **UMD** (última máquina despachada), y su costo sirve de referencia para el precio de la energía en esa hora.",
+      "El operador marca la UMD en esa lista; queda guardada en el cierre y en el reporte de la hora."]},
+    {tema:"Pestaña Asistente",titulo:"Preguntar en español",pestana:"tabAssistant",objetivos:["#aiForm"],respaldo:["#asistente .aiIntro"],texto:[
+      "Aquí se pregunta en lenguaje natural, por ejemplo «¿cuál fue la demanda de la última hora cerrada?». Un **modelo de lenguaje** redacta la respuesta con los datos del servicio y cita su fuente.",
+      "Usa las mismas cifras del tablero y del reporte. Es de solo lectura: no cambia ningún dato.",
+      "Si el modelo principal falla, responde uno alterno; si fallan los dos, una plantilla con los mismos datos. El tablero y los reportes siguen funcionando sin él.",
+      "Fin del recorrido: la flecha → o «Terminar» lo cierran. Se puede repetir en cualquier momento con «Demo guiada»."]},
+  ];
+  window.PULSO_GUIA={pasos:PASOS,abrir,cerrar};
+
+  let ui=null, paso=0, antes=null, abierta=false, pendiente=0, mostrado=0;
+  const $=s=>document.querySelector(s);
+  // A la vista y con tamaño: un párrafo vacío (por ejemplo #modelStatus sin servicio) mide 0 de alto y no se resalta.
+  const visible=e=>{if(!e)return false;const r=e.getBoundingClientRect();return r.width>0&&r.height>0;};
+  const mk=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;};
+  const calm=()=>window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  function parrafo(text){
+    const p=mk("p");
+    text.split("**").forEach((t,i)=>{if(t)p.append(i%2?mk("b",null,t):t);});
+    return p;
+  }
+
+  function build(){
+    const veil=mk("div","tourVeil"), spot=mk("div","tourSpot"), card=mk("section","tourCard");
+    card.setAttribute("role","dialog");card.setAttribute("aria-modal","true");card.setAttribute("aria-labelledby","tourTitle");card.tabIndex=-1;
+    const head=mk("div","tourHead"), count=mk("span","tourCount"), exit=mk("button","tourExit","Salir ✕");
+    const title=mk("h2");title.id="tourTitle";
+    const body=mk("div","tourBody");body.setAttribute("aria-live","polite");
+    const note=mk("p","tourNote","Esta parte no está a la vista ahora: aparece con el servicio conectado y datos de la jornada.");
+    const dots=mk("div","tourDots"), foot=mk("div","tourFoot"), prev=mk("button","secondary","← Anterior"), next=mk("button");
+    const hint=mk("small","tourHint","Flechas ← → para avanzar · Esc para salir");
+    exit.type=prev.type=next.type="button";exit.setAttribute("aria-label","Salir de la demo guiada");
+    PASOS.forEach((p,i)=>{const d=mk("button");d.type="button";d.setAttribute("aria-label","Ir al paso "+(i+1)+": "+p.titulo);d.title=p.titulo;d.onclick=()=>show(i);dots.append(d);});
+    prev.onclick=()=>show(paso-1);next.onclick=()=>paso===PASOS.length-1?cerrar():show(paso+1);exit.onclick=cerrar;
+    head.append(count,exit);foot.append(prev,dots,next);
+    card.append(head,title,body,note,foot,hint);
+    document.body.append(veil,spot,card);
+    ui={veil,spot,card,count,title,body,note,dots,prev,next,hint,observer:typeof ResizeObserver==="function"?new ResizeObserver(later):null};
+  }
+
+  // Objetivos del paso que están a la vista; si no hay ninguno, los de respaldo.
+  function objetivos(p){
+    for(const group of [p.objetivos,p.respaldo||[]]){const found=group.map($).filter(visible);if(found.length)return found;}
+    return [];
+  }
+  // La tarjeta se coloca dentro de lo que el usuario ve (visualViewport), no del marco de la página: con zoom de
+  // pellizco los dos difieren y un elemento fijo al borde de la página queda fuera de la pantalla.
+  function place(scroll){
+    const p=PASOS[paso], els=objetivos(p), {veil,spot,card}=ui, vv=window.visualViewport, behavior=calm()?"auto":"smooth";
+    const vw=vv?.width||document.documentElement.clientWidth, vh=vv?.height||window.innerHeight, ox=vv?.offsetLeft||0, oy=vv?.offsetTop||0;
+    const limite="max-height:"+Math.max(160,vh-24)+"px;";               // nunca más alta que la pantalla: el texto se desplaza dentro
+    const medir=ancho=>{card.setAttribute("style","top:0;left:0;visibility:hidden;"+limite+"width:"+Math.min(ancho,vw-24)+"px");return [card.offsetWidth,card.offsetHeight];};
+    const fijar=(cw,top)=>card.setAttribute("style","position:fixed;"+limite+"width:"+cw+"px;left:"+(ox+(vw-cw)/2)+"px;top:"+top+"px");
+    ui.note.hidden=!p.objetivos.length||p.objetivos.map($).some(visible);
+    card.className="tourCard";
+    if(!els.length){                                  // sin zona que resaltar: tarjeta al centro sobre fondo oscuro
+      spot.hidden=true;veil.classList.add("dim");
+      const [cw,ch]=medir(540);fijar(cw,oy+Math.max(12,(vh-ch)/2));return;
+    }
+    const r=els.map(e=>e.getBoundingClientRect()), pad=8, gap=14, ancho=document.documentElement.clientWidth;
+    const top=Math.min(...r.map(x=>x.top))+window.scrollY-pad, bottom=Math.max(...r.map(x=>x.bottom))+window.scrollY+pad;
+    const left=Math.max(4,Math.min(...r.map(x=>x.left))-pad), right=Math.min(ancho-4,Math.max(...r.map(x=>x.right))+pad);
+    spot.hidden=false;veil.classList.remove("dim");
+    spot.setAttribute("style","top:"+top+"px;left:"+left+"px;width:"+(right-left)+"px;height:"+(bottom-top)+"px");
+    // La tarjeta toma el ancho de la zona (entre 450 y 880 px): más ancha es más baja y cabe debajo más veces.
+    const [cw,ch]=medir(Math.min(880,Math.max(450,right-left))), h=bottom-top;
+    const alto=document.body.offsetHeight;            // alto de la página sin la tarjeta ni la zona resaltada
+    // y: altura de la página que queda arriba de lo visible. Con la tarjeta debajo, la página se alarga hasta contenerla.
+    const y=Math.min(Math.max(alto,bottom+gap+ch+12)-vh,Math.max(0,top-Math.max(12,(vh-(h+gap+ch))/2)));
+    if(top-y>=0&&bottom+gap+ch-y<=vh-8){              // la zona y la tarjeta caben juntas: tarjeta debajo
+      const x=window.scrollX+ox;
+      card.setAttribute("style",limite+"width:"+cw+"px;top:"+(bottom+gap)+"px;left:"+Math.max(x+12,Math.min(left,x+vw-cw-12))+"px");
+      if(scroll)window.scrollTo({top:Math.max(0,y-oy),behavior});
+    }else{                                            // zona alta: tarjeta fija al pie de lo visible; la página se puede desplazar
+      fijar(cw,oy+vh-ch-16);
+      if(scroll)window.scrollTo({top:Math.max(0,Math.min(Math.max(0,alto-vh),top-12)-oy),behavior});
+    }
+  }
+  // Si la página cambia de alto (una pestaña termina de cargar), la zona se vuelve a medir; en los primeros
+  // segundos del paso también se vuelve a encuadrar, después ya no, para no mover a quien se desplazó.
+  function later(){if(!pendiente)pendiente=requestAnimationFrame(()=>{pendiente=0;if(abierta)place(Date.now()-mostrado<3000);});}
+
+  function show(i){
+    paso=Math.max(0,Math.min(PASOS.length-1,i));
+    const p=PASOS[paso], tab=document.getElementById(p.pestana);
+    if(tab&&tab.getAttribute("aria-pressed")!=="true")tab.click();
+    ui.count.textContent="Paso "+(paso+1)+" de "+PASOS.length+" · "+p.tema;
+    ui.title.textContent=p.titulo;
+    ui.body.replaceChildren(...p.texto.map(parrafo));
+    [...ui.dots.children].forEach((d,k)=>k===paso?d.setAttribute("aria-current","step"):d.removeAttribute("aria-current"));
+    if(paso===0&&document.activeElement===ui.prev)ui.next.focus({preventScroll:true});   // el foco no sale del diálogo al deshabilitar «Anterior»
+    ui.prev.disabled=paso===0;
+    ui.next.textContent=paso===PASOS.length-1?"Terminar":"Siguiente →";
+    ui.hint.hidden=paso>0;
+    mostrado=Date.now();
+    place(true);
+  }
+
+  function onKey(e){
+    if(e.altKey||e.ctrlKey||e.metaKey)return;
+    const step={ArrowRight:1,PageDown:1,ArrowLeft:-1,PageUp:-1}[e.key];
+    if(step>0&&paso===PASOS.length-1)cerrar();        // en el último paso, avanzar una vez más termina la demo
+    else if(step)show(paso+step);
+    else if(e.key==="Home")show(0);
+    else if(e.key==="End")show(PASOS.length-1);
+    else if(e.key==="Escape")cerrar();
+    else if(e.key==="Tab"){                           // el foco no sale de la tarjeta
+      const b=[...ui.card.querySelectorAll("button:not([disabled])")], at=b.indexOf(document.activeElement);
+      b[(at+(e.shiftKey?-1:1)+b.length)%b.length].focus();
+    }else return;
+    e.preventDefault();e.stopPropagation();
+  }
+
+  function abrir(i=0){
+    if(!ui)build();
+    if(!abierta){
+      abierta=true;
+      antes={tab:["tabForecast","tabOperation","tabAssistant"].find(id=>document.getElementById(id)?.getAttribute("aria-pressed")==="true"),y:window.scrollY,foco:document.activeElement};
+      ui.veil.hidden=ui.card.hidden=false;
+      document.addEventListener("keydown",onKey,true);
+      window.addEventListener("resize",later);
+      for(const tipo of ["resize","scroll"])window.visualViewport?.addEventListener(tipo,later);
+      ui.observer?.observe(document.body);
+    }
+    show(i);
+    ui.card.focus({preventScroll:true});
+  }
+  function cerrar(){
+    if(!abierta)return;
+    abierta=false;
+    ui.veil.hidden=ui.spot.hidden=ui.card.hidden=true;
+    document.removeEventListener("keydown",onKey,true);
+    window.removeEventListener("resize",later);
+    for(const tipo of ["resize","scroll"])window.visualViewport?.removeEventListener(tipo,later);
+    ui.observer?.disconnect();
+    const tab=document.getElementById(antes.tab);     // deja al usuario en la pestaña y la altura donde estaba
+    if(tab&&tab.getAttribute("aria-pressed")!=="true")tab.click();
+    volver(antes.y);
+    antes.foco?.focus?.({preventScroll:true});
+  }
+  // Al volver a una pestaña, esta puede redibujarse y perder la altura: se sostiene un momento, hasta que el usuario toque algo.
+  function volver(y){
+    const fin=Date.now()+1500;
+    let firme=true;
+    for(const tipo of ["wheel","touchstart","keydown","mousedown"])window.addEventListener(tipo,()=>{firme=false;},{once:true,passive:true,capture:true});
+    (function seguir(){
+      if(!firme||abierta||Date.now()>fin)return;
+      if(Math.abs(window.scrollY-y)>1)window.scrollTo({top:y,behavior:"auto"});
+      requestAnimationFrame(seguir);
+    })();
+  }
+
+  const start=document.getElementById("tourStart");
+  if(start)start.onclick=()=>abrir(0);
+  if(start&&(/[?&]demo\b/.test(location.search)||location.hash==="#demo"))setTimeout(()=>abrir(0),600);
 })();
 </script></body></html>

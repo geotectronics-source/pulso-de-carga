@@ -106,10 +106,10 @@ Diebold-Mariano sobre los mismos pares, con los pesos en producción (`entrenami
 
 **Persistencia amortiguada (línea base, 07/12/2026, `entrenamiento/persistencia.py` → `entrenamiento/resultados/persistencia.json`):** programa + φ(lead) · desvío del último cierre, con un coeficiente por horizonte y sin clima, hora ni calendario (φ = 0.74 a una hora, 0.31 a seis, 0.17 a doce). Es la referencia ingenua que faltaba, y se mide con los mismos pares:
 
-- **Ridge no la supera.** La diferencia es de 0.07 MW en la siguiente hora, 0.26 en el resto de hoy y −0.12 en mañana (p ≥ 0.66 en los tres, con la corrección de muestra pequeña). En validación pasa lo mismo: 32.43 / 45.21 / 45.81 frente a 32.09 / 45.25 / 45.03 de Ridge. Las otras ocho variables de Ridge casi no aportan.
+- **Ridge no la supera.** La diferencia es de 0.07 MW en la siguiente hora, 0.26 en el resto de hoy y −0.12 en mañana (p ≥ 0.66 en los tres, con la corrección de muestra pequeña). En validación pasa lo mismo: 32.43 / 45.21 / 45.81 frente a 32.09 / 45.25 / 45.03 de Ridge. Las otras siete variables de Ridge (clima, hora del día y programa relativo) casi no aportan.
 - **La mejora frente al AMM viene del dato real a tiempo.** El error del programa se arrastra de una hora a la siguiente (autocorrelación 0.74), y con solo arrastrarlo el error baja de 48.89 a 29.25 MW (p < 0.001). En mañana con programa la persistencia no supera al AMM (−0.7 MW, p = 0.19).
 - **Quién sí aporta sobre ella.** LightGBM en mañana con programa (−4.4 MW, p = 0.022) y el ElasticNet de F2c en los tres escenarios por MAE (25.31 / 37.42 / 41.56, [F2c](F2c_elasticnet.md)). En la siguiente hora LightGBM queda 8.3 MW peor (p < 0.001).
-- No reescribe la evidencia de F2: `comparacion_prueba.json` y `diebold_mariano.json` quedan como estaban. El script reproduce los controles (AMM 48.89, Ridge 29.19, SARIMAX 45.90 en preliminar, LightGBM 41.79) antes de comparar.
+- No reescribe la evidencia de F2: `comparacion_prueba.json` y `diebold_mariano.json` quedan como estaban. El script reproduce los controles (AMM 48.89, Ridge 29.19, SARIMAX 45.90 en preliminar, LightGBM 41.79) antes de comparar. El JSON no guarda el escenario preliminar: el SARIMAX 45.90 lo verifican el script y `test_persistencia`, que en la suite repite los controles y compara todo `persistencia.json` con el recálculo. `python entrenamiento/persistencia.py` (también con `--mlflow` o `--no-guardar`) tarda unos 5 s y funciona en Windows; antes fallaba al borrar su carpeta temporal (`PermissionError`, WinError 32) porque dejaba abiertos los `.npz` de los controles. Las cifras no cambiaron.
 
 En noviembre todos los modelos subestiman la demanda: el sesgo de Ridge va de −15 a −18 MW, mientras que en validación era cercano a 0. Es un cambio de régimen que conviene vigilar.
 
@@ -127,7 +127,7 @@ En noviembre todos los modelos subestiman la demanda: el sesgo de Ridge va de �
 
 ## 8. Respuestas para la defensa
 
-- **¿Por qué tres modelos y no uno?** Cada escenario tiene un ganador distinto y estadísticamente probado: Ridge para la siguiente hora, SARIMAX antes del programa y LightGBM para mañana con programa.
+- **¿Por qué tres modelos y no uno?** Se eligieron con la prueba limpia de noviembre, escenario por escenario: Ridge para hoy (en la siguiente hora empata con SARIMAX y con la persistencia amortiguada), SARIMAX antes del programa y LightGBM para mañana con programa. El ElasticNet de F2c tiene el menor MAE en los tres escenarios con programa, pero en esa misma prueba, ya usada; por eso se mide en vivo antes de reemplazar nada. Mañana preliminar sigue necesitando SARIMAX.
 - **¿Cómo evitan la fuga de información?** Protocolo único con entrenamiento creciente, variables solo hasta el último cierre, selección solo con validación y auditoría adversarial independiente que verificó con datos truncados (NaN en horas ≥ origen) que los números no cambian.
 - **¿Por qué no usar el modelo «mejorado»?** Porque no mejoró fuera de la muestra. Elegir el mejor de miles de configuraciones produce un optimismo que la prueba desmiente; se documentó y se decidió no desplegarlo.
 - **¿Los datos son confiables?** Las 8,808 horas coinciden con los libros oficiales del AMM, con huella SHA-256 por archivo.

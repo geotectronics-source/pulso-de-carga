@@ -20,12 +20,15 @@
 .tourBody b{font-weight:700}
 .tourNote{margin:0 0 9px;padding:8px 10px;border-radius:8px;background:#fdf8ef;border:1px solid #e3cfa6;font-size:12.5px}
 .tourDots{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
-.tourDots button{width:22px;height:6px;padding:0;border-radius:3px;background:#d4e0db}
-.tourDots button[aria-current]{background:var(--green)}
-.tourDots button:hover{background:#9fbdb2}
+/* Puntos de paso: borde de 3.7:1 sobre la tarjeta blanca (WCAG 1.4.11 pide 3:1); el actual va relleno. */
+.tourDots button{width:22px;height:8px;padding:0;border-radius:4px;border:1px solid #6f8a81;background:#fff}
+.tourDots button[aria-current]{background:var(--green);border-color:var(--green)}
+.tourDots button:not([aria-current]):hover{background:#c9dad3}
 .tourFoot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px}
 .tourFoot button:disabled{opacity:.45;cursor:default}
 .tourCard button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .tourHint{display:block;margin-top:9px;font-size:11.5px;color:var(--muted);text-align:center}
 @media(max-width:800px){.tourStart{font-size:12px;padding:5px 10px}.tourDots button{width:12px}}
+/* En un teléfono el encabezado no cabe con el texto: queda solo «▶» y el nombre sigue en aria-label. */
+@media(max-width:480px){.tourLabel{display:none}.tourStart{padding:5px 9px}}
 @media(prefers-reduced-motion:reduce){.tourSpot{transition:none}}

@@ -28,6 +28,7 @@ Ejecución:  .venv/Scripts/python.exe entrenamiento/entrenar_elasticnet.py
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import os
@@ -366,6 +367,12 @@ def main():
     p_prueba = documento(modelos_prueba, "2026-10-31")
     volcar(CANDIDATOS / "elasticnet_prueba.json", p_prueba)
     volcar(RAIZ / "models" / "elasticnet.json", documento(modelos_sombra, str(D.dates[-1])))
+    # registro_mlflow publica el comparador solo si su sha256 coincide con el fijado en el catálogo.
+    catalogo = RAIZ / "models" / "benchmark_mlflow.json"
+    cat = json.loads(catalogo.read_text(encoding="utf8"))
+    cat["modelos"]["ElasticNet"] = {"sha256": {"elasticnet.json": hashlib.sha256(
+        (RAIZ / "models" / "elasticnet.json").read_bytes()).hexdigest()}}
+    catalogo.write_text(json.dumps(cat, sort_keys=True, ensure_ascii=False), encoding="utf8")
 
     # 5. La inferencia del servicio reproduce la prueba
     verif, caso = verificar(pred_prueba, p_prueba, dias_, "2026-11-01", "2026-12-02")

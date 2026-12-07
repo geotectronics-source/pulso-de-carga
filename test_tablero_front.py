@@ -43,16 +43,18 @@ exportBook(day,Number(cut),mode==='primera'?availableIssues(day,Number(cut))[0]:
 TEXTO = CARGA + r"""
 console.log(JSON.stringify(JSON.parse(fs.readFileSync(0,'utf8')).map(([a,b])=>pctText(a,b))));
 """
-# DOM mínimo: lo justo para que app.js pinte el Pronóstico; devuelve los textos visibles en JSON.
+# DOM mínimo: lo justo para que app.js pinte el Pronóstico; devuelve los textos visibles en JSON. Opcionales:
+# el umbral de la vista (window.PULSO_UMBRAL, como lo fija panel.js) y unos pasos de JS que se corren al final
+# en el contexto de la página; lo que dejen en PULSO_EXTRA sale en «extra».
 DOM = r"""
 const fs=require('fs'),vm=require('vm'),path=require('path');
-const [,,dist,dayFile,cutArg,arch]=process.argv;
+const [,,dist,dayFile,cutArg,arch,umbral,pasos]=process.argv;
 class El{constructor(t){this.tag=t;this.children=[];this._t="";this.innerHTML="";this.className="";this.hidden=false;this.disabled=false;this.value="";this.title="";this.attrs={};}
   get textContent(){return this._t||this.children.map(c=>typeof c==="string"?c:c.textContent).join("");}
   set textContent(v){this._t=String(v);this.children=[];}
   append(...n){this.children.push(...n);} prepend(...n){this.children.unshift(...n);} replaceChildren(...n){this.children=n;this._t="";this.innerHTML="";}
   after(n){els[n.id]=n;} closest(){return table;} querySelector(){return new El("p");}
-  setAttribute(k,v){this.attrs[k]=v;} focus(){}}
+  setAttribute(k,v){this.attrs[k]=v;} focus(){ctx.document.activeElement=this;}}
 const els={},get=id=>els[id]||(els[id]=new El("x")),table=new El("table");table.tHead={rows:[new El("tr")]};
 const today=new Intl.DateTimeFormat("sv-SE",{timeZone:"America/Guatemala"}).format(new Date());
 const ok=v=>({ok:true,status:200,headers:{get:()=>"application/json"},json:async()=>v});
@@ -65,7 +67,7 @@ const ctx={console,setTimeout,clearTimeout,setInterval:()=>0,clearInterval:()=>0
     if(url.includes("/api/days")||url.includes("/api/pronostico/dias"))return ok([]);
     throw new TypeError("Failed to fetch");
   }};
-ctx.window=ctx;ctx.globalThis=ctx;vm.createContext(ctx);
+ctx.window=ctx;ctx.globalThis=ctx;if(umbral)ctx.PULSO_UMBRAL=Number(umbral);vm.createContext(ctx);
 for(const s of ["vendor/jszip.min.js","demo.js","export.js","next.js","app.js"])vm.runInContext(fs.readFileSync(path.join(dist,s),"utf8"),ctx,{filename:s});
 setTimeout(()=>{
   // Jornada archivada: lo mismo que refreshArchive (app.js), con el selector en «archivo:<día>».
@@ -73,23 +75,24 @@ setTimeout(()=>{
   if(arch==="demo")vm.runInContext('activeSource="demo";data=window.DEMO;cut=0;render();',ctx);
   else if(arch)vm.runInContext('activeSource="archivo:'+arch+'";data=Object.assign('+fs.readFileSync(dayFile,"utf8")+',{connection:"archived"});cut=dayEnd();render();',ctx);
   if(cutArg!=="")ctx.selectCut(Number(cutArg));
+  if(pasos)vm.runInContext(pasos,ctx);
   const txt=id=>get(id).textContent, html=id=>get(id).innerHTML.replace(/<[^>]+>/g,"");
   console.log(JSON.stringify({mode:txt("mode"),planLabel:txt("planLabel"),plan:html("plan"),planSub:txt("planSub"),dev:txt("dev"),devClass:get("dev").className,
     devSub:txt("devSub"),actualSub:txt("actualSub"),weatherSub:txt("weatherSub"),time:txt("time"),slider:get("slider").attrs["aria-valuetext"],
     sliderMax:String(get("slider").max),cutOptions:get("cut").innerHTML.replace(/<[^>]+>/g,"\n").split("\n").filter(Boolean),forecastKey:txt("forecastKey"),
     plot:get("plot").innerHTML,nextPlot:get("nextPlot").innerHTML,modelPlot:get("modelPlot").innerHTML,pred:html("pred"),predSub:txt("predSub"),cutDisabled:get("cut").disabled,cut:String(get("cut").value),excel:get("exportXlsx").title,
     alerts:get("alerts").children.map(n=>({cls:n.className,text:n.textContent})),
-    rows:get("rows").children.map(tr=>tr.children.map(td=>[td.textContent,td.className]))}));
+    rows:get("rows").children.map(tr=>tr.children.map(td=>[td.textContent,td.className])),extra:ctx.PULSO_EXTRA}));
 },300);
 """
 
 
-def pintar(tmp, dia, cut="", archivo=""):
+def pintar(tmp, dia, cut="", archivo="", umbral="", pasos=""):
     """Corre app.js con el DOM mínimo y devuelve los textos y las gráficas («demo» elige la fuente Demostración)."""
     js = Path(tmp) / "dom.js"
     js.write_text(DOM, encoding="utf-8")
-    r = subprocess.run([NODE, str(js), str(DIST), str(dia), str(cut), archivo], capture_output=True, text=True,
-                       encoding="utf-8", timeout=60)
+    r = subprocess.run([NODE, str(js), str(DIST), str(dia), str(cut), archivo, str(umbral), pasos], capture_output=True,
+                       text=True, encoding="utf-8", timeout=60)
     if r.returncode:
         raise AssertionError(r.stderr)
     return json.loads(r.stdout)

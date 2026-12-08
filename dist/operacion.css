@@ -60,3 +60,7 @@
 #opCards article.opAtClose{border-top-color:#2c4670}
 @media(max-width:860px){.opHours{grid-template-columns:repeat(12,minmax(0,1fr))}}
 @media(max-width:540px){.opHours{grid-template-columns:repeat(6,minmax(0,1fr))}.opFacts{grid-template-columns:1fr}}
+/* En pantallas angostas la gráfica (min-width 590px en style.css) se desplaza dentro de su tarjeta. */
+#opCover{overflow-x:auto}
+/* Teléfonos de 320 px: las tres pestañas caben sin desplazar la página. */
+@media(max-width:360px){.opTabs button{padding:8px 12px}}

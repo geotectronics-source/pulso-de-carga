@@ -22,7 +22,7 @@ td.viewMark{color:#35556f;font-weight:650;text-decoration:underline dotted}
 .modelToggle[aria-pressed="false"]::before{background:#b9c6c2}
 .modelToggle:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 #performance,#heatmap{margin:16px 0}
-#perfCriteria{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px;margin-top:16px}
+#perfCriteria{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:14px;margin-top:16px}
 #performance td small{display:block;color:var(--muted);font-size:12px;font-weight:400}
 #performance td.perfBetter b::before{content:"▼ ";color:#007e69}
 #performance td.perfWorse b::before{content:"▲ ";color:#a44517}
@@ -42,3 +42,5 @@ td.viewMark{color:#35556f;font-weight:650;text-decoration:underline dotted}
 #heatPlot svg{display:block;width:100%;height:auto}
 .heatCell:hover{stroke:var(--ink);stroke-width:2}
 #heatmap label{font-size:13px}
+/* En pantallas angostas la gráfica (min-width 590px en style.css) se desplaza dentro de su tarjeta. */
+#heatPlot{overflow-x:auto}

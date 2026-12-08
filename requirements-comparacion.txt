@@ -6,4 +6,6 @@ catboost==1.2.8
 scipy==1.18.1
 statsmodels==0.14.5
 mlflow==3.8.1
+# Candado del registro (registro_mlflow.py) y del entrenador; misma versión que los Dockerfile y la CI
+filelock==4.3.2
 SQLAlchemy==2.0.45

@@ -73,6 +73,7 @@ from pathlib import Path
 from threading import Lock
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
+from fastapi import Path as ParametroRuta
 from fastapi.responses import FileResponse
 
 import amm_fuentes as af
@@ -796,7 +797,8 @@ def archivos(fecha: date):
 
 
 @router.get("/api/amm/archivo/{id}", summary="Descargar el archivo crudo de una versión guardada")
-def archivo(id: int):
+def archivo(id: int = ParametroRuta(ge=1, le=2**63 - 1)):
+    # Un id mayor que un INTEGER de SQLite hacía fallar la consulta con 500 (OverflowError); ahora es 422.
     svc = _svc()
     with svc.connect() as db:
         fila = db.execute("SELECT nombre,ruta FROM amm_archivo WHERE id=?", (id,)).fetchone()

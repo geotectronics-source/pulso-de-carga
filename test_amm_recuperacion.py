@@ -401,6 +401,14 @@ class Recuperacion(Base):
             self.assertIn(ruta, rutas)
         self.assertEqual(self.amm.llamadas, [])                            # solicitar no toca la red
 
+    def test_archivo_con_id_fuera_de_rango_es_422(self):
+        """Un id que no cabe en un INTEGER de SQLite respondía 500 (encontrado con Schemathesis)."""
+        from fastapi.testclient import TestClient
+        cliente = TestClient(service.app)
+        self.assertEqual(cliente.get("/api/amm/archivo/9223372036854775808").status_code, 422)
+        self.assertEqual(cliente.get("/api/amm/archivo/0").status_code, 422)
+        self.assertEqual(cliente.get("/api/amm/archivo/9223372036854775807").status_code, 404)
+
     def test_api_solicitar_ejecuta_la_busqueda_en_segundo_plano(self):
         def post(fecha):
             bg = BackgroundTasks()

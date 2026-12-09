@@ -17,6 +17,7 @@ El tablero, el Excel, el reporte y un asistente gerencial (LangChain + MCP + Ope
 |---|---|
 | [docs/DECISIONES_TECNICAS.md](docs/DECISIONES_TECNICAS.md) | Herramientas (Git, DVC, Airflow, MLflow, Docker, FastAPI, LangChain, MCP), elección de modelos por calidad, latencia, costo y privacidad, y decisiones clave |
 | [docs/GUION_PRESENTACION.md](docs/GUION_PRESENTACION.md) | Guion de 5 min de presentación y 10 min de demo, con reparto para la defensa |
+| [docs/presentacion/](docs/presentacion/) | Presentación final de la hackathon: [PowerPoint](docs/presentacion/Pulso_de_Carga_Presentacion.pptx) y [PDF](docs/presentacion/Pulso_de_Carga_Presentacion.pdf) para verla en el navegador |
 | [docs/F7_pruebas.md](docs/F7_pruebas.md) y [entrenamiento/auditoria/INDICE_EVIDENCIA.md](entrenamiento/auditoria/INDICE_EVIDENCIA.md) | Matriz de aceptación y evidencia, simulada aparte de la evidencia en vivo |
 | [docs/qr_repositorio.png](docs/qr_repositorio.png) | QR a este repositorio (https://github.com/geotectronics-source/pulso-de-carga) |
 | [docs/PLAN_DE_TRABAJO.md](docs/PLAN_DE_TRABAJO.md) | Fases F0–F8 y su criterio de terminado; detalle por fase en `docs/F1_…` a `docs/F7d_…` |

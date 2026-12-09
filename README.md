@@ -242,6 +242,18 @@ Se registra en el experimento **Pulso-Asistente** de MLflow (`MLFLOW_TRACKING_UR
 
 La evaluación real con OpenRouter (04/12/2026) se hizo en tres rondas, y todas quedan en MLflow con `modo=real`. La línea base dio gpt-4.1-mini 0.600 y claude-haiku-4.5 0.800. Revelaba un error del verificador (tomaba el año de una fecha como cifra), una herramienta incompleta para datos atrasados y un modelo haciendo restas. Tras corregir el código, sin tocar las preguntas ni los criterios, la ronda final dio 1.000 para ambos en el conjunto principal. En el conjunto de control (`entrenamiento/preguntas_llm_control.json`, 10 preguntas nuevas, con `--preguntas`) dio 0.900 para gpt y 1.000 para Haiku. gpt-4.1-mini sigue como principal porque cuesta unas 12 veces menos por consulta. Detalle, límites de la medición y evidencia en `docs/F5_asistente_mcp.md`.
 
+## Equipo
+
+Universidad Galileo, Postgrado en análisis y predicción de datos, Product Development, sección V.
+
+| Integrante | Carné | Aportes principales |
+| --- | --- | --- |
+| Mynor Geovanny Mendoza Ordóñez | 26008754 | Base del producto (F1–F8): modelos, recuperación del AMM, Airflow, asistente, tablero, pruebas, Docker y publicación |
+| Mario José de Jesús Wunderlich Padilla | 20000125 | ElasticNet de 2.º grado, persistencia amortiguada, reentrenamiento en MLflow y Airflow, lecturas de detalle y demo guiada |
+| Robinson René López Hidalgo | 26007448 | QA de la entrega: reproducción limpia, fuzzing de la API, seguridad, tablero en móvil y prueba con Docker Compose |
+
+El detalle por PR está en [docs/PLAN_DE_TRABAJO.md](docs/PLAN_DE_TRABAJO.md#equipo-y-aportes-según-el-historial-de-git).
+
 ## Licencia, fuentes de datos y atribuciones
 
 - **Código:** licencia MIT, ver [LICENSE](LICENSE). La licencia MIT cubre el código y la documentación del equipo, incluido el diagrama `docs/Pulso_flujo_del_proyecto.png`, que elaboró el equipo. No cubre los datos de terceros, que conservan sus propias condiciones.

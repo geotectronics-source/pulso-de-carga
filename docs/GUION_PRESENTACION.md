@@ -19,6 +19,8 @@ Reparto sugerido (ver [PLAN_DE_TRABAJO.md](PLAN_DE_TRABAJO.md)):
 4. Tener a mano el respaldo (sección 3).
 5. Escanear con un teléfono el QR de la presentación (también en [`docs/qr_repositorio.png`](qr_repositorio.png)): debe abrir https://github.com/geotectronics-source/pulso-de-carga sin iniciar sesión.
 
+**Quién:** A = Mario (datos y modelos), B = Mynor (operación y automatización), C = Robinson (producto e IA generativa). Detalle en [PLAN_DE_TRABAJO.md](PLAN_DE_TRABAJO.md#reparto-para-la-defensa).
+
 ## 1. Presentación: 5 minutos
 
 | Tiempo | Lámina | Quién | Qué decir (idea central) |

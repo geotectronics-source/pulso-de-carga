@@ -57,9 +57,17 @@ Requisitos mínimos del curso: repositorio público con README · API FastAPI do
 | Sobreajuste al período de prueba (noviembre ya se miró antes) | Selección solo con validación; reportar prueba una sola vez y declararlo |
 | WhatsApp real | Siempre simulado en desarrollo; credenciales solo en `.env` |
 
-### Reparto sugerido para la defensa (3 integrantes)
+### Equipo y aportes (según el historial de Git)
 
-- **Integrante A (datos y modelos):** F1–F2, MLflow, métricas y elección de modelos.
-- **Integrante B (operación y automatización):** F3–F4, Airflow, recuperación del AMM, reporte y alertas.
-- **Integrante C (producto e IA generativa):** F5–F6, MCP, LangChain, OpenRouter, tablero y demo.
+| Integrante | Carné | En Git | Aportes |
+| --- | --- | --- | --- |
+| Mynor Geovanny Mendoza Ordóñez | 26008754 | `geotectronics-source` (Geovanny), dueño del repositorio | Base del producto de F1 a F8: inspección y modelos Ridge, SARIMAX y LightGBM (F1–F2, Ridge v2); recuperación del AMM (F3); cierre horario con Airflow, reporte y WhatsApp (F4); asistente con MCP, LangChain y OpenRouter (F5); tablero (F6); pruebas y evidencia (F7, F7b, F7d); decisiones técnicas, publicación y QR (F8); flujo con PR y CI (#1); correcciones de la auditoría (#7); presentación final (#9) |
+| Mario José de Jesús Wunderlich Padilla | 20000125 | Mario J. Wunderlich | ElasticNet de 2.º grado como comparador (F2c, #2) y en MLflow, el reentrenamiento mensual y Airflow (F2c/F7d, #3); persistencia amortiguada como línea base (F2d, #4); lecturas de detalle en Pronóstico (F6b, #5); demo guiada del tablero (F6c, #6) |
+| Robinson René López Hidalgo | 26007448 | `robinsonlopez-galileo` | QA de la entrega (#8): reproducción desde un clon limpio y `filelock` en el entorno de pruebas (565 de 565), fuzzing de las 33 rutas con Schemathesis y corrección de un error 500, revisión de seguridad (tokens, origen, DNS rebinding) y tablero en móvil de 320 a 1 400 px; prueba de Docker Compose con los 6 servicios; revisión del PR #9; tag y release `hackathon-2026-12` |
+
+### Reparto para la defensa
+
+- **A · Mario (datos y modelos):** F1–F2, MLflow, métricas y elección de modelos.
+- **B · Mynor (operación y automatización):** F3–F4, Airflow, recuperación del AMM, reporte y alertas.
+- **C · Robinson (producto e IA generativa):** F5–F6, MCP, LangChain, OpenRouter, tablero y demo.
 - Todos: arquitectura, Docker Compose y decisiones técnicas (F7–F8).
